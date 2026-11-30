@@ -11,7 +11,15 @@ import { WAIT, createMapErrorLog, layerOrder, settle } from './fixtures/lifecycl
  */
 
 type OrderProps = {
-	scenario: 'nested' | 'late' | 'missing-before' | 'before-late' | 'move' | 'rename' | 'resource';
+	scenario:
+		| 'nested'
+		| 'late'
+		| 'missing-before'
+		| 'before-late'
+		| 'before-together'
+		| 'move'
+		| 'rename'
+		| 'resource';
 	showLate?: boolean;
 	bBefore?: string;
 	middleId?: string;
@@ -134,6 +142,19 @@ describe('layer order (#1, #8)', () => {
 
 		await vi.waitFor(() => expect(map.getLayer('target')).toBeDefined(), WAIT);
 		expect(layerOrder(map, ['a', 'under', 'target', 'b'])).toEqual(['a', 'under', 'target', 'b']);
+	});
+
+	// Both mount in one update after the map has loaded, `under` first, so it
+	// registers before the layer it names has.
+	it('does not report a beforeId naming a layer written after it that mounts in the same update', async () => {
+		const { map, rerender, errors } = await mountOrderStack('before-together');
+
+		await rerender({ showLate: true });
+
+		await vi.waitFor(() => expect(map.getLayer('target')).toBeDefined(), WAIT);
+		await settle();
+		expect(layerOrder(map, ['a', 'under', 'target', 'b'])).toEqual(['a', 'under', 'target', 'b']);
+		expect(errors.messages()).toEqual([]);
 	});
 
 	it('moves a layer when beforeId changes, and back to its markup position when it is cleared', async () => {

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0
+
+### Fixed
+
+- A prop dropped from `<Light>` or `<Sky>`, or set to `undefined`, while the component stays mounted goes back to what the style declares, or to MapLibre's default, instead of staying on the map. Setting one to `undefined` no longer makes MapLibre reject the whole update, and unmounting afterwards puts back the style's light or sky in full (#67).
+- A layer whose `beforeId` names a layer written after it is no longer reported as naming no layer when both mount in the same update after the map has loaded. A missing `beforeId` target is now reported once that update is over (#70).
+
+### Changed
+
+- Taking a layer or a source out of the style no longer serialises the whole style each time, which unmounting many layers at once did once per layer (#56).
+
+### Documentation
+
+- The README and the reference no longer say that a `beforeId` naming no layer is always reported: it is not while a layer component with that id is mounted and waiting. The `fallback` description says it is shown for any error the MapLibre `Map` constructor throws, not only a missing WebGL2 context.
+
 ## 0.3.0
 
 Sources, layers and style-level state now follow the component tree reliably, and the map reports its status and its failures.

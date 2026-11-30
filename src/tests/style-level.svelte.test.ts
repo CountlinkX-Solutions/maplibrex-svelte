@@ -11,6 +11,7 @@ import type {
 import StyleLevelStack from './fixtures/StyleLevelStack.svelte';
 import {
 	WAIT,
+	captureConsoleErrors,
 	captureUncaughtErrors,
 	createEpochProbe,
 	createMapErrorLog,
@@ -363,6 +364,139 @@ describe('what <Light> and <Sky> restore when the style declares less (#60)', ()
 
 			expect(read(map)).toEqual(before);
 			expect(errors.messages()).toEqual([]);
+		}
+	);
+});
+
+/**
+ * `<Light>` and `<Sky>` letting go of one key while they stay mounted, by
+ * dropping the prop or by setting it to `undefined`, in the same update as a
+ * change to another key. Over a style that declares the key, and one that
+ * declares no light or sky at all.
+ */
+const released = [
+	{
+		name: 'Light',
+		key: 'light',
+		props: { anchor: 'map', intensity: 0.4 },
+		releasedKey: 'anchor',
+		changed: { intensity: 0.5 },
+		cases: [
+			{ declared: 'no light', style: styleA },
+			{
+				declared: 'that key',
+				style: styleWith('base-a', { light: { anchor: 'viewport', intensity: 0.1 } })
+			}
+		]
+	},
+	{
+		name: 'Sky',
+		key: 'sky',
+		props: { 'sky-color': '#001133', 'horizon-color': '#00ff00' },
+		releasedKey: 'horizon-color',
+		changed: { 'sky-color': '#002244' },
+		cases: [
+			{ declared: 'no sky', style: styleA },
+			{
+				declared: 'that key',
+				style: styleWith('base-a', { sky: { 'sky-color': '#ff0000', 'horizon-color': '#0000ff' } })
+			}
+		]
+	}
+].flatMap(({ cases, ...component }) =>
+	cases.flatMap((entry) =>
+		(['dropped', 'set to undefined'] as const).map((how) => ({ ...component, ...entry, how }))
+	)
+);
+
+type LightOrSky = { declared: Record<string, unknown>; drawn: Record<string, unknown> };
+
+/** Light as `getLight()` gives it; sky as the style declares it and as it is drawn. */
+function readLightOrSky(map: MapLibreMap, key: string): LightOrSky {
+	if (key === 'light') return { declared: map.getLight(), drawn: map.getLight() };
+	return { declared: map.getSky() ?? {}, drawn: map.style.sky.getSky() };
+}
+
+describe('what <Light> and <Sky> do with a prop they let go of while mounted (#67)', () => {
+	it.each(released)(
+		'<$name> with a prop $how, on a style that declares $declared, goes back to what the style declares',
+		async ({ key, props, releasedKey, changed, style, how }) => {
+			const consoleErrors = captureConsoleErrors();
+			const { map, rerender, errors } = await mountStack({ mapStyle: style });
+			const before = readLightOrSky(map, key);
+			const declared = before.declared[releasedKey];
+
+			await rerender({ [key]: props });
+			await settle();
+
+			const next: Record<string, unknown> = { ...props, ...changed };
+			if (how === 'dropped') delete next[releasedKey];
+			else next[releasedKey] = undefined;
+			await rerender({ [key]: next });
+			await settle();
+
+			const after = readLightOrSky(map, key);
+			for (const [name, value] of Object.entries(changed)) {
+				expect(after.declared[name]).toEqual(value);
+				expect(after.drawn[name]).toEqual(value);
+			}
+			// Without a declared value, MapLibre's default, which the style
+			// serialises as no value at all.
+			expect(after.declared[releasedKey]).toEqual(declared);
+			expect(after.drawn[releasedKey]).toEqual(declared);
+			expect(errors.messages()).toEqual([]);
+			expect(consoleErrors.messages()).toEqual([]);
+		}
+	);
+
+	it.each(released)(
+		'<$name> unmounted after a prop was $how, on a style that declares $declared, puts back what the style gave',
+		async ({ key, props, releasedKey, changed, style, how }) => {
+			const { map, rerender, errors } = await mountStack({ mapStyle: style });
+			const before = readLightOrSky(map, key);
+
+			await rerender({ [key]: props });
+			await settle();
+
+			const next: Record<string, unknown> = { ...props, ...changed };
+			if (how === 'dropped') delete next[releasedKey];
+			else next[releasedKey] = undefined;
+			await rerender({ [key]: next });
+			await settle();
+
+			await rerender({ [key]: undefined });
+			await settle();
+
+			expect(readLightOrSky(map, key)).toEqual(before);
+			expect(errors.messages()).toEqual([]);
+		}
+	);
+
+	it.each([
+		{
+			name: 'Light',
+			key: 'light',
+			props: { anchor: undefined, intensity: 0.4 },
+			expected: { intensity: 0.4 }
+		},
+		{
+			name: 'Sky',
+			key: 'sky',
+			props: { 'sky-color': '#001133', 'horizon-color': undefined },
+			expected: { 'sky-color': '#001133' }
+		}
+	])(
+		'<$name> mounted with a prop set to undefined applies the others',
+		async ({ key, props, expected }) => {
+			const consoleErrors = captureConsoleErrors();
+			const { map, rerender, errors } = await mountStack({ mapStyle: styleA });
+
+			await rerender({ [key]: props });
+			await settle();
+
+			expect(readLightOrSky(map, key).drawn).toMatchObject(expected);
+			expect(errors.messages()).toEqual([]);
+			expect(consoleErrors.messages()).toEqual([]);
 		}
 	);
 });

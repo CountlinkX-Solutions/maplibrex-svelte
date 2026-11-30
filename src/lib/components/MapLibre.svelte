@@ -96,8 +96,9 @@
 		error?: Error | null;
 		/**
 		 * Rendered inside the map container, in place of the map, when the map
-		 * could not be created: from maplibre-gl 6.7 that means the browser could
-		 * not provide a WebGL2 context. Not rendered when a style fails to load,
+		 * could not be created: whenever the MapLibre `Map` constructor throws,
+		 * which from maplibre-gl 6.7 includes a browser that cannot provide a
+		 * WebGL2 context. Not rendered when a style fails to load,
 		 * since the map exists then and a new `mapStyle` recovers it.
 		 */
 		fallback?: Snippet<[{ error: Error }]>;

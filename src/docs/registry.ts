@@ -160,7 +160,7 @@ function layerDoc(
 		props: LAYER_PROPS,
 		notes: [
 			'Layers are drawn in markup order: each goes below the next layer component after it, or on top of the style when there is none, also when it mounts later inside an {#if} or {#each}. beforeId overrides this for one layer.',
-			'A beforeId that names no layer is reported through onerror once. The layer is added on top, and moves below that layer if a layer component adds it later.',
+			'A beforeId that names no layer is reported through onerror once, unless a layer component with that id is mounted and waiting to be added. The layer is added on top, and moves below that layer if a layer component adds it later.',
 			'Paint and layout changes are pushed property by property. Recreating a layer to change one colour would drop its tiles and restart every transition.'
 		],
 		...extra

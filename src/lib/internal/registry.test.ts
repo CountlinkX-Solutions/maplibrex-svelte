@@ -358,12 +358,13 @@ describe('style registry: draw order', () => {
 	});
 
 	it('reports a missing beforeId once, adds the layer on top, and moves it when that layer arrives', () => {
-		const { map, registry, reported, layer } = setup({ layers: ['basemap'] });
+		const { map, registry, reported, settle, layer } = setup({ layers: ['basemap'] });
 		registry.start(map);
 		registry.addDependent(layer('x', 2));
 
 		registry.addDependent(layer('lost', 1, { beforeId: 'later' }));
 		expect(map.order).toEqual(['basemap', 'x', 'lost']);
+		settle();
 		expect(reported).toEqual([
 			'[maplibrex] Layer "lost" has beforeId "later", which is not in the style. It was added on top, and moves below "later" if a layer component adds it later.'
 		]);
@@ -371,6 +372,7 @@ describe('style registry: draw order', () => {
 		registry.styleLoading();
 		map.replaceStyle({ layers: ['basemap'] });
 		registry.styleLoaded();
+		settle();
 		expect(map.order).toEqual(['basemap', 'x', 'lost']);
 		expect(reported).toHaveLength(1);
 
@@ -391,6 +393,40 @@ describe('style registry: draw order', () => {
 
 		registry.addSource(source('s'));
 		expect(map.order).toEqual(['under', 'target']);
+	});
+
+	// Svelte runs the effects of layers mounting together in markup order, so
+	// `under` registers, and is placed, before `target` has registered.
+	it('does not report a beforeId naming a layer that registers later in the same update (#70)', () => {
+		const { map, registry, reported, settle, layer } = setup();
+		registry.start(map);
+		settle();
+
+		registry.addDependent(layer('under', 1, { beforeId: 'target' }));
+		registry.addDependent(layer('target', 2));
+		settle();
+
+		expect(reported).toEqual([]);
+		expect(map.order).toEqual(['under', 'target']);
+	});
+
+	it('reports a missing beforeId once the update is over, unless its target arrived (#70)', () => {
+		const { map, registry, reported, settle, layer } = setup();
+		registry.start(map);
+		settle();
+
+		registry.addDependent(layer('lost', 1, { beforeId: 'nowhere' }));
+		expect(reported).toEqual([]);
+		settle();
+		expect(reported).toEqual([
+			'[maplibrex] Layer "lost" has beforeId "nowhere", which is not in the style. It was added on top, and moves below "nowhere" if a layer component adds it later.'
+		]);
+
+		// The app adds the target by hand within the update.
+		registry.addDependent(layer('early', 2, { beforeId: 'by-hand' }));
+		map.addLayer('by-hand', undefined);
+		settle();
+		expect(reported).toHaveLength(1);
 	});
 
 	it('moves a layer when beforeId changes, and back into markup order when it is cleared', () => {

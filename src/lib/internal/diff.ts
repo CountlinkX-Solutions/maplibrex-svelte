@@ -56,3 +56,46 @@ export function unsetKeys<T extends object>(
 			.map((key) => [key, undefined])
 	) as Partial<Record<keyof T, undefined>>;
 }
+
+export type StyleStateWrite<T> = {
+	/** What to write as it is, which MapLibre's validation can check. */
+	values: Partial<T>;
+	/** Keys to put back to MapLibre's default, to write without validation. */
+	reset: Partial<Record<keyof T, undefined>> | undefined;
+};
+
+/**
+ * How `setLight` or `setSky` take `next` over `last`, the value written
+ * before, on a style that declares `held`.
+ *
+ * Both setters change only the keys they are given, so a key the component
+ * lets go of, by dropping the prop or by setting it to `undefined`, has to be
+ * written too: back to what the style declares, or to `undefined`, which
+ * MapLibre resets to its default. Their validation rejects an `undefined`
+ * value, and the whole call with it, so those keys are kept apart.
+ */
+export function planStyleStateWrite<T extends object>(
+	next: T,
+	last: T | undefined,
+	held: T | undefined
+): StyleStateWrite<T> {
+	const declared: Record<string, unknown> = { ...held };
+	const values: Record<string, unknown> = Object.fromEntries(
+		Object.entries(next).filter(([, value]) => value !== undefined)
+	);
+	const reset: Record<string, undefined> = {};
+
+	const { removed } = diffRecords<unknown>(
+		last as Record<string, unknown> | undefined,
+		next as Record<string, unknown>
+	);
+	for (const key of removed) {
+		if (declared[key] !== undefined) values[key] = declared[key];
+		else reset[key] = undefined;
+	}
+
+	return {
+		values: values as Partial<T>,
+		reset: Object.keys(reset).length > 0 ? (reset as StyleStateWrite<T>['reset']) : undefined
+	};
+}

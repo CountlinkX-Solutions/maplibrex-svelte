@@ -16,13 +16,18 @@ export function isStyleAlive(map: MapLibreMap): boolean {
 	}
 }
 
+/**
+ * For layers and sources, being found is the liveness check, and it does not
+ * serialise the whole style once per removal as `isStyleAlive` does. MapLibre
+ * puts layers and sources in a style only once it has loaded, and a removed
+ * map has no style, so one that `getLayer` or `getSource` finds is one that
+ * `removeLayer` or `removeSource` takes.
+ */
 export function removeLayerIfPresent(map: MapLibreMap, layerId: string): void {
-	if (!isStyleAlive(map)) return;
 	if (map.getLayer(layerId)) map.removeLayer(layerId);
 }
 
 export function removeSourceIfPresent(map: MapLibreMap, sourceId: string): void {
-	if (!isStyleAlive(map)) return;
 	if (map.getSource(sourceId)) map.removeSource(sourceId);
 }
 
@@ -32,12 +37,9 @@ export function removeSourceIfPresent(map: MapLibreMap, sourceId: string): void 
  * and tests; the layer components re-add themselves on the next source epoch.
  */
 export function removeLayersUsingSource(map: MapLibreMap, sourceId: string): string[] {
-	if (!isStyleAlive(map)) return [];
-
 	const dependents = map
-		.getStyle()
-		.layers.filter((layer) => 'source' in layer && layer.source === sourceId)
-		.map((layer) => layer.id);
+		.getLayersOrder()
+		.filter((layerId) => map.getLayer(layerId)?.source === sourceId);
 
 	for (const layerId of dependents) removeLayerIfPresent(map, layerId);
 
