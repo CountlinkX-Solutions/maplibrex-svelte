@@ -1,9 +1,8 @@
 <script lang="ts">
-	import { getVersion } from 'maplibre-gl';
 	import type { FitBoundsOptions, LngLatBoundsLike, Map as MapLibreMap } from 'maplibre-gl';
 	import { untrack } from 'svelte';
 	import { getMapContext } from '../context.js';
-	import { additivePadding, boundsKey, maplibreAtLeast, paddingOptions } from '../internal/fit.js';
+	import { boundsKey } from '../internal/fit.js';
 
 	type Props = Omit<FitBoundsOptions, 'center' | 'zoom'> & {
 		/**
@@ -16,8 +15,6 @@
 		/**
 		 * Frames the bounds within `padding` alone, instead of within `padding`
 		 * added to the map's padding, and the map takes `padding` as its own.
-		 * From maplibre-gl 6.12; on earlier releases the bounds are framed the
-		 * same way and the map keeps its own padding.
 		 * @defaultValue false
 		 */
 		absolutePadding?: boolean;
@@ -36,9 +33,6 @@
 	// object changes whenever the object does, with the same value.
 	const trigger = $derived(refit);
 
-	// Read once: the release cannot change while the page runs.
-	const absolutePaddingSupported = maplibreAtLeast(getVersion(), 6, 12);
-
 	function hasSize(container: HTMLElement): boolean {
 		return container.clientWidth > 0 && container.clientHeight > 0;
 	}
@@ -56,18 +50,7 @@
 			map.resize();
 		}
 
-		const { absolutePadding, ...rest } = options;
-		const resolved: FitBoundsOptions = { ...rest };
-		const padding = rest.padding;
-		if (absolutePadding && absolutePaddingSupported) {
-			resolved.absolutePadding = true;
-			// Given a number, MapLibre 6.12 to 6.19 frame the bounds within it but
-			// leave the map's padding as it was, which moves them off centre. Every
-			// side spelled out, the map takes the padding as documented.
-			resolved.padding = paddingOptions(padding);
-		} else if (absolutePadding) {
-			resolved.padding = additivePadding(padding, map.getPadding());
-		}
+		const resolved: FitBoundsOptions = { ...options };
 		// Nothing is drawn before the first load, so a fit then goes straight to
 		// the bounds, as the `bounds` prop of the map does.
 		if (!context.ready) resolved.animate = false;

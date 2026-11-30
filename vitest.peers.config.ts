@@ -18,8 +18,7 @@ export default defineConfig({
 		exclude: ['maplibre-gl']
 	},
 	plugins: [
-		// Serves the worker the browser tests load, and on the floor release
-		// the shared chunk next to it.
+		// Serves the worker the browser tests load.
 		maplibreWorker(),
 		svelte({
 			// Same rule as the main config. Older Svelte releases do not accept a

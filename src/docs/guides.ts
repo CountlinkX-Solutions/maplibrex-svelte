@@ -80,7 +80,7 @@ export const GUIDES: GuideDoc[] = [
 		slug: 'content-security-policy',
 		title: 'Content-Security-Policy',
 		summary:
-			'The library adds no inline styles or scripts. MapLibre needs a worker, data: images and its hosts, and from 6.19 takes a Trusted Types policy.'
+			'The library adds no inline styles or scripts. MapLibre needs a worker, data: images and its hosts, and takes a Trusted Types policy.'
 	},
 	{
 		slug: 'migrating',

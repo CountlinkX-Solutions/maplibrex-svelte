@@ -43,7 +43,7 @@
 	MapLibre already makes the map, its controls and its default markers usable from the keyboard, and
 	names them in English unless you pass a translation. The library adds the props to name the map
 	and to make your own markers reachable and usable from the keyboard. This page says what each part
-	does on maplibre-gl 6.10 and 6.19, which behave the same here.
+	does on maplibre-gl 6.10 and 6.19, which behave the same here; the specs behind it pass on 6.20.
 </p>
 
 <h2 id="naming-the-map">Naming the map</h2>

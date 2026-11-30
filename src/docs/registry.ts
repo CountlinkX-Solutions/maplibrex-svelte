@@ -397,13 +397,13 @@ export const COMPONENTS: ComponentDoc[] = [
 				name: 'interactions',
 				type: 'InteractionRequest',
 				description:
-					"Enables or disables gesture handlers at runtime. Omitted keys are left alone. A handler whose enable takes options takes them in place of true, compared by value: { around: 'center' } for scrollZoom, touchZoomRotate and touchPitch, inertia for dragPan, and from maplibre-gl 6.15 { around: 'pointer' } or { around: 'center', movement } for dragRotate. true stands for the options the map was created with in options, or the defaults, so turning a handler off and on keeps them."
+					"Enables or disables gesture handlers at runtime. Omitted keys are left alone. A handler whose enable takes options takes them in place of true, compared by value: { around: 'center' } for scrollZoom, touchZoomRotate and touchPitch, inertia for dragPan, and { around: 'pointer' } or { around: 'center', movement } for dragRotate. true stands for the options the map was created with in options, or the defaults, so turning a handler off and on keeps them."
 			},
 			{
 				name: 'options',
 				type: "Partial<Omit<MapOptions, 'container' | 'style'>>",
 				description:
-					'Any other MapOptions, passed to the Map constructor. Read once, when the map is created: later changes have no effect. A camera limit given as a prop wins over the same key here. transformStyle given here shapes every style the map shows, also on maplibre-gl before 6.16, where MapLibre does not take it as a map option.'
+					'Any other MapOptions, passed to the Map constructor. Read once, when the map is created: later changes have no effect. A camera limit given as a prop wins over the same key here. transformStyle given here shapes every style the map shows.'
 			},
 			{
 				name: 'aria-label',
@@ -495,7 +495,7 @@ export const COMPONENTS: ComponentDoc[] = [
 		notes: [
 			'A map with no height renders nothing. The container fills its parent by default, so give the parent a height or pass one through style.',
 			'Changing mapStyle swaps the style rather than recreating the map. Once the replacement is usable, the library puts back every source, layer, terrain and feature state in the tree, the layers in markup order, and the other style components apply themselves again.',
-			'options.transformStyle shapes every style before MapLibre validates it, the first one and each mapStyle after it. It receives the style shown before, or undefined for the first style and for one that follows a style that failed to load. Leave out what your components add: the library puts it back after every change, and a source or layer the transform carries over is reported as already there when MapLibre rebuilds the style rather than diffing it. Before maplibre-gl 6.16, which takes transformStyle as a map option, the first style is loaded as it is and transformed once it has loaded.',
+			'options.transformStyle shapes every style before MapLibre validates it, the first one and each mapStyle after it. It receives the style shown before, or undefined for the first style and for one that follows a style that failed to load. Leave out what your components add: the library puts it back after every change, and a source or layer the transform carries over is reported as already there when MapLibre rebuilds the style rather than diffing it.',
 			'Two-way camera binding terminates by comparison, not a mutex: an update that matches where the map already is does nothing.',
 			'The camera limits, minZoom, maxZoom, minPitch, maxPitch, maxBounds and renderWorldCopies, call their MapLibre setter only when their value changes, and a limit that moves the camera leaves bound camera props where it put it. Both ends of a range can change in one update: the library sets them in the order MapLibre accepts. A range MapLibre refuses, such as a minZoom above maxZoom, is reported through onerror.',
 			'The map follows the size of its container by itself, also when the container is shown after display: none or changes size while hidden: there is no map.resize() to call unless options sets trackResize to false. A container with no size is measured as 400 by 300 pixels, so bounds given to a map created hidden is fitted for that size; FitBounds waits for the real one.',
@@ -558,7 +558,7 @@ export const COMPONENTS: ComponentDoc[] = [
 				type: 'boolean',
 				default: 'false',
 				description:
-					"Frames the bounds within padding alone instead of padding added to the map's, and the map takes padding as its own. From maplibre-gl 6.12; on earlier releases the bounds are framed the same way and the map keeps its own padding."
+					"Frames the bounds within padding alone instead of padding added to the map's, and the map takes padding as its own."
 			},
 			{ name: 'maxZoom', type: 'number', description: 'The closest the fit zooms in.' },
 			{
@@ -707,7 +707,7 @@ export const COMPONENTS: ComponentDoc[] = [
 				type: 'boolean',
 				default: 'true',
 				description:
-					'While trackUserLocation is on, lets a position update change the zoom to fit its accuracy. From maplibre-gl 6.12; earlier releases ignore it.'
+					'While trackUserLocation is on, lets a position update change the zoom to fit its accuracy.'
 			},
 			{
 				name: 'on<event>',
@@ -815,8 +815,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			CONTROL_NOTE,
 			'The map adds one by default. Pass attributionControl: false through options before adding your own, or you get two.',
 			'customAttribution and the attribution of every source the map draws are written as HTML, after MapLibre sanitises them with an allow list: the elements a, abbr, b, bdi, bdo, br, cite, code, del, div, em, i, img, ins, kbd, li, mark, ol, p, q, s, samp, small, span, strong, sub, sup, time, u, ul, var and wbr, the attributes alt, class, datetime, dir, height, href, hreflang, lang, referrerpolicy, rel, role, src, target, title, translate, type, width and aria-*, and href and src only with http:, https: or mailto:. On every release, links to any address and images from any address reach the page.',
-			'The library requires maplibre-gl 6.11.1 or later because 6.10.0 and 6.11.0 sanitise attributions with a block list instead, which lets markup in them run script.',
-			'6.20 also closes a way around the allow list: before it, a form named body could make the sanitiser skip markup and write it as it was, in a browser where a form can hide the body of the document MapLibre parses the HTML into. Chromium is not one, and there 6.11.1, 6.19 and 6.20 sanitise the same; other browsers were not checked. customAttributionText is text on every release.',
+			'The library requires maplibre-gl 6.20 or later because on earlier releases hostile attribution markup runs script in Firefox: a form named body hides the body of the document MapLibre parses the HTML into, and the sanitiser writes what the form holds as it was. In Firefox 153 an onerror in it ran with no click, from customAttribution and from a source attribution, on maplibre-gl 6.11.1 and 6.19.0, and not on 6.20.0. Chromium is not affected on any of the three; WebKit was not checked. customAttributionText is text on every release.',
 			"The library cannot show the sources' attributions as text or leave them out: MapLibre's control collects them from the style's internal state, and only for the sources in use, which no public API reports. With a style you do not trust, turn the default control off, leave this one out, and show the required credits as plain text in your own markup, or through customAttributionText."
 		],
 		examples: ['Change the default position for attribution'],
@@ -1060,7 +1059,7 @@ export const COMPONENTS: ComponentDoc[] = [
 				type: 'boolean',
 				default: 'false',
 				description:
-					'Experimental. Draws a tile the tileset does not have from a tile of a lower zoom. From maplibre-gl 6.17.'
+					'Experimental. Draws a tile the tileset does not have from a tile of a lower zoom.'
 			},
 			VOLATILE_PROP,
 			SOURCE_CHILDREN_PROP,
@@ -2132,7 +2131,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			'Values are pushed by diff, so changing one property does not touch the others.',
 			'Unmounting, or dropping a prop, puts back the value the style shown at that moment holds, also after a style swap.',
 			'Waits for a style that can take it: mounted while a new style loads, or after one failed, it is applied once a style has loaded, and again after every style swap.',
-			"Its values are set before a layer component that reads them is first drawn. The style's own layers are drawn before the map has loaded, with the defaults the style declares; to start them from other values, pass those as options.globalState on MapLibre, which maplibre-gl takes from 6.14 for every style. Letting go of a property then goes back to that value.",
+			"Its values are set before a layer component that reads them is first drawn. The style's own layers are drawn before the map has loaded, with the defaults the style declares; to start them from other values, pass those as options.globalState on MapLibre, which maplibre-gl takes for every style. Letting go of a property then goes back to that value.",
 			'A style may declare a state block giving each name a default, so expressions resolve before any value is pushed. It is optional — the expression works without it, you just start from undefined.',
 			'This is what saves threading one value through every layer that needs it: set it once, and every expression mentioning the name sees it.'
 		],

@@ -26,7 +26,7 @@
 
 <p>
 	<code>maplibre-gl</code> and <code>svelte</code> are peer dependencies: the app owns their
-	versions, maplibre-gl 6.11.1 or later and Svelte 5.16 or later, so the bundle holds one copy of
+	versions, maplibre-gl 6.20 or later and Svelte 5.16 or later, so the bundle holds one copy of
 	each. <code>vite</code> is an optional one, needed only for the worker plugin, which works with Vite
 	5 to 8.
 </p>
@@ -77,8 +77,7 @@
 	<p>
 		Copy <code>maplibre-gl-worker.mjs</code> from <code>node_modules/maplibre-gl/dist</code> to a
 		directory the app serves, again on every maplibre-gl upgrade, and pass its URL, base path
-		included, to <code>setWorkerUrl</code>. Before maplibre-gl 6.13, copy
-		<code>maplibre-gl-shared.mjs</code> into the same directory: those workers import it.
+		included, to <code>setWorkerUrl</code>.
 	</p>
 </Callout>
 

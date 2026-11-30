@@ -83,8 +83,7 @@
 	<li>
 		MapLibre does not say which diff an error belongs to. When calls on one source overlap and one
 		is refused, each of them resolves to <code>false</code>, so await each call before the next
-		where a diff can fail, or put the changes in one diff. Awaiting also matters before maplibre-gl
-		6.16, which applies a queued update to a feature that a later, overlapping call adds again.
+		where a diff can fail, or put the changes in one diff.
 	</li>
 	<li>
 		With a URL as <code>data</code> there is nothing to change in place: call

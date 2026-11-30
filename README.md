@@ -65,7 +65,7 @@ Two other libraries cover the same ground. Both are mature, and both had release
 | ------------------------------------------------------------------------ | ------------------------------------- | ----------------- | ------------------------------------- |
 | [`svelte-maplibre`](https://www.npmjs.com/package/svelte-maplibre)       | bundled as a direct dependency (`^6`) | 5                 | d3-geo, dequal, just-compare, pmtiles |
 | [`svelte-maplibre-gl`](https://www.npmjs.com/package/svelte-maplibre-gl) | peer (`^5.19 \|\| ^6`)                | ≥5                | —                                     |
-| this one                                                                 | peer (`^6.11.1`)                      | ≥5.16, runes only | none                                  |
+| this one                                                                 | peer (`^6.20.0`)                      | ≥5.16, runes only | none                                  |
 
 **If you want something proven, use one of those two.** They have real users, real issues filed, and a track record this package does not have yet. This one is before 1.0, and its API still changes between minor releases: the [changelog](CHANGELOG.md) says what each one changed.
 
@@ -83,7 +83,7 @@ The template is dynamic, so no bundler can trace it. Vite never copies the worke
 
 ### With Vite (recommended)
 
-Add the plugin from `maplibrex-svelte/vite`. It serves the worker in dev and writes it into the build, under `maplibre/` below your app's base path, reading it from the installed `maplibre-gl` so it cannot drift from it. Before `maplibre-gl` 6.13 it also copies `maplibre-gl-shared.mjs`, which those workers import by relative path. From 6.13 the worker is self-contained and the shared file is empty, so it copies the worker alone.
+Add the plugin from `maplibrex-svelte/vite`. It serves the worker in dev and writes it into the build, under `maplibre/` below your app's base path, reading it from the installed `maplibre-gl` so it cannot drift from it. The worker is self-contained, so it is the one file copied.
 
 ```ts
 // vite.config.ts
@@ -122,7 +122,7 @@ The plugin hands the worker's URL to your app through a virtual module. Pass it 
 
 ### Without the plugin
 
-Without Vite, or to do it by hand, copy `maplibre-gl-worker.mjs` from `node_modules/maplibre-gl/dist` into a directory your app serves, and copy it again whenever you upgrade `maplibre-gl`. Before 6.13, also copy `maplibre-gl-shared.mjs` **into the same directory**: those workers import it by relative path. Then point MapLibre at the copy before the first map is constructed, with your base path in front if the app is not served from the root:
+Without Vite, or to do it by hand, copy `maplibre-gl-worker.mjs` from `node_modules/maplibre-gl/dist` into a directory your app serves, and copy it again whenever you upgrade `maplibre-gl`. Then point MapLibre at the copy before the first map is constructed, with your base path in front if the app is not served from the root:
 
 ```ts
 import { setWorkerUrl } from 'maplibre-gl';
@@ -130,13 +130,13 @@ import { setWorkerUrl } from 'maplibre-gl';
 setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
 ```
 
-Two things that look like fixes but are not: before 6.13, emitting only the worker with a Vite `?url` import leaves its shared chunk missing, and a bare side-effect import of your setup module is legal to tree-shake under a narrow `sideEffects` list. Call `setWorkerUrl` from code that runs, such as the root layout.
+A bare side-effect import of your setup module looks like a fix but is not: it is legal to tree-shake under a narrow `sideEffects` list. Call `setWorkerUrl` from code that runs, such as the root layout.
 
 ## Content-Security-Policy
 
 Since 0.1.1 the library writes no inline `style` attributes: the elements it keeps out of sight until MapLibre takes them over use the `hidden` attribute. Its one CSS rule, which sizes the map container, is ordinary Svelte component CSS and ends up wherever your build puts component styles (a CSS file in a Vite production build).
 
-What MapLibre itself needs, read from the source of `maplibre-gl` 6.10, 6.19 and 6.20:
+What MapLibre itself needs, read from the source of `maplibre-gl` 6.20:
 
 | Directive           | Why                                                                                                                                                                           |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -151,28 +151,26 @@ Three things to check in your own app:
 
 - A `style` prop on `<MapLibre>` is rendered as a `style` attribute in server-rendered HTML. Under a strict `style-src`, size the map with `class` instead.
 - `vite dev` injects CSS through `<style>` elements, so test a strict policy against a production build.
-- Under Trusted Types (`require-trusted-types-for 'script'`), maplibre-gl 6.19 and later take a policy through `setTrustedTypesPolicy`, which they pass attribution HTML and the worker URL through. Earlier releases take none: they parse attributions as HTML, 6.11.1 also writes the popup close button through `innerHTML`, and they start the worker from a plain string, so only a default policy lets them through. The [Content-Security-Policy guide](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/content-security-policy/) shows a policy.
+- Under Trusted Types (`require-trusted-types-for 'script'`), maplibre-gl takes a policy through `setTrustedTypesPolicy`, which it passes attribution HTML and the worker URL through. The [Content-Security-Policy guide](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/content-security-policy/) shows a policy.
 
 ### Attribution HTML
 
-MapLibre writes the `customAttribution` of `<AttributionControl>`, and the `attribution` of each source the map draws, as HTML. What its sanitiser lets through, from hostile strings run through the control in Chromium on maplibre-gl 6.11.1, 6.19.0 and 6.20.0, which give the same result:
+MapLibre writes the `customAttribution` of `<AttributionControl>`, and the `attribution` of each source the map draws, as HTML. What its sanitiser lets through, from hostile strings run through the control in Chromium on maplibre-gl 6.20.0:
 
-| maplibre-gl      | Removed                                                                                                                                                       | Let through                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 6.11.1 and later | Every element not on the allow list, with everything inside it, and every attribute not on it. An `href` or `src` that is not `http:`, `https:` or `mailto:`. | The elements `a`, `abbr`, `b`, `bdi`, `bdo`, `br`, `cite`, `code`, `del`, `div`, `em`, `i`, `img`, `ins`, `kbd`, `li`, `mark`, `ol`, `p`, `q`, `s`, `samp`, `small`, `span`, `strong`, `sub`, `sup`, `time`, `u`, `ul`, `var` and `wbr`, and the attributes `alt`, `class`, `datetime`, `dir`, `height`, `href`, `hreflang`, `lang`, `referrerpolicy`, `rel`, `role`, `src`, `target`, `title`, `translate`, `type`, `width` and `aria-*`. |
+| maplibre-gl    | Removed                                                                                                                                                       | Let through                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 6.20 and later | Every element not on the allow list, with everything inside it, and every attribute not on it. An `href` or `src` that is not `http:`, `https:` or `mailto:`. | The elements `a`, `abbr`, `b`, `bdi`, `bdo`, `br`, `cite`, `code`, `del`, `div`, `em`, `i`, `img`, `ins`, `kbd`, `li`, `mark`, `ol`, `p`, `q`, `s`, `samp`, `small`, `span`, `strong`, `sub`, `sup`, `time`, `u`, `ul`, `var` and `wbr`, and the attributes `alt`, `class`, `datetime`, `dir`, `height`, `href`, `hreflang`, `lang`, `referrerpolicy`, `rel`, `role`, `src`, `target`, `title`, `translate`, `type`, `width` and `aria-*`. |
 
 On every release, links to any address and images from any address reach the page, and the viewer's browser requests those images, which tells their server who looked at the map.
 
-The library requires maplibre-gl 6.11.1 or later because 6.10.0 and 6.11.0 sanitise attributions with a block list instead, which lets markup in them run script.
-
-6.20 also closes a way around the allow list. A form named `body`, with form controls named `childNodes` tied to it, makes 6.11.1 and 6.19.0 write those controls and what they hold without sanitising them, so an `onerror` in them runs, in a browser where a form can hide the `body` of the document MapLibre parses the HTML into. 6.20 reads `body` and `childNodes` from the DOM prototypes, which a form cannot hide. Chromium is not such a browser: there that markup is removed on every release from 6.11.1. Other browsers were not checked. `customAttributionText` is escaped first, so it stays text on every release.
+The library requires maplibre-gl 6.20 or later because on earlier releases hostile attribution markup runs script in Firefox. A form named `body`, with form controls named `childNodes` tied to it, makes 6.11.1 to 6.19 write those controls and what they hold without sanitising them, in a browser where a form can hide the `body` of the document MapLibre parses the HTML into, and Firefox is one: in Firefox 153 an `onerror` in them ran, with no click, from `customAttribution` and from a source's `attribution`, on maplibre-gl 6.11.1 and 6.19.0. On 6.20.0 nothing ran: it reads `body` and `childNodes` from the DOM prototypes, which a form cannot hide. Chromium is not affected on any of the three. WebKit was not checked. Releases before 6.11.1 sanitise with a block list instead, which lets markup run script in any browser. `customAttributionText` is escaped first, so it stays text on every release.
 
 ## Requirements
 
 |                  |                                                                                                                     |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Svelte           | 5.16 or later (runes)                                                                                               |
-| MapLibre GL JS   | 6.11.1 or later                                                                                                     |
+| MapLibre GL JS   | 6.20 or later                                                                                                       |
 | TypeScript       | optional, but every component is fully typed                                                                        |
 | Vite             | 5 to 8, only for `maplibrex-svelte/vite`                                                                            |
 | pmtiles          | 4, only for `maplibrex-svelte/pmtiles`                                                                              |
@@ -209,7 +207,7 @@ Changing `mapStyle` swaps the style in place rather than recreating the map. A s
 <MapLibre mapStyle={style} interactions={{ scrollZoom: false, dragRotate: allowRotation }} />
 ```
 
-A handler whose MapLibre `enable` takes options takes them in place of `true`: `scrollZoom`, `touchZoomRotate` and `touchPitch` take `{ around: 'center' }`, `dragPan` its inertia, and from maplibre-gl 6.15 `dragRotate` takes `{ around: 'pointer' }`, which turns and tilts the map around the point under the pointer, or `{ around: 'center', movement }`, which replaces the deprecated `aroundCenter` option. Options are compared by value, and new ones apply to a handler that is on. `true` stands for the options the map was created with in `options`, or MapLibre's defaults, so turning a handler off and on again keeps them, where MapLibre's own `enable` drops them. Before 6.15 `dragRotate` options are reported through `onerror` and the handler turns on with its defaults.
+A handler whose MapLibre `enable` takes options takes them in place of `true`: `scrollZoom`, `touchZoomRotate` and `touchPitch` take `{ around: 'center' }`, `dragPan` its inertia, and `dragRotate` takes `{ around: 'pointer' }`, which turns and tilts the map around the point under the pointer, or `{ around: 'center', movement }`, which replaces the deprecated `aroundCenter` option. Options are compared by value, and new ones apply to a handler that is on. `true` stands for the options the map was created with in `options`, or MapLibre's defaults, so turning a handler off and on again keeps them, where MapLibre's own `enable` drops them.
 
 ```svelte
 <MapLibre mapStyle={style} interactions={{ dragRotate: { around: 'pointer' } }} />
@@ -230,7 +228,7 @@ The camera limits `minZoom`, `maxZoom`, `minPitch`, `maxPitch`, `maxBounds` and 
 
 `options` passes any other `MapOptions` to the MapLibre `Map` constructor. It is read once, when the map is created, and later changes to it have no effect; a camera limit given as a prop wins over the same key in `options`. Use `bind:map` for anything else you need to change at runtime.
 
-`options.transformStyle` shapes every style the map shows, the first one and each `mapStyle` after it, before MapLibre validates it: to hide or recolour layers of a basemap, for instance. It receives the style shown before, or `undefined` for the first style and for one that follows a style that failed to load. Leave out what your components add: the library puts it back after every change, and a source or layer the transform carries over is reported as already there when MapLibre rebuilds the style rather than diffing it. MapLibre takes `transformStyle` as a map option from 6.16; on earlier releases the first style is loaded as it is and transformed once it has loaded.
+`options.transformStyle` shapes every style the map shows, the first one and each `mapStyle` after it, before MapLibre validates it: to hide or recolour layers of a basemap, for instance. It receives the style shown before, or `undefined` for the first style and for one that follows a style that failed to load. Leave out what your components add: the library puts it back after every change, and a source or layer the transform carries over is reported as already there when MapLibre rebuilds the style rather than diffing it.
 
 ```svelte
 <MapLibre
@@ -435,7 +433,7 @@ Both camera props are assigned in one update, so the map moves to them in one an
 
 Common props: `id`, `source` (defaults to the enclosing source), `sourceLayer`, `paint`, `layout`, `filter`, `minzoom`, `maxzoom`, `beforeId`, and `visible` as sugar over `layout.visibility`.
 
-`paint` and `layout` are typed with MapLibre's own layer specifications, so the properties MapLibre adds are accepted as they come: `symbol-height-offset` and `symbol-height-anchor` from 6.6, `fill-layer-blend`, `line-layer-blend` and `raster-layer-blend` from 6.18, `oklab()` and `oklch()` colours with `interpolate-oklab` and `interpolate-oklch` from 6.19, and from 6.20 ten more blend modes for those three properties, `difference`, `exclusion`, `soft-light`, `hard-light`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hue` and `saturation`, and a `fill-extrusion-opacity` read from the feature, such as `['get', 'opacity']`. Those types come from `@maplibre/maplibre-gl-style-spec`, which npm can resolve to a newer release than your `maplibre-gl`, and they took a `fill-extrusion-opacity` read from the feature before any `maplibre-gl` release drew one. A release of `maplibre-gl` that does not know a property, or a value such as one of those blend modes, refuses the layer and reports it through `onerror`.
+`paint` and `layout` are typed with MapLibre's own layer specifications, so the properties MapLibre adds are accepted as they come: `symbol-height-offset` and `symbol-height-anchor` from 6.6, `fill-layer-blend`, `line-layer-blend` and `raster-layer-blend` from 6.18, `oklab()` and `oklch()` colours with `interpolate-oklab` and `interpolate-oklch` from 6.19, and from 6.20 ten more blend modes for those three properties, `difference`, `exclusion`, `soft-light`, `hard-light`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hue` and `saturation`, and a `fill-extrusion-opacity` read from the feature, such as `['get', 'opacity']`. Those types come from `@maplibre/maplibre-gl-style-spec`, which npm can resolve to a newer release than your `maplibre-gl`, and they took a `fill-extrusion-opacity` read from the feature before any `maplibre-gl` release drew one. A release of `maplibre-gl` that does not know a property, or a value, that those types take refuses the layer and reports it through `onerror`.
 
 A layer goes where it sits in the markup: below the next layer component after it, or on top of the style when there is none. `beforeId` puts it below the layer it names instead, such as a label layer of the basemap, and changing `beforeId` moves it. To read its position, each layer component renders an empty `hidden` element where it sits, next to the map container rather than inside it.
 
@@ -566,7 +564,7 @@ Terrain, sky, light and projection are properties of the style rather than entri
 <GlobalState labelSize={14} showBuildings={true} />
 ```
 
-Its values are set before any layer component that reads them is first drawn, and again after every style swap. The style's own layers are drawn before the map has loaded, with the defaults the style declares, until `<GlobalState>` applies. To start them from other values, pass those as `options.globalState`, which MapLibre takes from 6.14 for every style the map shows; `<GlobalState>` sets its own on top and, when it lets go of a property, goes back to that value:
+Its values are set before any layer component that reads them is first drawn, and again after every style swap. The style's own layers are drawn before the map has loaded, with the defaults the style declares, until `<GlobalState>` applies. To start them from other values, pass those as `options.globalState`, which MapLibre takes for every style the map shows; `<GlobalState>` sets its own on top and, when it lets go of a property, goes back to that value:
 
 ```svelte
 <MapLibre mapStyle={style} options={{ globalState: { showBuildings: false } }}>
@@ -650,7 +648,7 @@ While the map animates, every frame is written back, so a bound prop always show
 <button onclick={() => (showAll += 1)}>Show all results</button>
 ```
 
-It fits when it mounts with bounds and whenever their corners change. A new array with the same corners does not fit again; changing `refit` does, for a button that brings the results back after the user has moved the map. Its other props are the options of MapLibre's `fitBounds`, read when it fits. `absolutePadding` frames the bounds within `padding` alone, rather than within `padding` added to the map's own; it needs maplibre-gl 6.12, and on earlier releases the bounds are framed the same way while the map keeps its own padding.
+It fits when it mounts with bounds and whenever their corners change. A new array with the same corners does not fit again; changing `refit` does, for a button that brings the results back after the user has moved the map. Its other props are the options of MapLibre's `fitBounds`, read when it fits. `absolutePadding` frames the bounds within `padding` alone, rather than within `padding` added to the map's own, and the map takes `padding` as its own.
 
 Bound camera props follow the fit and end at the fitted camera. A fit made before the map has loaded goes straight to the bounds. One asked for while the container has no size, in a hidden tab for instance, waits until it has one, and a container shown in the same update as the fit is measured first, so a map that was just shown needs no `map.resize()`.
 

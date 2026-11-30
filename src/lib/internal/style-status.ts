@@ -29,8 +29,8 @@ import type { MapStatus } from '../types.js';
  * style and before it validates it, and the work it does synchronously from
  * there is attributed to the request.
  *
- * The app's own `transformStyle` goes with every request, the first style
- * included, which MapLibre transforms only from 6.16. A rebuild with one makes
+ * The app's own `transformStyle` goes with every request, and MapLibre takes
+ * it as a map option for the first style. A rebuild with one makes
  * MapLibre wait for the style it holds to load, to transform the next one
  * against it: while that style is still loading this is followed, and when it
  * has failed, which it never recovers from, the next style goes in as it is
@@ -79,11 +79,6 @@ export interface StyleTrackerOptions {
 	isOwnError(error: unknown): boolean;
 	/** The app's `transformStyle`, which every request passes on. */
 	transformStyle?: TransformStyleFunction;
-	/**
-	 * MapLibre has applied `transformStyle` to the style the map was created
-	 * with, as it does from 6.16, where it is a map option.
-	 */
-	firstStyleTransformed?: boolean;
 }
 
 function asError(error: unknown): Error {
@@ -103,8 +98,7 @@ export function trackStyle(
 		mode: 'rebuild',
 		fetched: true,
 		loaded: false,
-		error: null,
-		transformLater: Boolean(options.transformStyle) && !options.firstStyleTransformed
+		error: null
 	};
 	/** The map holds a loaded style, which a new one can be diffed into. */
 	let usable = false;

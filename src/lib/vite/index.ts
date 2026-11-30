@@ -13,12 +13,11 @@ const DIRECTORY = 'maplibre/';
 const WORKER = 'maplibre-gl-worker.mjs';
 
 /**
- * Before maplibre-gl 6.13 the worker imports the shared chunk by relative path,
- * so both have to sit in the same directory. From 6.13 the worker is
- * self-contained and the shared file is empty. Only files with content are
- * served and emitted, which covers both layouts.
+ * The worker is self-contained on every release in the peer range: the
+ * `maplibre-gl-shared.mjs` beside it, which workers before 6.13 imported, is
+ * an empty file. Only files with content are served and emitted.
  */
-const WORKER_FILES = [WORKER, 'maplibre-gl-shared.mjs'];
+const WORKER_FILES = [WORKER];
 
 type MapLibreDist = { directory: string; version: string; files: string[] };
 

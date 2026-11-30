@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ErrorEvent, getVersion, Map as MapLibreMap } from 'maplibre-gl';
+	import { ErrorEvent, Map as MapLibreMap } from 'maplibre-gl';
 	import type {
 		CameraOptions,
 		LngLatBoundsLike,
@@ -28,7 +28,6 @@
 	} from '../internal/camera.js';
 	import { bindEvents } from '../internal/bind-events.svelte.js';
 	import { deepEqual } from '../internal/deep-equal.js';
-	import { maplibreAtLeast } from '../internal/fit.js';
 	import {
 		applyConstraint,
 		constraintsOf,
@@ -105,7 +104,7 @@
 		/**
 		 * Enables or disables gesture handlers at runtime. Omitted keys are left
 		 * alone. A handler whose `enable` takes options also takes them here,
-		 * such as `scrollZoom: { around: 'center' }` or, from maplibre-gl 6.15,
+		 * such as `scrollZoom: { around: 'center' }` or
 		 * `dragRotate: { around: 'pointer' }`; they are compared by value.
 		 * `true` stands for the options the map was created with in `options`,
 		 * or MapLibre's defaults, which its own `enable` would drop.
@@ -352,8 +351,7 @@
 					error = nextError;
 				},
 				isOwnError: (candidate) => ownErrors.has(candidate as object),
-				transformStyle: options?.transformStyle,
-				firstStyleTransformed: maplibreAtLeast(getVersion(), 6, 16)
+				transformStyle: options?.transformStyle
 			});
 			tracker = styles;
 			const handlerOptions = handlerOptionsOf(options);
@@ -550,8 +548,8 @@
 					report(thrown instanceof Error ? thrown : new Error(String(thrown)));
 				}
 			}
-			// A limit that moves the camera fires no move from `setMaxBounds`
-			// before maplibre-gl 6.18.
+			// A limit can move the camera without a move event: maplibre-gl 6.20
+			// fires none from `setRenderWorldCopies`.
 			writeBack(instance);
 		});
 	});
@@ -630,10 +628,6 @@
 		});
 	});
 
-	// Before 6.15 MapLibre's `dragRotate.enable` takes no options and drops
-	// them: the handler turns on with its defaults.
-	const dragRotateTakesOptions = maplibreAtLeast(getVersion(), 6, 15);
-
 	// Gesture handlers are imperative objects rather than style state, so they
 	// are compared against their live enabled flag; only the options they were
 	// last turned on with are kept, which MapLibre does not hand back.
@@ -660,14 +654,6 @@
 				if (!change.enabled) {
 					handler.disable();
 					continue;
-				}
-				if (change.name === 'dragRotate' && change.options && !dragRotateTakesOptions) {
-					report(
-						new Error(
-							`[maplibrex] interactions.dragRotate takes options from maplibre-gl 6.15; ` +
-								`${getVersion()} turns it on with its defaults.`
-						)
-					);
 				}
 				if (change.restart) handler.disable();
 				handler.enable(change.options);

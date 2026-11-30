@@ -13,7 +13,7 @@
 </p>
 
 <h2 id="directives">What MapLibre needs</h2>
-<p>Read from the source of maplibre-gl 6.10, 6.19 and 6.20:</p>
+<p>Read from the source of maplibre-gl 6.20:</p>
 
 <table>
 	<thead>
@@ -106,10 +106,11 @@
 	of
 	<code>&lt;AttributionControl&gt;</code>, as HTML, after sanitising it with an allow list: the
 	<a href={README}>Attribution HTML</a> section of the README lists what it lets through. The
-	library requires maplibre-gl 6.11.1 or later because 6.10.0 and 6.11.0 sanitise attributions with
-	a block list instead, which lets markup in them run script. 6.20 also closes a way around the
-	allow list in browsers where a form can hide the <code>body</code> of the document MapLibre parses
-	the HTML into; Chromium is not one. A
+	library requires maplibre-gl 6.20 or later because on earlier releases hostile attribution markup
+	runs script in Firefox: a form named <code>body</code> hides the <code>body</code> of the document
+	MapLibre parses the HTML into, and the sanitiser skips what the form holds. In Firefox 153 it ran
+	on maplibre-gl 6.11.1 and 6.19.0, with no click, and not on 6.20.0. Chromium is not affected;
+	WebKit was not checked. A
 	<code>script-src</code> without <code>'unsafe-inline'</code> stops inline event handlers and
 	<code>javascript:</code> URLs from running. For credits from data you do not control, use
 	<code>customAttributionText</code> on
@@ -121,7 +122,7 @@
 <h2 id="trusted-types">Trusted Types</h2>
 <p>
 	A page that sends <code>require-trusted-types-for 'script'</code> lets HTML and script URLs into
-	the DOM only through a policy. From maplibre-gl 6.19, give MapLibre one with
+	the DOM only through a policy. Give MapLibre one with
 	<code>setTrustedTypesPolicy</code> before the first map is created. It passes two things through it:
 	attribution HTML, which it sanitises after parsing it, and the URL it starts the worker from.
 </p>
@@ -129,12 +130,6 @@
 <CodeBlock code={trusted} language="ts" />
 
 <ul>
-	<li>
-		Before 6.19 MapLibre takes no policy, yet parses attributions as HTML and starts the worker from
-		a plain string; 6.11.1 also writes the popup's close button through <code>innerHTML</code>. Only
-		a policy named <code>default</code>, which the browser applies to every such write, lets them
-		through.
-	</li>
 	<li>
 		Svelte 5.51 and later create a policy of their own, <code>svelte-trusted-html</code>, for their
 		templates. A <code>trusted-types</code> directive that lists policy names needs it beside yours.

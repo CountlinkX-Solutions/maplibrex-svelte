@@ -11,9 +11,10 @@
 		 * with an allow list of tags and attributes, links and images limited
 		 * to http, https and mailto, which still lets through links to any
 		 * address and images from any address. The library requires
-		 * maplibre-gl 6.11.1 because 6.10.0 and 6.11.0 sanitise with a block
-		 * list instead, which lets markup run script. For credits you do not
-		 * control, use `customAttributionText`.
+		 * maplibre-gl 6.20 because on earlier releases hostile markup runs
+		 * script in Firefox: a form named `body` makes the sanitiser skip what
+		 * it holds. For credits you do not control, use
+		 * `customAttributionText`.
 		 */
 		customAttribution?: string | string[];
 		/**

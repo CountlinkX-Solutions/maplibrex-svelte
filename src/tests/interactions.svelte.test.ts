@@ -1,20 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { getVersion, type Map as MapLibreMap } from 'maplibre-gl';
+import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { ComponentProps } from 'svelte';
 import MapPropsStack from './fixtures/MapPropsStack.svelte';
 import { WAIT, captureUncaughtErrors, createMapErrorLog, settle } from './fixtures/lifecycle.js';
-import { maplibreAtLeast } from '#lib/internal/fit.js';
 
 /**
  * Issue #32: `interactions` takes a handler's options where MapLibre's
- * `enable` takes them, such as `dragRotate: { around: 'pointer' }` from
- * maplibre-gl 6.15, and `true` turns a handler on with the options the map
+ * `enable` takes them, such as `dragRotate: { around: 'pointer' }`, and
+ * `true` turns a handler on with the options the map
  * was created with, which MapLibre drops when it turns one back on.
  *
  * MapLibre keeps those options in fields it does not document, which these
  * specs read: `_aroundCenter` on the scroll zoom handler, `_inertiaOptions` on
- * the drag pan one, and `around` on the drag rotate one from 6.15.
+ * the drag pan one, and `around` on the drag rotate one.
  */
 
 type StackProps = ComponentProps<typeof MapPropsStack>;
@@ -116,31 +115,15 @@ describe('interactions with handler options (#32)', () => {
 		expect(calls.map((spy) => spy.mock.calls.length)).toEqual([0, 0, 0, 0]);
 	});
 
-	it.runIf(maplibreAtLeast(getVersion(), 6, 15))(
-		'turns the map around the point under the pointer with dragRotate: { around: "pointer" }',
-		async () => {
-			const { map, internals, rerender, errors } = await mount();
+	it('turns the map around the point under the pointer with dragRotate: { around: "pointer" }', async () => {
+		const { map, internals, rerender, errors } = await mount();
 
-			await rerender({ interactions: { dragRotate: { around: 'pointer' } } });
-			expect(map.dragRotate.isEnabled()).toBe(true);
-			expect(internals.dragRotate.around).toBe('pointer');
+		await rerender({ interactions: { dragRotate: { around: 'pointer' } } });
+		expect(map.dragRotate.isEnabled()).toBe(true);
+		expect(internals.dragRotate.around).toBe('pointer');
 
-			await rerender({ interactions: { dragRotate: { around: 'center', movement: 'linear' } } });
-			expect(internals.dragRotate).toMatchObject({ around: 'center', movement: 'linear' });
-			expect(errors.messages()).toEqual([]);
-		}
-	);
-
-	it.skipIf(maplibreAtLeast(getVersion(), 6, 15))(
-		'reports dragRotate options before maplibre-gl 6.15 and turns the handler on without them',
-		async () => {
-			const { map, rerender, errors } = await mount({ interactions: { dragRotate: false } });
-
-			// The types of maplibre-gl before 6.15 take a boolean only.
-			await rerender({ interactions: { dragRotate: { around: 'pointer' } as never } });
-
-			expect(map.dragRotate.isEnabled()).toBe(true);
-			expect(errors.messages()).toEqual([expect.stringContaining('6.15')]);
-		}
-	);
+		await rerender({ interactions: { dragRotate: { around: 'center', movement: 'linear' } } });
+		expect(internals.dragRotate).toMatchObject({ around: 'center', movement: 'linear' });
+		expect(errors.messages()).toEqual([]);
+	});
 });

@@ -40,7 +40,7 @@
 </svelte:head>
 
 <section class="hero">
-	<p class="eyebrow">Svelte 5 · MapLibre GL JS 6.11.1+ · TypeScript</p>
+	<p class="eyebrow">Svelte 5 · MapLibre GL JS 6.20+ · TypeScript</p>
 	<h1>Describe the map as a component tree.</h1>
 	<p class="lede">
 		It keeps that tree and the imperative MapLibre instance in agreement — adding, updating in
@@ -89,15 +89,13 @@
 			Add the plugin from <code>maplibrex-svelte/vite</code> and pass the URL it hands over to
 			<code>setWorkerUrl</code> before the first map is created. It serves the worker in dev and
 			writes it into the build, under <code>maplibre/</code> below your base path, read from the
-			installed <code>maplibre-gl</code> so it always matches. On releases before 6.13 it also
-			copies
-			<code>maplibre-gl-shared.mjs</code>, which those workers import. The URL carries the base path
-			and the maplibre-gl version.
+			installed <code>maplibre-gl</code> so it always matches. The URL carries the base path and the maplibre-gl
+			version.
 		</p>
 		<p class="fineprint">
 			Without Vite, copy <code>maplibre-gl-worker.mjs</code> from
-			<code>node_modules/maplibre-gl/dist</code> into a directory your app serves (before 6.13, with
-			<code>maplibre-gl-shared.mjs</code> beside it) and pass its URL, base path included, to
+			<code>node_modules/maplibre-gl/dist</code> into a directory your app serves and pass its URL,
+			base path included, to
 			<code>setWorkerUrl</code>. Call it from code that runs, such as the root layout: a module
 			imported only for its side effect may be dropped by the bundler.
 		</p>

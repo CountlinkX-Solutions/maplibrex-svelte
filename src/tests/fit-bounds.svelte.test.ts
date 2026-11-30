@@ -1,12 +1,11 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { cdp } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import { getVersion, type LngLatBoundsLike, type Map as MapLibreMap } from 'maplibre-gl';
+import type { LngLatBoundsLike, Map as MapLibreMap } from 'maplibre-gl';
 import { tick, type ComponentProps } from 'svelte';
 import FitStack, { type FitControls } from './fixtures/FitStack.svelte';
 import type { Camera } from './fixtures/CameraStack.svelte';
 import { WAIT, deferredStyleUrl, settle } from './fixtures/lifecycle.js';
-import { maplibreAtLeast } from '#lib/internal/fit.js';
 import type { LngLatBoundsTuple } from '#lib/types.js';
 
 /**
@@ -376,11 +375,7 @@ describe('<FitBounds> (#5)', () => {
 		await atRest(map);
 
 		expectFramed(map, { top: 20, bottom: 20, left: 20, right: 20 });
-		// From 6.12 the map takes the fit padding; before, it keeps its own.
-		const padding = maplibreAtLeast(getVersion(), 6, 12)
-			? { top: 20, bottom: 20, left: 20, right: 20 }
-			: MAP_PADDING;
-		expect(map.getPadding()).toEqual(padding);
+		expect(map.getPadding()).toEqual({ top: 20, bottom: 20, left: 20, right: 20 });
 	});
 
 	it('is instant under prefers-reduced-motion, unless essential', async () => {
