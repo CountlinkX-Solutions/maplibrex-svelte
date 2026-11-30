@@ -28,6 +28,7 @@
 - The hover demo keeps hover state with `manageHoverState`, selects with `<FeatureEvents>` and clears the selection on a click on empty map, with no `bind:map`. The `<FeatureState>` examples show a selection beside that hover state instead of a hover written by hand, and the errors guide lists the new report (#37).
 - The README and the reference say that the map follows a container shown after `display: none`, resized while hidden or resized with its parent, with no `map.resize()`, which maplibre-gl 6.10 and 6.19 both do, and that `bounds` given to a map created in a hidden container is fitted for 400 by 300 pixels (#35).
 - The README and the reference no longer say that a `beforeId` naming no layer is always reported: it is not while a layer component with that id is mounted and waiting. The `fallback` description says it is shown for any error the MapLibre `Map` constructor throws, not only a missing WebGL2 context.
+- A cluster recipe in the README and on the `<GeoJSONSource>` page zooms into a clicked cluster with `<FeatureEvents>`, `bind:source` and the bound camera props. The page's live demo does that and lists the points of the clicked cluster with `getClusterLeaves`, with no `bind:map` (#34).
 
 ## 0.3.0
 

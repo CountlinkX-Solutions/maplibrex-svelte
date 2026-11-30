@@ -298,6 +298,54 @@ MapLibre also adds an attribution control of its own to every map, whether or no
 </GeoJSONSource>
 ```
 
+#### Expanding a cluster
+
+A cluster feature carries its `cluster_id` in its properties, and the GeoJSON source answers `getClusterExpansionZoom` for it, the zoom at which the cluster splits. Take the click with `<FeatureEvents>` on the cluster layer, ask the source from `bind:source`, and move the camera through the bound camera props:
+
+```svelte
+<script lang="ts">
+	import type { GeoJSONSource as MapLibreGeoJSONSource } from 'maplibre-gl';
+	import type { Point } from 'geojson';
+	import {
+		CircleLayer,
+		FeatureEvents,
+		GeoJSONSource,
+		MapLibre,
+		type FeatureEvent,
+		type LngLatLike
+	} from 'maplibrex-svelte';
+
+	let center = $state<LngLatLike>([5, 45]);
+	let zoom = $state(3);
+	let source = $state<MapLibreGeoJSONSource | null>(null);
+
+	async function expand({ features }: FeatureEvent) {
+		const cluster = features[0];
+		if (!cluster || !source) return;
+
+		const next = await source.getClusterExpansionZoom(cluster.properties.cluster_id);
+		center = (cluster.geometry as Point).coordinates as [number, number];
+		zoom = next;
+	}
+</script>
+
+<MapLibre {mapStyle} bind:center bind:zoom>
+	<GeoJSONSource id="places" data={places} cluster bind:source>
+		<CircleLayer
+			id="clusters"
+			filter={['has', 'point_count']}
+			paint={{ 'circle-radius': 18 }}
+			hoverCursor="pointer"
+		/>
+		<CircleLayer id="places-dots" filter={['!', ['has', 'point_count']]} />
+	</GeoJSONSource>
+
+	<FeatureEvents layers={['clusters']} onclick={expand} />
+</MapLibre>
+```
+
+Both camera props are assigned in one update, so the map moves to them in one animation. `getClusterLeaves(clusterId, limit, offset)` lists the points of a cluster, and `getClusterChildren(clusterId)` the clusters and points one zoom in, the same way.
+
 ### Layers
 
 `<FillLayer>`, `<LineLayer>`, `<SymbolLayer>`, `<CircleLayer>`, `<HeatmapLayer>`, `<FillExtrusionLayer>`, `<RasterLayer>`, `<HillshadeLayer>`, `<ColorReliefLayer>`, `<BackgroundLayer>`, and the generic `<Layer>`.

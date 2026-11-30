@@ -726,7 +726,8 @@ export const COMPONENTS: ComponentDoc[] = [
 		notes: [
 			'A data change calls setData, and a change to cluster, clusterRadius or clusterMaxZoom calls setClusterOptions; both keep the source and its layers. Unsetting clusterRadius or clusterMaxZoom, changing data and cluster options at once, or changing any other option recreates the source, which takes its layers out and puts them back where they were.',
 			'data is compared by reference and never walked, so replace it rather than mutate it. A new object calls setData even when it is equal to the old one. A mutation in place, such as features.push on a $state object, keeps the reference and never reaches the map; $state.raw suits data you replace.',
-			'Feature state needs feature ids. Set them on the features, or map a property with promoteId.'
+			'Feature state needs feature ids. Set them on the features, or map a property with promoteId.',
+			'To zoom into a clicked cluster, take the click with a FeatureEvents on the cluster layer, ask the source from bind:source for getClusterExpansionZoom with the cluster_id property of the feature, and assign the result to a bound zoom, with the feature coordinates to a bound center. getClusterLeaves lists the points of a cluster the same way. The demo does both, without bind:map.'
 		],
 		examples: [
 			'Add a GeoJSON line',
@@ -734,7 +735,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			'Create and style clusters',
 			'Add live realtime data'
 		],
-		demo: 'geojson'
+		demo: 'clusters'
 	},
 	{
 		slug: 'vector-source',
