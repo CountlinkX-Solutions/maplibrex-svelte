@@ -1,4 +1,5 @@
 import type {
+	GeoJSONFeature,
 	MapEventType,
 	MapGeoJSONFeature,
 	MapLayerEventType,
@@ -73,6 +74,25 @@ export type FeatureEvent = {
 	 * top-most first. Empty when nothing is hit.
 	 */
 	features: MapGeoJSONFeature[];
+};
+
+/** What `<FeatureMarkers>` hands the snippet and `onclick` of a cluster. */
+export type MarkerCluster = {
+	/** The number of points in the cluster. */
+	count: number;
+	/**
+	 * Moves the camera to the cluster, at the zoom at which it splits, which
+	 * the source answers with `getClusterExpansionZoom`. A failure goes to
+	 * `onerror`; the promise does not reject.
+	 */
+	expand: () => Promise<void>;
+};
+
+/** A marker of `<FeatureMarkers>` was clicked, or activated with Enter or Space. */
+export type FeatureMarkerEvent = {
+	feature: GeoJSONFeature;
+	/** Set for the marker of a cluster. */
+	cluster: MarkerCluster | null;
 };
 
 /** How a camera prop change is applied to the map. */

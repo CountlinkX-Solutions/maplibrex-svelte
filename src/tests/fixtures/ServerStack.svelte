@@ -5,6 +5,7 @@
 	import CustomControl from '#lib/components/controls/CustomControl.svelte';
 	import FeatureState from '#lib/components/data/FeatureState.svelte';
 	import CircleLayer from '#lib/components/layers/CircleLayer.svelte';
+	import FeatureMarkers from '#lib/components/overlays/FeatureMarkers.svelte';
 	import Marker from '#lib/components/overlays/Marker.svelte';
 	import Popup from '#lib/components/overlays/Popup.svelte';
 	import GeoJSONSource from '#lib/components/sources/GeoJSONSource.svelte';
@@ -43,6 +44,9 @@
 		<GeoJSONSource id="shops" data={{ type: 'FeatureCollection', features: [] }}>
 			<FeatureState id={1} state={{ selected: true }} />
 			<CircleLayer id="shops-dots" />
+			<FeatureMarkers>
+				{#snippet marker()}<span data-testid="feature-marker">Shop</span>{/snippet}
+			</FeatureMarkers>
 		</GeoJSONSource>
 		<Light intensity={0.3} />
 		<Marker lngLat={[0, 0]}>

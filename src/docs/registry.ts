@@ -1810,6 +1810,95 @@ export const COMPONENTS: ComponentDoc[] = [
 		],
 		demo: 'marker-popup'
 	},
+	{
+		slug: 'feature-markers',
+		name: 'FeatureMarkers',
+		category: 'overlays',
+		summary:
+			'Renders a snippet as a marker for each point of a GeoJSON source in view, and a snippet of its own for each cluster.',
+		usage: `<GeoJSONSource id="shops" data={shops} cluster>
+  <FeatureMarkers>
+    {#snippet marker(feature)}
+      <span class="chip">{feature.properties.name}</span>
+    {/snippet}
+    {#snippet cluster(feature, { count, expand })}
+      <button type="button" onclick={expand}>{count}</button>
+    {/snippet}
+  </FeatureMarkers>
+</GeoJSONSource>`,
+		props: [
+			{
+				name: 'marker',
+				type: 'Snippet<[GeoJSONFeature]>',
+				description:
+					'The content of the marker of a feature that is not a cluster. Unset, those get no marker.'
+			},
+			{
+				name: 'cluster',
+				type: 'Snippet<[GeoJSONFeature, MarkerCluster]>',
+				description:
+					'The content of the marker of a cluster, with { count, expand }: its number of points, and a function that moves the camera to it at the zoom at which it splits. Unset, clusters get no marker.'
+			},
+			{
+				name: 'key',
+				type: '(feature: GeoJSONFeature) => string | number | null | undefined',
+				description:
+					"What tells features apart across updates, so that a marker moves with its feature instead of being built anew. Unset, the feature's id, which the data gives or promoteId on the source names."
+			},
+			{
+				name: 'filter',
+				type: 'FilterSpecification',
+				description:
+					'Only the features this expression accepts get a marker, as with a layer filter.'
+			},
+			{
+				name: 'limit',
+				type: 'number',
+				default: '500',
+				description:
+					'The most markers at a time. With more features in view, those closest to the centre of the map get one.'
+			},
+			{
+				name: 'anchor',
+				type: 'PositionAnchor',
+				default: "'center'",
+				description: 'Which part of each marker sits on its point.'
+			},
+			{
+				name: 'offset',
+				type: 'PointLike',
+				description: 'Pixel offset of each marker from its anchor.'
+			},
+			{ name: 'class', type: 'string', description: 'Classes on every marker element.' },
+			{
+				name: 'label',
+				type: '(feature: GeoJSONFeature) => string | undefined',
+				description: 'The accessible name of the marker of a feature or a cluster.'
+			},
+			{
+				name: 'tabindex',
+				type: 'number',
+				description:
+					'Makes every marker focusable. Enter and Space pressed on one then call onclick, as a click does.'
+			},
+			{
+				name: 'onclick',
+				type: '(event: FeatureMarkerEvent) => void',
+				description:
+					'A marker was clicked, or activated with Enter or Space: { feature, cluster }, where cluster is what the cluster snippet gets, or null for a feature.'
+			}
+		],
+		notes: [
+			'Nested in a GeoJSONSource, it reads the features of the tiles MapLibre has loaded with querySourceFeatures, whenever a tile loads and as the map moves, at most once a frame, and gives a marker to each point within 50 pixels of the view. A feature that is not a point gets none.',
+			'A marker that stays in view is moved, not built anew, which needs a key: the feature id, promoteId on the source, or the key prop. A feature with none gets no marker, and the first is reported through onerror. A cluster is told by its cluster_id, which changes with the zoom.',
+			'MapLibre loads no tile of a source that no shown layer draws, and querySourceFeatures then finds nothing, so the component adds a circle layer whose filter takes no feature, maplibrex-feature-markers-<n>. Your own layers on the source are not needed.',
+			'While the source has tiles loading, including while a new style loads, the markers stay as they are; they follow once the tiles have loaded. Through a style swap they are the same elements.',
+			'limit keeps the DOM small when many points are in view: past it, the points closest to the centre of the map get a marker and the rest none. A circle or symbol layer draws any number.',
+			'expand asks the source for getClusterExpansionZoom and eases the camera there, as the cluster recipe of the GeoJSON data guide does; with reduced motion MapLibre jumps. A failure goes to onerror and the promise resolves.',
+			"A marker gets what a Marker gets from label, tabindex and onclick: its accessible name on the marker element, a tab stop, and Enter and Space calling onclick. A marker's position is the point as the tile holds it, rounded to the tile grid, well under a pixel at the zoom the tile is drawn at."
+		],
+		demo: 'feature-markers'
+	},
 
 	// Style state ----------------------------------------------------------
 	{
