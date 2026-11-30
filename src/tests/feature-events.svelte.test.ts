@@ -1,9 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { LngLatLike, Map as MapLibreMap, MapGeoJSONFeature } from 'maplibre-gl';
+import type FeatureEvents from '#lib/components/data/FeatureEvents.svelte';
 import { settle } from './fixtures/lifecycle.js';
 import {
 	AT,
 	clickMouse,
 	layersOf,
+	type InteractionProps,
 	mountInteraction as mountStack,
 	moveMouse,
 	tap
@@ -195,5 +198,119 @@ describe('the cost of listening (#33)', () => {
 
 		expect(click.calls).toEqual([]);
 		expect(query).not.toHaveBeenCalled();
+	});
+});
+
+/**
+ * Issue #83: `query(box)`, reached through `bind:this`, returns the rendered
+ * features inside a box of two screen points, of the same layers the
+ * handlers receive, so a box selection needs no raw map and no
+ * `queryRenderedFeatures`.
+ */
+describe('the features inside a box (#83)', () => {
+	/** The box between two places, as the screen points of its corners. */
+	function box(map: MapLibreMap, from: LngLatLike, to: LngLatLike) {
+		return [map.project(from), map.project(to)] as const;
+	}
+
+	/** Layer and feature ids, each sorted and once, as a box finds a feature once per tile. */
+	function found(features: MapGeoJSONFeature[]) {
+		return {
+			layers: [...new Set(layersOf(features))].sort(),
+			ids: [...new Set(features.map((feature) => feature.id))].sort()
+		};
+	}
+
+	/** Mounts the stack and waits for the `<FeatureEvents>` instances it binds. */
+	async function mountWithInstances(props: InteractionProps) {
+		const instances: Partial<Record<'outer' | 'nested', FeatureEvents>> = {};
+		const mounted = await mountStack({
+			...props,
+			oninstance: (which, events) => {
+				instances[which] = events;
+			}
+		});
+		await vi.waitFor(() => {
+			if (props.outer) expect(instances.outer).toBeDefined();
+			if (props.nested) expect(instances.nested).toBeDefined();
+		});
+		return { ...mounted, instances: instances as Record<'outer' | 'nested', FeatureEvents> };
+	}
+
+	// Longitudes -30 to 5, latitudes -5 to 5: across both cells and the
+	// west edge of the overlay.
+	const ACROSS: [LngLatLike, LngLatLike] = [
+		[-30, 5],
+		[5, -5]
+	];
+
+	it('returns the features of the layers it names inside the box', async () => {
+		const { map, instances } = await mountWithInstances({ outer: { layers: ['cells-fill'] } });
+
+		const features = instances.outer.query(box(map, ...ACROSS));
+
+		expect(found(features)).toEqual({ layers: ['cells-fill'], ids: [1, 2] });
+	});
+
+	it('returns the features of every layer when it names none', async () => {
+		const { map, instances } = await mountWithInstances({ outer: {} });
+
+		const features = instances.outer.query(box(map, ...ACROSS));
+
+		expect(found(features)).toEqual({ layers: ['cells-fill', 'overlay-fill'], ids: [1, 2, 7] });
+		// Top-most first, as for a point.
+		expect(features[0].layer.id).toBe('overlay-fill');
+	});
+
+	it('takes the two corners in either order', async () => {
+		const { map, instances } = await mountWithInstances({ outer: { layers: ['cells-fill'] } });
+		const [from, to] = ACROSS;
+
+		const expected = found(instances.outer.query(box(map, from, to)));
+
+		expect(found(instances.outer.query(box(map, to, from)))).toEqual(expected);
+		expect(found(instances.outer.query(box(map, [-30, -5], [5, 5])))).toEqual(expected);
+	});
+
+	it('returns an empty list when nothing is hit', async () => {
+		const { map, instances } = await mountWithInstances({ outer: { layers: ['cells-fill'] } });
+
+		expect(instances.outer.query(box(map, [60, 5], [80, -5]))).toEqual([]);
+		// The overlay alone: features, but none of the layer it names.
+		expect(instances.outer.query(box(map, [25, 5], [35, -5]))).toEqual([]);
+	});
+
+	it('reads the layer it is nested in, by default', async () => {
+		const { map, instances } = await mountWithInstances({ nested: {} });
+
+		expect(found(instances.nested.query(box(map, ...ACROSS)))).toEqual({
+			layers: ['overlay-fill'],
+			ids: [7]
+		});
+	});
+
+	it('leaves out a named layer that is not in the style, without an error', async () => {
+		const { map, instances, errors } = await mountWithInstances({
+			outer: { layers: ['not-a-layer', 'cells-fill'] }
+		});
+
+		const features = instances.outer.query(box(map, ...ACROSS));
+		await settle();
+
+		expect(found(features)).toEqual({ layers: ['cells-fill'], ids: [1, 2] });
+		expect(errors.messages()).toEqual([]);
+	});
+
+	it('follows a change of the layers it names', async () => {
+		const { map, instances, rerender } = await mountWithInstances({
+			outer: { layers: ['cells-fill'] }
+		});
+
+		await rerender({ outer: { layers: ['overlay-fill'] } });
+
+		expect(found(instances.outer.query(box(map, ...ACROSS)))).toEqual({
+			layers: ['overlay-fill'],
+			ids: [7]
+		});
 	});
 });

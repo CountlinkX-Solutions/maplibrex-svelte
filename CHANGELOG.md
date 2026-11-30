@@ -4,6 +4,10 @@
 
 Developed and tested against maplibre-gl 6.20.
 
+### Added
+
+- `query(box)` on `<FeatureEvents>`, called on the instance from `bind:this`, returns the rendered features inside a box of two screen points, given in either order, of the same layers its handlers receive, and an empty list when nothing is hit. It needs no handler. The box-select recipe in the Selecting features guide and its demo use it and make no call to MapLibre. The reference lists the functions a component exports, and `PointLike` is exported from `maplibre-gl` (#83).
+
 ### Deprecated
 
 - `setMapContext`, `setSourceContext` and `setMarkerContext`, and the `epoch` of `SourceContext`, are deprecated and will be removed before 1.0. A map context built by hand has not been enough for sources, layers and the other style components since 0.3.0, the source and marker contexts are set by the components that read them, and the library no longer reads `epoch`. They work as before, editors show them struck through, and the Migrating guide says what to use instead (#86).

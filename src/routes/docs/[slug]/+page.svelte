@@ -44,6 +44,19 @@
 	<h2 id="props">Props</h2>
 	<PropsTable props={component.props} />
 
+	{#if component.methods?.length}
+		<h2 id="methods">Methods</h2>
+		<p class="lead-in">
+			Called on the component instance, which <code>bind:this</code> gives you.
+		</p>
+		<dl class="methods">
+			{#each component.methods as method (method.name)}
+				<dt><code>{method.signature}</code></dt>
+				<dd>{method.description}</dd>
+			{/each}
+		</dl>
+	{/if}
+
 	{#if component.notes?.length}
 		<h2 id="notes">Worth knowing</h2>
 		{#each component.notes as note (note)}
@@ -144,6 +157,19 @@
 		border-radius: 999px;
 		background: var(--bg-subtle);
 		color: var(--text);
+	}
+
+	.methods {
+		margin: 0;
+	}
+
+	.methods dt code {
+		overflow-wrap: anywhere;
+	}
+
+	.methods dd {
+		margin: 0.35rem 0 1rem;
+		color: var(--text-muted);
 	}
 
 	.examples {

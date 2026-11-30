@@ -2,8 +2,9 @@ import ts from 'typescript';
 import { readFileSync } from 'node:fs';
 
 /**
- * Reads the props each component declares in its `Props` type, for the test
- * that keeps the hand-written reference in `registry.ts` in step with them.
+ * Reads the props each component declares in its `Props` type, and the
+ * functions it exports, for the test that keeps the hand-written reference
+ * in `registry.ts` in step with them.
  *
  * The `<script lang="ts">` blocks of a component are handed to the TypeScript
  * compiler as a `.ts` file beside it, so its imports resolve as they do in the
@@ -29,6 +30,8 @@ export type DeclaredProps = {
 	anyName: boolean;
 	/** The props given a default of `$bindable()`. */
 	bindable: string[];
+	/** What the instance script exports, which `bind:this` reaches. */
+	exports: string[];
 };
 
 const OPTIONS: ts.CompilerOptions = {
@@ -44,6 +47,17 @@ const OPTIONS: ts.CompilerOptions = {
 
 const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script>/g;
 const BINDABLE = /([\w$]+)(?:\s*:\s*[\w$]+)?\s*=\s*\$bindable\(/g;
+const EXPORTED = /^\s*export\s+(?:function|const|let|class)\s+([\w$]+)/gm;
+
+/**
+ * The names the instance script exports. A module script's exports belong
+ * to the file, not to an instance, so they are left out.
+ */
+function instanceExports(component: string): string[] {
+	return [...component.matchAll(SCRIPT)]
+		.filter(([, attributes]) => !/\bmodule\b/.test(attributes))
+		.flatMap(([, , body]) => [...body.matchAll(EXPORTED)].map((match) => match[1]));
+}
 
 /** Splits a `generics` attribute on the commas between its parameters. */
 function splitParameters(generics: string): string[] {
@@ -122,7 +136,7 @@ export function readDeclaredProps(files: string[]): Map<string, DeclaredProps> {
 			.some((info) => info.keyType.flags & ts.TypeFlags.String);
 		const bindable = [...text.matchAll(BINDABLE)].map((match) => match[1]);
 
-		result.set(name.slice(0, -3), { props, anyName, bindable });
+		result.set(name.slice(0, -3), { props, anyName, bindable, exports: instanceExports(text) });
 	}
 
 	return result;

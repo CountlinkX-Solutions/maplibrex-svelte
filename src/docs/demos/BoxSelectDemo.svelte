@@ -1,6 +1,7 @@
 <script lang="ts">
 	import {
 		CircleLayer,
+		FeatureEvents,
 		FeatureState,
 		GeoJSONSource,
 		MapLibre,
@@ -14,6 +15,8 @@
 	// The drag in progress, in pixels from the top left corner of the map.
 	let box = $state<{ start: Corner; end: Corner } | null>(null);
 	let selected = $state<Array<string | number>>([]);
+	// The <FeatureEvents> nested in the city layer, for its query.
+	let dots = $state<FeatureEvents>();
 
 	function press(event: MapMouseEvent) {
 		if (!event.originalEvent.shiftKey) return;
@@ -28,10 +31,8 @@
 
 	function release(event: MapMouseEvent) {
 		if (!box) return;
-		// The one call to MapLibre: the features drawn inside the box.
-		const features = event.target.queryRenderedFeatures([box.start, event.point], {
-			layers: ['box-cities-dots']
-		});
+		// The features of the city layer drawn inside the box.
+		const features = dots?.query([box.start, event.point]) ?? [];
 		// A feature drawn in two tiles is found twice.
 		selected = [...new Set(features.flatMap((feature) => feature.id ?? []))];
 		box = null;
@@ -42,7 +43,7 @@
 
 <DemoFrame
 	title="Box select, without bind:map"
-	caption="Hold Shift and drag across the map. The box is an element over the map, drawn from the pixel positions of MapLibre's mouse events, and its release asks the map the event came from for the features inside it. Each selected city is a FeatureState. A drag without Shift pans as usual."
+	caption="Hold Shift and drag across the map. The box is an element over the map, drawn from the pixel positions of MapLibre's mouse events, and its release asks the FeatureEvents nested in the city layer for the features inside it, with query: no call to MapLibre. Each selected city is a FeatureState. A drag without Shift pans as usual."
 >
 	<div class="stage">
 		<MapLibre
@@ -70,7 +71,9 @@
 						'circle-stroke-width': 2,
 						'circle-stroke-color': '#ffffff'
 					}}
-				/>
+				>
+					<FeatureEvents bind:this={dots} />
+				</CircleLayer>
 			</GeoJSONSource>
 		</MapLibre>
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { MapGeoJSONFeature, PointLike } from 'maplibre-gl';
 	import { untrack } from 'svelte';
 	import { getLayerContext, getPointerHub } from '../../context.js';
 	import {
@@ -10,10 +11,10 @@
 
 	type Props = {
 		/**
-		 * The layers whose features the handlers receive. Defaults to the
-		 * enclosing layer component when nested in one, and to every layer in
-		 * the style otherwise. A layer not in the style at the moment is left
-		 * out.
+		 * The layers whose features the handlers receive and `query` returns.
+		 * Defaults to the enclosing layer component when nested in one, and to
+		 * every layer in the style otherwise. A layer not in the style at the
+		 * moment is left out.
 		 */
 		layers?: string[];
 		/**
@@ -59,6 +60,18 @@
 			onmousemove?.({ event, features: featuresOf(features, resolved) });
 		}
 	};
+
+	/**
+	 * The rendered features inside a box, given as two screen points in
+	 * either order, such as the `point` of the mouse events that start and
+	 * end a drag: pixels from the top left corner of the map. Of the same
+	 * layers as the handlers, top-most first, and an empty list when nothing
+	 * is hit or the map does not exist yet. A feature drawn across tiles is
+	 * found once in each. Reached through `bind:this`.
+	 */
+	export function query(box: readonly [PointLike, PointLike]): MapGeoJSONFeature[] {
+		return hub.query(box, resolved);
+	}
 
 	let registration: PointerRegistration | undefined;
 

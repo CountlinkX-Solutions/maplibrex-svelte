@@ -10,8 +10,8 @@ import { waitForRendered } from './fixtures/pointer.js';
  * Issue #36: the box-select recipe of the docs works as written. A drag with
  * Shift held draws a box, and on release selects the features drawn inside
  * it, marked with `<FeatureState>`; it neither pans the map nor zooms to the
- * box, and a plain drag still pans. The only call to MapLibre is
- * `queryRenderedFeatures` on the map the event carries, with no `bind:map`.
+ * box, and a plain drag still pans. Issue #83: the recipe makes no call to
+ * MapLibre; the box query goes through `query` of a `<FeatureEvents>`.
  */
 
 function place(name: string, coordinates: [number, number]): Feature<Point, { name: string }> {

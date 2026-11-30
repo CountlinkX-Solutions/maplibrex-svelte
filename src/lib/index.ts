@@ -97,6 +97,7 @@ export type {
 	MapMouseEvent,
 	MapOptions,
 	PaddingOptions,
+	PointLike,
 	ProjectionSpecification,
 	SkySpecification,
 	SourceSpecification,
