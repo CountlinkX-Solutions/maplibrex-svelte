@@ -127,9 +127,9 @@ describe('camera targets (#18)', () => {
 		await set({ center: [10, 10] });
 		await atRest(map);
 
-		expect(camera.values.zoom).toBeCloseTo(6, 6);
-		// The write-back skips differences below CAMERA_EPSILON (1e-6), so the
+		// The write-back skips differences below CAMERA_EPSILON (1e-6), so a
 		// bound value may trail the map's final frame by float noise.
+		expect(camera.values.zoom).toBeCloseTo(6, 5);
 		const [lng, lat] = camera.values.center as [number, number];
 		expect(lng).toBeCloseTo(map.getCenter().lng, 5);
 		expect(lat).toBeCloseTo(map.getCenter().lat, 5);
@@ -184,7 +184,8 @@ describe('camera targets (#18)', () => {
 		await atRest(map);
 		const left = map.getZoom();
 		expect(left).toBeLessThan(6);
-		expect(camera.values.zoom).toBeCloseTo(left, 6);
+		// Within CAMERA_EPSILON (1e-6) of the map, which the write-back skips.
+		expect(camera.values.zoom).toBeCloseTo(left, 5);
 
 		await set({ bearing: 20 });
 		await atRest(map);
