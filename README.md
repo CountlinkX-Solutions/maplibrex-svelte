@@ -169,14 +169,15 @@ The library requires maplibre-gl 6.11.1 or later because 6.10.0 and 6.11.0 sanit
 
 ## Requirements
 
-|                  |                                                     |
-| ---------------- | --------------------------------------------------- |
-| Svelte           | 5.16 or later (runes)                               |
-| MapLibre GL JS   | 6.11.1 or later                                     |
-| TypeScript       | optional, but every component is fully typed        |
-| Vite             | 5 to 8, only for `maplibrex-svelte/vite`            |
-| pmtiles          | 4, only for `maplibrex-svelte/pmtiles`              |
-| maplibre-contour | 0.1.1 or later, only for `maplibrex-svelte/contour` |
+|                  |                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| Svelte           | 5.16 or later (runes)                                                                            |
+| MapLibre GL JS   | 6.11.1 or later                                                                                  |
+| TypeScript       | optional, but every component is fully typed                                                     |
+| Vite             | 5 to 8, only for `maplibrex-svelte/vite`                                                         |
+| pmtiles          | 4, only for `maplibrex-svelte/pmtiles`                                                           |
+| maplibre-contour | 0.1.1 or later, only for `maplibrex-svelte/contour`                                              |
+| deck.gl          | `@deck.gl/core` and `@deck.gl/maplibre` 9.4.2 or a later 9.x, only for `maplibrex-svelte/deckgl` |
 
 ## Design
 
@@ -734,6 +735,41 @@ npm install maplibre-contour
 ```
 
 `<ContourProtocol>` draws contour lines in the browser from DEM tiles with [maplibre-contour](https://github.com/onthegomap/maplibre-contour) 0.1.1 or later. It hands its children two tile URLs: `contourUrl` for a vector source of lines, and `demUrl` for a raster-dem source, for hillshade or terrain, that reads the same tiles through the same cache, so each is fetched once. The contour options, from `thresholds` to `contourLayer`, travel in `contourUrl`: changing one gives a new URL, and the DEM tiles stay cached. Instances with the same DEM share one DEM source on every map. The work runs in maplibre-contour's web worker, started from a `blob:` URL; under a Content-Security-Policy without `worker-src blob:`, pass `worker={false}`. Its children render once the DEM source exists, so never on the server. Its [reference page](https://countlinkx-solutions.github.io/maplibrex-svelte/docs/contour-protocol/) has a live demo.
+
+### deck.gl
+
+```sh
+npm install @deck.gl/core @deck.gl/maplibre @deck.gl/layers
+```
+
+```svelte
+<script lang="ts">
+	import { ScatterplotLayer } from '@deck.gl/layers';
+	import { CircleLayer, GeoJSONSource, MapLibre } from 'maplibrex-svelte';
+	import { DeckOverlay } from 'maplibrex-svelte/deckgl';
+
+	const layers = [
+		new ScatterplotLayer<Station, { beforeId?: string }>({
+			id: 'stations',
+			data: stations,
+			getPosition: (station) => station.position,
+			getRadius: 6,
+			radiusUnits: 'pixels',
+			pickable: true,
+			beforeId: 'cities'
+		})
+	];
+</script>
+
+<MapLibre mapStyle={style}>
+	<GeoJSONSource id="places" data={places}>
+		<CircleLayer id="cities" />
+	</GeoJSONSource>
+	<DeckOverlay {layers} interleaved onClick={(info) => console.log(info.object)} />
+</MapLibre>
+```
+
+`<DeckOverlay>` adds the `MapLibreOverlay` of `@deck.gl/maplibre` to the map once it has loaded, and removes it when it unmounts. `@deck.gl/core` and `@deck.gl/maplibre` are the peers, from 9.4.2; `@deck.gl/layers`, or any other layer package, is what the app draws with. Install deck.gl's packages at one version: `@deck.gl/layers` 9.4.2 does not compile its shaders on `@deck.gl/core` 9.4.0. `layers` and every other prop of `MapLibreOverlay`, under deck.gl's own names (`onClick`, `onHover`, `getTooltip`, `pickingRadius`…), are handed to the same overlay when they change; one unset goes back to deck.gl's default. `bind:overlay` holds the overlay, for `pickObject` and `pickObjects`. Overlaid, the default, deck.gl draws on a canvas of its own over the map. `interleaved` draws in MapLibre's WebGL2 context, between the style's layers: a deck layer's `beforeId` puts it directly below a layer of the style or one a layer component adds, the others stay above every layer, and both modes draw through a style swap. A `beforeId` not in the style is reported once and the deck layer is drawn on top until that layer is added. deck.gl fixes `interleaved` when the overlay is created, so changing it makes a new one. deck.gl's layer types leave `beforeId` out, hence the second type parameter above. Its [reference page](https://countlinkx-solutions.github.io/maplibrex-svelte/docs/deck-overlay/) has a live demo that switches between the two modes.
 
 ## Provenance
 
