@@ -77,8 +77,7 @@
 	<p>
 		Copy <code>maplibre-gl-worker.mjs</code> from <code>node_modules/maplibre-gl/dist</code> to a
 		directory the app serves, again on every maplibre-gl upgrade, and pass its URL, base path
-		included, to <code>setWorkerUrl</code>. Before maplibre-gl 6.13, copy
-		<code>maplibre-gl-shared.mjs</code> into the same directory: those workers import it.
+		included, to <code>setWorkerUrl</code>.
 	</p>
 </Callout>
 

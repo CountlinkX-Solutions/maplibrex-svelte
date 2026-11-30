@@ -27,7 +27,7 @@ Developed and tested against maplibre-gl 6.20.
 ### Changed
 
 - Apps on maplibre-gl 6.11 to 6.19 need to update it to 6.20 or later before they update this package (#90).
-- With 6.20 as the floor, the library no longer does what it did only for older releases: `absolutePadding` on `<FitBounds>` goes to MapLibre as it is, without the padding worked out for releases before 6.12, `dragRotate` options in `interactions` are no longer checked for the release, which reported them before 6.15, and with `options.transformStyle` the first style is no longer loaded as it is and transformed once it has loaded, which releases before 6.16 needed since they do not take `transformStyle` as a map option (#90).
+- With 6.20 as the floor, the library no longer does what it did only for older releases: `absolutePadding` on `<FitBounds>` goes to MapLibre as it is, without the padding worked out for releases before 6.12, `dragRotate` options in `interactions` are no longer checked for the release, which reported them before 6.15, and with `options.transformStyle` the first style is no longer loaded as it is and transformed once it has loaded, which releases before 6.16 needed since they do not take `transformStyle` as a map option. `maplibreWorker()` from `maplibrex-svelte/vite` serves and emits the worker alone, without the `maplibre-gl-shared.mjs` that workers before 6.13 import (#90).
 
 ### Deprecated
 

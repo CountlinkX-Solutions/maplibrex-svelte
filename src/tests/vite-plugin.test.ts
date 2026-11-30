@@ -9,10 +9,9 @@ import { maplibreWorker } from '../lib/vite/index.js';
 
 /**
  * Runs the `maplibrex-svelte/vite` plugin inside real Vite builds and dev
- * servers, against a fake `maplibre-gl` installed in a temporary app. The two
- * fakes mirror the two layouts in the peer range: from 6.13 the worker is
- * self-contained and the shared chunk is an empty file; before 6.13 the worker
- * imports the shared chunk by relative path.
+ * servers, against a fake `maplibre-gl` installed in a temporary app, laid
+ * out as every release in the peer range is: a self-contained worker beside
+ * an empty shared chunk, which workers before 6.13 imported.
  */
 
 const VIRTUAL_ID = 'virtual:maplibrex-svelte/worker';
@@ -20,15 +19,9 @@ const VIRTUAL_ID = 'virtual:maplibrex-svelte/worker';
 type Layout = { version: string; worker: string; shared: string };
 
 const SELF_CONTAINED: Layout = {
-	version: '6.19.0',
+	version: '6.20.0',
 	worker: 'self.onmessage = () => {};\n',
 	shared: ''
-};
-
-const WITH_SHARED_CHUNK: Layout = {
-	version: '6.12.0',
-	worker: "import './maplibre-gl-shared.mjs';\n",
-	shared: 'export const shared = true;\n'
 };
 
 const roots: string[] = [];
@@ -121,20 +114,11 @@ function workerUrlAsDeployed(output: Rolldown.RolldownOutput['output'], deployed
 }
 
 describe('maplibreWorker() in a build', () => {
-	it('emits only the worker when it is self-contained (maplibre-gl 6.13 and later)', async () => {
+	it('emits the worker alone', async () => {
 		const output = await buildApp(createApp(SELF_CONTAINED));
 
 		expect(emittedFiles(output)).toEqual({
 			'maplibre/maplibre-gl-worker.mjs': SELF_CONTAINED.worker
-		});
-	});
-
-	it('emits the shared chunk beside a worker that imports it (before 6.13)', async () => {
-		const output = await buildApp(createApp(WITH_SHARED_CHUNK));
-
-		expect(emittedFiles(output)).toEqual({
-			'maplibre/maplibre-gl-worker.mjs': WITH_SHARED_CHUNK.worker,
-			'maplibre/maplibre-gl-shared.mjs': WITH_SHARED_CHUNK.shared
 		});
 	});
 
@@ -153,7 +137,7 @@ describe('maplibreWorker() in a build', () => {
 		const output = await buildApp(createApp(SELF_CONTAINED, { importsUrl: true }), { base });
 
 		expect(workerUrlAsDeployed(output, deployedAt)).toBe(
-			new URL('maplibre/maplibre-gl-worker.mjs?v=6.19.0', deployedAt).href
+			new URL('maplibre/maplibre-gl-worker.mjs?v=6.20.0', deployedAt).href
 		);
 	});
 });
@@ -192,15 +176,15 @@ describe('maplibreWorker() in dev', () => {
 	it.each([
 		{ base: undefined, prefix: '/' },
 		{ base: '/app/', prefix: '/app/' }
-	])('serves the worker and its shared chunk under the base $prefix', async ({ base, prefix }) => {
-		const dev = await startDev(createApp(WITH_SHARED_CHUNK), base);
+	])('serves the worker alone under the base $prefix', async ({ base, prefix }) => {
+		const dev = await startDev(createApp(SELF_CONTAINED), base);
 
 		try {
-			const worker = await get(`${dev.origin}${prefix}maplibre/maplibre-gl-worker.mjs?v=6.12.0`);
+			const worker = await get(`${dev.origin}${prefix}maplibre/maplibre-gl-worker.mjs?v=6.20.0`);
 			const shared = await get(`${dev.origin}${prefix}maplibre/maplibre-gl-shared.mjs`);
 
-			expect(worker).toEqual({ status: 200, body: WITH_SHARED_CHUNK.worker });
-			expect(shared).toEqual({ status: 200, body: WITH_SHARED_CHUNK.shared });
+			expect(worker).toEqual({ status: 200, body: SELF_CONTAINED.worker });
+			expect(shared.status).toBe(404);
 		} finally {
 			await dev.close();
 		}
@@ -227,7 +211,7 @@ describe('maplibreWorker() in dev', () => {
 		try {
 			const { workerUrl } = (await dev.vite.ssrLoadModule(VIRTUAL_ID)) as { workerUrl: string };
 
-			expect(workerUrl).toBe(`${prefix}maplibre/maplibre-gl-worker.mjs?v=6.19.0`);
+			expect(workerUrl).toBe(`${prefix}maplibre/maplibre-gl-worker.mjs?v=6.20.0`);
 			expect(await get(new URL(workerUrl, dev.origin).href)).toEqual({
 				status: 200,
 				body: SELF_CONTAINED.worker

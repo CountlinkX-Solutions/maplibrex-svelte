@@ -548,8 +548,8 @@
 					report(thrown instanceof Error ? thrown : new Error(String(thrown)));
 				}
 			}
-			// A limit that moves the camera fires no move from `setMaxBounds`
-			// before maplibre-gl 6.18.
+			// A limit can move the camera without a move event: maplibre-gl 6.20
+			// fires none from `setRenderWorldCopies`.
 			writeBack(instance);
 		});
 	});
