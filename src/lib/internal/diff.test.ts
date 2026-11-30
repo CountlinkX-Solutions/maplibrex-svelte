@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diffRecords, unsetKeys } from './diff.js';
+import { diffRecords, planStyleStateWrite, unsetKeys } from './diff.js';
 
 describe('diffRecords', () => {
 	it('reports nothing when both sides are empty', () => {
@@ -67,5 +67,45 @@ describe('unsetKeys', () => {
 
 	it('returns an empty record when the held record has every written key', () => {
 		expect(unsetKeys({ intensity: 0.4 }, { intensity: 0.1, color: '#fff' })).toStrictEqual({});
+	});
+});
+
+describe('planStyleStateWrite', () => {
+	it('writes the defined values and resets nothing on the first write', () => {
+		expect(
+			planStyleStateWrite({ anchor: undefined, intensity: 0.4 }, undefined, undefined)
+		).toStrictEqual({ values: { intensity: 0.4 }, reset: undefined });
+	});
+
+	it('puts a key the component let go of back to the value the style declares', () => {
+		const held = { anchor: 'viewport', intensity: 0.1 };
+
+		expect(
+			planStyleStateWrite({ intensity: 0.5 }, { anchor: 'map', intensity: 0.4 }, held)
+		).toStrictEqual({ values: { intensity: 0.5, anchor: 'viewport' }, reset: undefined });
+		expect(
+			planStyleStateWrite(
+				{ anchor: undefined, intensity: 0.5 },
+				{ anchor: 'map', intensity: 0.4 },
+				held
+			)
+		).toStrictEqual({ values: { intensity: 0.5, anchor: 'viewport' }, reset: undefined });
+	});
+
+	// Strict equality: a key present with `undefined` is the whole point.
+	it('resets a key the component let go of that the style does not declare', () => {
+		expect(
+			planStyleStateWrite({ intensity: 0.5 }, { anchor: 'map', intensity: 0.4 }, { intensity: 0.1 })
+		).toStrictEqual({ values: { intensity: 0.5 }, reset: { anchor: undefined } });
+		expect(planStyleStateWrite({ anchor: undefined }, { anchor: 'map' }, undefined)).toStrictEqual({
+			values: {},
+			reset: { anchor: undefined }
+		});
+	});
+
+	it('does not reset a key that was already let go of', () => {
+		expect(
+			planStyleStateWrite({ intensity: 0.6 }, { anchor: undefined, intensity: 0.5 }, undefined)
+		).toStrictEqual({ values: { intensity: 0.6 }, reset: undefined });
 	});
 });
