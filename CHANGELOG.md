@@ -51,6 +51,7 @@ Clicks and hover with the features under the pointer, fitting the camera to data
 - New guides: Setup, for SvelteKit and for a Svelte app built with Vite, with the stylesheet, the worker step and base paths; Server rendering, on what reaches the server's HTML, the map's container alone, the values the bindings start from, and how to avoid layout shift; and Content-Security-Policy, with what MapLibre needs, read from the source of maplibre-gl 6.10 and 6.19, and `setTrustedTypesPolicy` from 6.19 for pages that enforce Trusted Types. A spec pins what a map renders on the server. The README's CSP section no longer says MapLibre writes its scale control through `innerHTML`, which 6.10 and 6.19 do not (#26).
 - A new guide, Migrating, maps the components and props of `svelte-maplibre` 2.1.0 and `svelte-maplibre-gl` 2.2.1, read from their published type declarations and sources, to this library's, and lists what has no equivalent (#26).
 - The docs site has a changelog page, read from `CHANGELOG.md` when the site is built, with no new dependency (#26).
+- Two new live demos, neither with `bind:map`: in the GeoJSON data guide, points that move by a new `data` each time or by `updateData` from `bind:source`; and in the layer order guide, a layer that `beforeId` puts below another by name (#26).
 
 ## 0.3.0
 

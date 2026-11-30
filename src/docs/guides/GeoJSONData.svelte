@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import CodeBlock from '../ui/CodeBlock.svelte';
 	import ClusterDemo from '../demos/ClusterDemo.svelte';
+	import LiveDataDemo from '../demos/LiveDataDemo.svelte';
 
 	// Split so the literal never contains a real closing script tag, which the
 	// Svelte parser would treat as the end of this block.
@@ -151,6 +152,8 @@ ${CLOSE_SCRIPT}
 	place, and it reaches the map when the source is added again. With a URL as <code>data</code>
 	there is nothing to change in place, so a diff lasts until the library sends the URL again.
 </p>
+
+<LiveDataDemo />
 
 <h2 id="clusters">Expand a cluster</h2>
 <p>
