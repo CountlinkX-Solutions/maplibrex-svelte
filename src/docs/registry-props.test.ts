@@ -8,8 +8,9 @@ import { COMPONENTS, type ComponentDoc } from './registry.js';
  * The reference in `registry.ts` is written by hand. This keeps its props in
  * step with the `Props` type of each component: every prop a component takes
  * is documented, every documented prop exists, a prop the type requires is
- * marked required, and the two-way bindings are the props declared with
- * `$bindable()`.
+ * marked required, the two-way bindings are the props declared with
+ * `$bindable()`, and the methods are the functions the component exports,
+ * which `bind:this` reaches.
  *
  * A row may name several props, separated by commas, when one description
  * fits them all. A row whose name holds a placeholder in angle brackets stands for several
@@ -98,6 +99,14 @@ function mismatches(doc: ComponentDoc, declared: DeclaredProps): string[] {
 		if (!bindings.includes(name)) found.push(`bind:${name} is bindable, but is not listed`);
 	}
 
+	const methods = (doc.methods ?? []).map((method) => method.name);
+	for (const name of methods) {
+		if (!declared.exports.includes(name)) found.push(`${name}() is listed, but is not exported`);
+	}
+	for (const name of declared.exports) {
+		if (!methods.includes(name)) found.push(`${name}() is exported, but is not listed`);
+	}
+
 	return found.map((message) => `${doc.name}: ${message}`);
 }
 
@@ -119,6 +128,10 @@ describe.skipIf(installed !== locked)(
 				expect.arrayContaining(['mapStyle', 'center', 'onload', 'onerror'])
 			);
 			expect(map.bindable).toEqual(expect.arrayContaining(['center', 'map', 'status']));
+
+			const events = declared.get(exported.find(({ name }) => name === 'FeatureEvents')!.file)!;
+			expect(events.exports).toEqual(['query']);
+			expect(map.exports).toEqual([]);
 		});
 
 		it('documents every prop of every component, and no prop it does not have', () => {

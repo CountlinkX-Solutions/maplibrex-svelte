@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { GeoJSONSource as MapLibreGeoJSONSource } from 'maplibre-gl';
 	import type { FeatureCollection, Point } from 'geojson';
-	import { CircleLayer, GeoJSONSource, MapLibre } from '#lib/index.js';
+	import { CircleLayer, GeoJSONSource, MapLibre, updateGeoJSON } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DEMO_STYLE } from './data.js';
 
@@ -42,15 +42,13 @@
 			// A new collection: the library sends it whole, with setData.
 			data = next;
 		} else {
-			if (!source) return;
-			// Only the new positions, then the same change to the data, in place.
-			await source.updateData({
+			// Only the new positions, sent to the map, then applied to data in place.
+			await updateGeoJSON(source, data, {
 				update: next.features.map((feature) => ({
 					id: feature.id as number,
 					newGeometry: feature.geometry
 				}))
 			});
-			data.features.forEach((feature, index) => (feature.geometry = next.features[index].geometry));
 		}
 		sent += 1;
 	}
@@ -64,7 +62,7 @@
 
 <DemoFrame
 	title="Live data, sent whole or as a diff"
-	caption="Twelve points move twice a second. Replace assigns a new collection to data, which the library sends with setData. Diff calls updateData on the source from bind:source with the new positions alone, then applies them to data in place, so a later setData still holds them. No bind:map either way."
+	caption="Twelve points move twice a second. Replace assigns a new collection to data, which the library sends with setData. Diff sends the new positions alone with updateGeoJSON, which calls updateData on the source from bind:source and then applies them to data in place, so a later setData still holds them. No bind:map either way."
 >
 	<MapLibre mapStyle={DEMO_STYLE} center={[8, 47]} zoom={3.6}>
 		<GeoJSONSource id="live-vehicles" {data} bind:source>

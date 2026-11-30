@@ -7,6 +7,7 @@
 	} from 'maplibre-gl';
 	import type { FeatureCollection, Point } from 'geojson';
 	import MapLibre from '#lib/components/MapLibre.svelte';
+	import FeatureEvents from '#lib/components/data/FeatureEvents.svelte';
 	import FeatureState from '#lib/components/data/FeatureState.svelte';
 	import CircleLayer from '#lib/components/layers/CircleLayer.svelte';
 	import GeoJSONSource from '#lib/components/sources/GeoJSONSource.svelte';
@@ -14,9 +15,10 @@
 	/**
 	 * The box-select recipe of the docs, as an app writes it: a drag with
 	 * Shift held draws a box over the map, and its release selects the
-	 * features drawn inside, marked with feature state. No `bind:map`: the box
-	 * query goes to the map the event carries. `onselect` receives the ids
-	 * selected; `onmap` the map once it has loaded, for the test to drag on.
+	 * features drawn inside, marked with feature state. No call to MapLibre:
+	 * the box query goes through the `<FeatureEvents>` nested in the layer.
+	 * `onselect` receives the ids selected; `onmap` the map once it has
+	 * loaded, for the test to drag on, which the recipe does not use.
 	 */
 	type Props = {
 		data: FeatureCollection<Point, { name: string }>;
@@ -37,6 +39,7 @@
 
 	let box = $state<{ start: Corner; end: Corner } | null>(null);
 	let selected = $state<Array<string | number>>([]);
+	let dots = $state<FeatureEvents>();
 
 	function press(event: MapMouseEvent) {
 		if (!event.originalEvent.shiftKey) return;
@@ -51,9 +54,7 @@
 
 	function release(event: MapMouseEvent) {
 		if (!box) return;
-		const features = event.target.queryRenderedFeatures([box.start, event.point], {
-			layers: ['places-dots']
-		});
+		const features = dots?.query([box.start, event.point]) ?? [];
 		selected = [...new Set(features.flatMap((feature) => feature.id ?? []))];
 		box = null;
 		onselect?.(selected);
@@ -82,7 +83,9 @@
 			{#each selected as id (id)}
 				<FeatureState {id} state={{ selected: true }} />
 			{/each}
-			<CircleLayer id="places-dots" paint={{ 'circle-radius': 6 }} />
+			<CircleLayer id="places-dots" paint={{ 'circle-radius': 6 }}>
+				<FeatureEvents bind:this={dots} />
+			</CircleLayer>
 		</GeoJSONSource>
 	</MapLibre>
 

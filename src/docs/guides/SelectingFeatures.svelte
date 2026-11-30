@@ -12,6 +12,7 @@
 	const boxExample = `<script lang="ts">
   import {
     CircleLayer,
+    FeatureEvents,
     FeatureState,
     GeoJSONSource,
     MapLibre,
@@ -26,6 +27,8 @@
 
   let box = $state<{ start: Corner; end: Corner } | null>(null);
   let selected = $state<Array<string | number>>([]);
+  // The <FeatureEvents> nested in the layer below, for its query.
+  let dots = $state<FeatureEvents>();
 
   function press(event: MapMouseEvent) {
     if (!event.originalEvent.shiftKey) return;
@@ -40,9 +43,7 @@
 
   function release(event: MapMouseEvent) {
     if (!box) return;
-    const features = event.target.queryRenderedFeatures([box.start, event.point], {
-      layers: ['places-dots']
-    });
+    const features = dots?.query([box.start, event.point]) ?? [];
     // A feature drawn across two tiles is found once in each.
     selected = [...new Set(features.flatMap((feature) => feature.id ?? []))];
     box = null;
@@ -74,7 +75,9 @@ ${CLOSE_SCRIPT}
             '#0d9488'
           ]
         }}
-      />
+      >
+        <FeatureEvents bind:this={dots} />
+      </CircleLayer>
     </GeoJSONSource>
   </MapLibre>
 
@@ -136,10 +139,11 @@ ${CLOSE_STYLE}`;
 <CodeBlock code={boxExample} />
 
 <p>
-	The release makes the one call to MapLibre. <code>&lt;FeatureEvents&gt;</code> finds the features
-	under a point, not inside a box, so the recipe calls <code>queryRenderedFeatures</code> on the map
-	the event came from, <code>event.target</code>, which needs no <code>bind:map</code>. It takes the
-	two corners in either order.
+	The release asks the <code>&lt;FeatureEvents&gt;</code> nested in the layer for the features drawn
+	inside the box: <code>query</code>, called on the instance from <code>bind:this</code>, takes the
+	box as two screen points in either order and returns the features of the layer it is nested in, or
+	of the <code>layers</code> it names, and an empty list when nothing is hit. It needs no handler,
+	and the recipe makes no call to MapLibre and needs no <code>bind:map</code>.
 </p>
 <ul>
 	<li>
@@ -151,8 +155,8 @@ ${CLOSE_STYLE}`;
 		box after the map, which fills it.
 	</li>
 	<li>
-		<code>queryRenderedFeatures</code> finds what the map draws: not the features of a hidden layer or
-		of a layer outside its zoom range, nor a label hidden by collision.
+		<code>query</code> finds what the map draws: not the features of a hidden layer or of a layer outside
+		its zoom range, nor a label hidden by collision.
 	</li>
 	<li>Feature state needs ids. <code>promoteId</code> takes them from a property.</li>
 	<li>

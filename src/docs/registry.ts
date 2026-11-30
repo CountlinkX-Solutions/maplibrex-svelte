@@ -23,6 +23,14 @@ export type PropDoc = {
 	description: string;
 };
 
+/** A function a component exports, called on the instance from `bind:this`. */
+export type MethodDoc = {
+	name: string;
+	/** The call, as `name(parameter: Type): Result`. */
+	signature: string;
+	description: string;
+};
+
 export type CategoryId = 'map' | 'controls' | 'sources' | 'layers' | 'overlays' | 'style' | 'data';
 
 export type ComponentDoc = {
@@ -36,6 +44,8 @@ export type ComponentDoc = {
 	props: PropDoc[];
 	/** Two-way bindings, listed separately because they are the non-obvious part. */
 	bindings?: string[];
+	/** The functions it exports, reached through `bind:this`. */
+	methods?: MethodDoc[];
 	/** Gotchas a reader would otherwise discover the hard way. */
 	notes?: string[];
 	/** Official MapLibre examples this component covers. */
@@ -969,7 +979,8 @@ export const COMPONENTS: ComponentDoc[] = [
 		notes: [
 			'A data change calls setData, and a change to cluster, clusterRadius or clusterMaxZoom calls setClusterOptions; both keep the source and its layers. Unsetting clusterRadius or clusterMaxZoom, changing data and cluster options at once, or changing any other option recreates the source, which takes its layers out and puts them back where they were.',
 			'data is compared by reference and never walked, so replace it rather than mutate it. A new object calls setData even when it is equal to the old one. A mutation in place, such as features.push on a $state object, keeps the reference and never reaches the map; $state.raw suits data you replace.',
-			'For a large collection, updateData on the instance from bind:source sends a diff instead. It needs an id on every feature, or promoteId; without them MapLibre reports an error through onerror. The library does not see a diff: when it sends data again, after a new data, a recreate or a style swap, a diff that data does not hold is gone. Once updateData has resolved, apply the same change to data in place, which is not sent, as it is compared by reference. Not before: MapLibre reads the data it was given to tell which tiles to draw again, and a feature moved there first stays drawn at its old place too. The GeoJSON data guide shows it.',
+			'For a large collection, updateData on the instance from bind:source sends a diff instead. It needs an id on every feature, or promoteId; without them MapLibre reports an error through onerror. The library does not see a diff: when it sends data again, after a new data, a recreate or a style swap, a diff that data does not hold is gone.',
+			'updateGeoJSON(source, data, diff), exported by the package, keeps data in step: it sends the diff with updateData and, once MapLibre has applied it, applies the same diff to data in place, which is not sent, as it is compared by reference. Not before: MapLibre reads the data it was given to tell which tiles to draw again, and a feature moved there first stays drawn at its old place too. It resolves to false, with data as it was, when MapLibre refuses the diff, whose reason reaches onerror; while bind:source is null it changes data alone. data must be a FeatureCollection. The GeoJSON data guide shows it.',
 			'Feature state needs feature ids. Set them on the features, or map a property with promoteId.',
 			'To zoom into a clicked cluster, take the click with a FeatureEvents on the cluster layer, ask the source from bind:source for getClusterExpansionZoom with the cluster_id property of the feature, and assign the result to a bound zoom, with the feature coordinates to a bound center. getClusterLeaves lists the points of a cluster the same way. The demo does both, without bind:map.'
 		],
@@ -2046,7 +2057,7 @@ export const COMPONENTS: ComponentDoc[] = [
 				name: 'layers',
 				type: 'string[]',
 				description:
-					'The layers whose features the handlers receive. Defaults to the enclosing layer component when nested in one, and to every layer in the style otherwise. A layer that is not in the style at the moment is left out, without an error.'
+					'The layers whose features the handlers receive and query returns. Defaults to the enclosing layer component when nested in one, and to every layer in the style otherwise. A layer that is not in the style at the moment is left out, without an error.'
 			},
 			{
 				name: 'onclick',
@@ -2061,12 +2072,20 @@ export const COMPONENTS: ComponentDoc[] = [
 					'Every move of a mouse or a pen over the map, with the features under the pointer. Not called for the mouse events a browser emulates after a tap.'
 			}
 		],
+		methods: [
+			{
+				name: 'query',
+				signature: 'query(box: [PointLike, PointLike]): MapGeoJSONFeature[]',
+				description:
+					'The rendered features inside a box of two screen points, in pixels from the top left corner of the map, in either order, such as the point of the mouse events that start and end a drag. Of the same layers as the handlers, top-most first, and an empty list when nothing is hit or the map does not exist yet. A feature drawn across tiles is found once in each.'
+			}
+		],
 		notes: [
 			'Renderless. Put it anywhere inside MapLibre; nested inside a layer component, it reads that layer.',
 			'However many FeatureEvents components, and layers using the hover props, there are, the map is queried once per pointer event, for all the layers they read together, and only for the events one of them takes. Layer events such as onclick on a layer component query once per layer, as MapLibre does.',
 			"MapLibre's event is passed as it fired, not extended with the features: the map's other listeners receive the same object.",
 			'onmousemove is called on every move, also when the features are the same as before.',
-			'It finds the features under a point. For the features inside a box the user drags, see the Selecting features guide.'
+			'The handlers receive the features under a point. For the features inside a box, call query on the component from bind:this; it needs no handler, and without one the component makes no query on pointer events. The Selecting features guide builds a box selection on it, with no call to MapLibre.'
 		],
 		examples: ['Get features under the mouse pointer', 'Display a popup on click'],
 		demo: 'hover'

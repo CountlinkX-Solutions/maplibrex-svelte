@@ -11,10 +11,11 @@
 		 * Inline GeoJSON or a URL. Compared by reference, never walked: replace it
 		 * to update the map, which calls `setData` even when the new value is
 		 * equal. A mutation in place, including on a `$state` object, keeps the
-		 * reference and does not reach the map. To send a diff instead, call
-		 * `updateData` on the instance from `bind:source`, and once it has
-		 * resolved apply the change to this value in place, so that it is still
-		 * there when the source is added again after a recreate or a style swap.
+		 * reference and does not reach the map. To send a diff instead, use
+		 * `updateGeoJSON(source, data, diff)` with the instance from
+		 * `bind:source`: it calls `updateData`, and once that has resolved
+		 * applies the change to this value in place, so that it is still there
+		 * when the source is added again after a recreate or a style swap.
 		 */
 		data: GeoJSONSourceSpecification['data'];
 		/** Unique within the style. Changing it recreates the source. */

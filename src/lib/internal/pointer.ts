@@ -78,6 +78,15 @@ export interface PointerHubOptions {
 export interface PointerHub {
 	add(listener: PointerListener): PointerRegistration;
 	addLayer(layer: HoverLayer): PointerRegistration;
+	/**
+	 * The rendered features inside a box of two screen points, of `layers`,
+	 * or of every layer in the style when it is `undefined`, top-most first.
+	 * A layer not in the style is left out; empty while there is no map.
+	 */
+	query(
+		box: readonly [PointLike, PointLike],
+		layers: readonly string[] | undefined
+	): MapGeoJSONFeature[];
 	/** The map exists: listen to it while there are listeners. */
 	start(map: MapLibreMap): void;
 	/** The map is going away. */
@@ -174,8 +183,12 @@ export function createPointerHub(options: PointerHubOptions): PointerHub {
 		return any ? { every: false, layers: [...layers] } : null;
 	}
 
-	function query(current: MapLibreMap, point: PointLike, planned: Plan): MapGeoJSONFeature[] {
-		if (planned.every) return current.queryRenderedFeatures(point);
+	function query(
+		current: MapLibreMap,
+		geometry: PointLike | [PointLike, PointLike],
+		planned: Plan
+	): MapGeoJSONFeature[] {
+		if (planned.every) return current.queryRenderedFeatures(geometry);
 
 		// MapLibre answers a query naming a layer that is not in the style with
 		// an error and no features at all. A layer is out of the style while a
@@ -187,7 +200,7 @@ export function createPointerHub(options: PointerHubOptions): PointerHub {
 			layers = layers.filter((other) => current.getLayer(other) !== undefined);
 			break;
 		}
-		return layers.length > 0 ? current.queryRenderedFeatures(point, { layers }) : [];
+		return layers.length > 0 ? current.queryRenderedFeatures(geometry, { layers }) : [];
 	}
 
 	function onclick(event: MapMouseEvent): void {
@@ -415,6 +428,15 @@ export function createPointerHub(options: PointerHubOptions): PointerHub {
 					sync();
 				}
 			};
+		},
+
+		// Asked for, not caused by a pointer event: it needs no listening, and
+		// queries the layers it is given alone.
+		query(box, layers) {
+			if (!map) return [];
+			const planned: Plan =
+				layers === undefined ? { every: true, layers: [] } : { every: false, layers: [...layers] };
+			return query(map, [box[0], box[1]], planned);
 		},
 
 		start(next) {

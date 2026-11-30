@@ -34,6 +34,9 @@
 	 *
 	 * `cells-fill` is always bound with `bind:hovered`, to a variable that
 	 * starts as `hoveredStart`; `onhovered` is called with each value it takes.
+	 *
+	 * `oninstance` receives the `outer` and `nested` components through
+	 * `bind:this`, for the functions they export.
 	 */
 	type EventsProps = ComponentProps<typeof FeatureEvents>;
 	type LayerProps = Partial<ComponentProps<typeof FillLayer>>;
@@ -57,6 +60,7 @@
 		onepoch?: (epoch: number) => void;
 		onerror?: (event: ErrorEvent) => void;
 		onmapready?: (map: MapLibreMap) => void;
+		oninstance?: (which: 'outer' | 'nested', events: FeatureEvents) => void;
 	};
 
 	const emptyStyle: StyleSpecification = { version: 8, sources: {}, layers: [] };
@@ -78,11 +82,22 @@
 		onhovered,
 		onepoch,
 		onerror,
-		onmapready
+		onmapready,
+		oninstance
 	}: Props = $props();
 
 	let map = $state<MapLibreMap | null>(null);
 	let ready = $state(false);
+	let outerEvents = $state<FeatureEvents>();
+	let nestedEvents = $state<FeatureEvents>();
+
+	$effect(() => {
+		if (outerEvents) oninstance?.('outer', outerEvents);
+	});
+
+	$effect(() => {
+		if (nestedEvents) oninstance?.('nested', nestedEvents);
+	});
 	let hovered = $state<MapGeoJSONFeature | null | undefined>(untrack(() => hoveredStart));
 
 	function square(id: number, west: number, east: number, south: number, north: number) {
@@ -155,14 +170,14 @@
 		{#if showOverlay}
 			<FillLayer id="overlay-fill" paint={{ 'fill-color': '#f59e0b' }} {...overlayProps}>
 				{#if nested}
-					<FeatureEvents {...nested} />
+					<FeatureEvents {...nested} bind:this={nestedEvents} />
 				{/if}
 			</FillLayer>
 		{/if}
 	</GeoJSONSource>
 
 	{#if outer}
-		<FeatureEvents {...outer} />
+		<FeatureEvents {...outer} bind:this={outerEvents} />
 	{/if}
 	{#if moreEvents}
 		<FeatureEvents {...moreEvents} />
