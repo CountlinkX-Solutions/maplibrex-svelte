@@ -33,6 +33,7 @@ Clicks and hover with the features under the pointer, fitting the camera to data
 - `transformStyle` in `options` shapes every style on maplibre-gl before 6.16 too. The first style, which MapLibre takes the option for only from 6.16, and a `mapStyle` assigned before a style had loaded or after one failed, were shown untransformed (#32).
 - Turning a gesture handler back on through `interactions` keeps the options it was created with in `options`, such as `scrollZoom: { around: 'center' }` or the inertia of `dragPan`, which MapLibre dropped when `enable` was called without them (#32).
 - Changing `class` on a `<Marker>` with `content` adds and removes the app's classes alone. It replaced the marker element's whole class list, MapLibre's `maplibregl-marker` classes included, which position the marker through MapLibre's stylesheet, so the marker was drawn out of place (#78).
+- Changing `class` on `<MapLibre>` adds and removes the app's classes alone. It replaced the container's whole class list, with MapLibre's `maplibregl-map`, which clips markers and popups to the map and sets its font, and any class MapLibre had added while the map ran. The server's HTML still carries `class` (#80).
 
 ### Changed
 
