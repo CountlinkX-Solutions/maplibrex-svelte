@@ -29,6 +29,7 @@ Clicks and hover with the features under the pointer, fitting the camera to data
 - With `transformStyle` in `options`, a `mapStyle` assigned after a style failed to load, or while one was loading that then failed, loads and is transformed. On maplibre-gl 6.16 and later it never loaded: MapLibre waits for the style it replaces to load, which a failed one never does, and `status` stayed `'loading'` or showed the failed style's error (#32).
 - Turning a gesture handler back on through `interactions` keeps the options it was created with in `options`, such as `scrollZoom: { around: 'center' }` or the inertia of `dragPan`, which MapLibre dropped when `enable` was called without them (#32).
 - `transformStyle` in `options` shapes every style on maplibre-gl before 6.16 too. The first style, which MapLibre takes the option for only from 6.16, and a `mapStyle` assigned before a style had loaded or after one failed, were shown untransformed (#32).
+- Changing `class` on a `<Marker>` with `content` adds and removes the app's classes alone. It replaced the marker element's whole class list, with MapLibre's `maplibregl-marker` classes, which its stylesheet positions the marker by, so the marker was drawn out of place (#78).
 
 ### Changed
 
