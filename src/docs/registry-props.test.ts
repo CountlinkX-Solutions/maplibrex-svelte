@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { readDeclaredProps, type DeclaredProps } from './component-props.js';
+import { readDeclaredProps, type DeclaredProps } from '../tests/fixtures/component-props.js';
 import { COMPONENTS, type ComponentDoc } from './registry.js';
 
 /**
