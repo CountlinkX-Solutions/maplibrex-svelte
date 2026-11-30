@@ -2413,6 +2413,105 @@ export const COMPONENTS: ComponentDoc[] = [
 		],
 		examples: ['Add Contour Lines'],
 		demo: 'contour'
+	},
+
+	{
+		slug: 'deck-overlay',
+		name: 'DeckOverlay',
+		category: 'integrations',
+		entry: {
+			path: 'maplibrex-svelte/deckgl',
+			install: 'npm install @deck.gl/core @deck.gl/maplibre @deck.gl/layers'
+		},
+		summary:
+			"Draws deck.gl layers with the map: adds the MapLibreOverlay of @deck.gl/maplibre as a control, over the map on a canvas of its own or, interleaved, between the style's layers, and hands it every change of its props.",
+		usage: `<script lang="ts">
+  import { ScatterplotLayer } from '@deck.gl/layers';
+  import { CircleLayer, GeoJSONSource, MapLibre } from 'maplibrex-svelte';
+  import { DeckOverlay } from 'maplibrex-svelte/deckgl';
+
+  let picked = $state<string>();
+
+  const layers = [
+    new ScatterplotLayer<Station, { beforeId?: string }>({
+      id: 'stations',
+      data: stations,
+      getPosition: (station) => station.position,
+      getRadius: 6,
+      radiusUnits: 'pixels',
+      pickable: true,
+      beforeId: 'cities'
+    })
+  ];
+</script>
+
+<MapLibre mapStyle={style}>
+  <GeoJSONSource id="places" data={places}>
+    <CircleLayer id="cities" />
+  </GeoJSONSource>
+  <DeckOverlay {layers} interleaved onClick={(info) => (picked = info.object?.name)} />
+</MapLibre>`,
+		props: [
+			{
+				name: 'layers',
+				type: 'LayersList',
+				default: '[]',
+				description:
+					"deck.gl's layers. A new list, or one changed in place, is handed to the same overlay: deck matches layers by id and keeps the state and buffers of each, so make new layer objects for new props rather than changing one. Interleaved, a layer's beforeId names the layer of the map it is drawn below: a layer of the style, or one a layer component adds."
+			},
+			{
+				name: 'interleaved',
+				type: 'boolean',
+				default: 'false',
+				description:
+					"Draws in MapLibre's own WebGL2 context, as layers of the style, where beforeId places them. Otherwise deck.gl draws on a canvas of its own over the whole map. deck.gl fixes it when the overlay is created, so changing it replaces the overlay with a new one."
+			},
+			{
+				name: 'onClick, onHover',
+				type: '(info: PickingInfo, event) => void',
+				description:
+					"deck.gl's pointer events, named as deck.gl names them, with the object under the pointer in info.object, or null. They need pickable layers. MapLibre's own events fire for the same pointer."
+			},
+			{
+				name: 'getTooltip',
+				type: '(info: PickingInfo) => TooltipContent',
+				description:
+					"deck.gl's tooltip: a string, or an object with text or html, className and style, shown at the pointer while it is over a pickable object, and null for none."
+			},
+			{
+				name: 'pickingRadius',
+				type: 'number',
+				default: '0',
+				description:
+					'How far from the pointer, in pixels, an object is picked for onHover and onClick.'
+			},
+			{
+				name: '<option>',
+				type: 'MapLibreOverlayProps',
+				description:
+					"Every other prop deck.gl's MapLibreOverlay takes: the props of Deck but the ones the map sets (width, height, viewState, controller and the canvas), such as layerFilter, effects, parameters, onLoad or onError. A prop that changes is handed to the same overlay, and one unset goes back to deck.gl's default."
+			},
+			{
+				name: 'overlay',
+				type: 'MapLibreOverlay | null',
+				description:
+					"Read-only binding to deck.gl's MapLibreOverlay, for pickObject, pickObjects and pickMultipleObjects once deck has loaded (onLoad). null until the map has loaded, and once the component unmounts; a change of interleaved makes a new one."
+			}
+		],
+		bindings: ['overlay'],
+		notes: [
+			'The overlay goes in once the map has loaded, after the layers of the library, and comes out when the component unmounts. Where it sits among the components inside <MapLibre> makes no difference.',
+			'Interleaved, a deck layer with a beforeId is drawn directly below that layer, and the deck layers without one above every layer of the map, layer components that mount later included. A beforeId that names a layer not in the style is reported once, and the deck layer is drawn on top until that layer is added, as a layer component would be.',
+			'Both modes draw through a style swap, diffed or rebuilt: the library puts its layers back, and the deck layers go back below the ones they name. Overlaid, deck.gl draws on its own canvas and the style is not involved.',
+			"deck.gl's layer types do not declare beforeId, which @deck.gl/maplibre reads, so TypeScript refuses it in the props of a layer. Name it in the layer's second type parameter, for extra props: new ScatterplotLayer<Station, { beforeId?: string }>({ ... }).",
+			'deck.gl allows one interleaved overlay per map; a second one is reported and not added. Overlaid ones can be several.',
+			'Layer objects made once, outside any reactive state, are fine: when the overlay is replaced, or the component mounted again, a layer an earlier deck used is copied, since deck.gl does not take one twice. info.layer is then the copy, so compare layers by id.',
+			"deck.gl is imported statically from this entry, which the app imports only where it uses it. To keep it out of the app's first download, import the entry and the layers with import() in the component that shows the map.",
+			'Requires @deck.gl/core and @deck.gl/maplibre 9.4.2 or a later 9.x: before 9.4.2, an interleaved overlay added while tiles load does not put its layers in the style until the style changes. Install every deck.gl package at one version: @deck.gl/layers 9.4.2 does not compile its shaders on @deck.gl/core 9.4.0.',
+			'On the server it renders nothing and creates no overlay.',
+			'The demo draws points generated on the page, and arcs between the cities of the other demos, over the MapLibre demo tiles.'
+		],
+		demo: 'deck-overlay'
 	}
 ];
 
