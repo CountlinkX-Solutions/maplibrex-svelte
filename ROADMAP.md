@@ -4,11 +4,11 @@ Written on 2026-11-25 from an audit of the code at `430dcc2` (two commits after 
 
 ## Where the library stands
 
-- `0.4.0` is the current release, after `0.1.1`, `0.2.0` and `0.3.0`, each the milestone of that name below, and `0.5.0` is next. Still open from them: #10, the HTML labels row of #12, and demo data hosted where it will not disappear (#26). Releases are published by hand, as `RELEASING.md` says, not from CI: #27 was closed with that smaller scope.
+- `0.5.0` is the current release, after `0.1.1`, `0.2.0`, `0.3.0` and `0.4.0`, each the milestone of that name below. Still open from them: the HTML labels row of #12, never split into an issue of its own. Releases are published by hand, as `RELEASING.md` says, not from CI: #27 was closed with that smaller scope.
 - At the audit, `0.1.0` was on npm, all 41 components had a reference page and a live demo, and CI was green on MapLibre GL JS 6.6.0.
 - At the audit, the happy path was well tested. The paths that broke were the ones with no tests: switching styles, layer order, recreating a source, and failure handling.
 - At the audit, the published docs site had no sidebar and never mentioned the mandatory worker step.
-- Upstream moved: MapLibre GL JS is at 6.19.0, SvelteKit 3 is the current major, and deck.gl has a dedicated MapLibre package.
+- Upstream moved: MapLibre GL JS was at 6.19.0 at the audit (the library requires 6.20 since `0.5.0`), SvelteKit 3 is the current major, and deck.gl has a dedicated MapLibre package.
 
 The audit read the code and did not run it. Every defect below starts with a failing test (#28) before its fix.
 
@@ -95,6 +95,13 @@ Each ships as an optional entry or package with optional peers, so the main entr
 | #39   | terra-draw component that keeps drawings across a style swap     |
 | #40   | maplibre-contour helper (0.1.1 or later)                         |
 | #41   | Markers generated from GeoJSON, for many-marker cases            |
+| #83   | Box query on `<FeatureEvents>`                                   |
+| #84   | `updateGeoJSON`, incremental updates that keep the app's data    |
+| #85   | Development and tests on maplibre-gl 6.20                        |
+| #86   | Context setters and `SourceContext.epoch` deprecated             |
+| #90   | Peer floor `maplibre-gl ^6.20.0` (attribution in Firefox)        |
+| #82   | Demos show a failed host; most draw on data served with the site |
+| #103  | `<Marker>` mounts in linear time                                 |
 
 Watch, do not build yet: custom projections, `sparse` vector sources and custom-layer terrain draping, all still experimental upstream.
 
