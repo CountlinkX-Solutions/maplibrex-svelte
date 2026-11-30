@@ -77,24 +77,33 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # `floor` strips the caret from each peer range, `latest` passes the range
-      # as is, and npm picks the newest release inside it. npm deletes the
-      # TypeScript config SvelteKit generated in node_modules/$app, and SvelteKit
-      # cannot regenerate it on the floor Svelte, so a copy is put back.
+      # `floor` takes the first version of each peer range without its operator,
+      # `^4.0.0` or `>=0.1.1 <1`, and `latest` passes the range as is, one
+      # argument even with spaces, and npm picks the newest release inside it.
+      # npm deletes the TypeScript config SvelteKit generated in
+      # node_modules/$app, and SvelteKit cannot regenerate it on the floor
+      # Svelte, so a copy is put back.
       - name: Install the ${{ matrix.peers }} peer versions
         env:
           PEERS: ${{ matrix.peers }}
         run: |
           spec() {
             range=$(node -p "require('./package.json').peerDependencies['$1']")
-            if [ "$PEERS" = floor ]; then echo "$1@${range#^}"; else echo "$1@$range"; fi
+            if [ "$PEERS" = floor ]; then
+              floor=${range%% *}; floor=${floor#^}; floor=${floor#>=}
+              echo "$1@$floor"
+            else
+              echo "$1@$range"
+            fi
           }
           peers=$(node -p "Object.keys(require('./package.json').peerDependencies).filter((name) => name !== 'vite').join(' ')")
-          specs=$(for peer in $peers; do spec "$peer"; done)
+          specs=()
+          for peer in $peers; do specs+=("$(spec "$peer")"); done
           cp -r 'node_modules/$app' "$RUNNER_TEMP/kit-app"
-          npm install --no-save --ignore-scripts $specs
+          npm install --no-save --ignore-scripts "${specs[@]}"
           rm -rf 'node_modules/$app' && cp -r "$RUNNER_TEMP/kit-app" 'node_modules/$app'
-          for peer in $peers; do node -p "'$peer ' + require('$peer/package.json').version"; done
+          # By path: maplibre-contour does not export its package.json.
+          for peer in $peers; do node -p "'$peer ' + require('./node_modules/$peer/package.json').version"; done
 
       - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium

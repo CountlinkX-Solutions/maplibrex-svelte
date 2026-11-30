@@ -1186,7 +1186,8 @@ export const COMPONENTS: ComponentDoc[] = [
 			'Terrain and Hillshade nested here inherit this source id, and both can read the same source at once.',
 			'Only Terrain changes the height of the ground. HillshadeLayer has a paint property called hillshade-exaggeration, but it deepens the shading and moves nothing — the name misleads almost everyone the first time.',
 			'Getting encoding wrong does not fail. Let the TileJSON declare it when it can.',
-			'Changing tiles calls setTiles and changing url calls setUrl, which keep the source and its layers. Changing both at once, removing one, or changing any other option recreates the source, which takes its layers out and puts them back where they were.'
+			'Changing tiles calls setTiles and changing url calls setUrl, which keep the source and its layers. Changing both at once, removing one, or changing any other option recreates the source, which takes its layers out and puts them back where they were.',
+			'For contour lines from the same DEM tiles, <ContourProtocol> from maplibrex-svelte/contour hands this source a tile URL that shares its cache with the contours, so each tile is fetched once.'
 		],
 		examples: ['3D Terrain', 'Add a hillshade layer', 'Add a color relief layer'],
 		demo: 'source-raster-dem'
@@ -2254,6 +2255,164 @@ export const COMPONENTS: ComponentDoc[] = [
 		],
 		examples: ['PMTiles source and protocol'],
 		demo: 'pmtiles'
+	},
+
+	{
+		slug: 'contour-protocol',
+		name: 'ContourProtocol',
+		category: 'integrations',
+		entry: { path: 'maplibrex-svelte/contour', install: 'npm install maplibre-contour' },
+		summary:
+			'Draws contour lines in the browser from DEM tiles: sets up a DEM source of the maplibre-contour package and hands its children the contour tile URL, and a DEM tile URL for hillshade or terrain that shares its cache.',
+		usage: `<script lang="ts">
+  import {
+    HillshadeLayer, LineLayer, MapLibre, RasterDEMSource, VectorSource
+  } from 'maplibrex-svelte';
+  import { ContourProtocol } from 'maplibrex-svelte/contour';
+</script>
+
+<MapLibre mapStyle={style}>
+  <ContourProtocol
+    url="https://example.com/dem/{z}/{x}/{y}.png"
+    maxzoom={12}
+    thresholds={{ 11: [200, 1000], 13: [50, 250] }}
+  >
+    {#snippet children({ demUrl, contourUrl })}
+      <RasterDEMSource id="dem" tiles={[demUrl]} encoding="terrarium" maxzoom={12}>
+        <HillshadeLayer id="hillshade" />
+      </RasterDEMSource>
+      <VectorSource id="contours" tiles={[contourUrl]} maxzoom={15}>
+        <LineLayer id="contour-lines" sourceLayer="contours" />
+      </VectorSource>
+    {/snippet}
+  </ContourProtocol>
+</MapLibre>`,
+		props: [
+			{
+				name: 'url',
+				type: 'string',
+				required: true,
+				description:
+					'The DEM tiles, a URL with {z}, {x} and {y} placeholders. A relative URL is resolved against the page. Changing it, or any other DEM option from encoding to timeoutMs, makes a new DEM source with new URLs.'
+			},
+			{
+				name: 'encoding',
+				type: "'terrarium' | 'mapbox'",
+				default: "'terrarium'",
+				description: 'How the tiles store elevation. Give the raster-dem source the same one.'
+			},
+			{
+				name: 'maxzoom',
+				type: 'number',
+				required: true,
+				description: 'The highest zoom the DEM tiles exist at. Contours above it are drawn from it.'
+			},
+			{
+				name: 'minzoom',
+				type: 'number',
+				default: '0',
+				description: 'The lowest zoom sparse falls back to. maplibre-contour 0.2.0 or later.'
+			},
+			{
+				name: 'sparse',
+				type: 'boolean',
+				default: 'false',
+				description:
+					'For a tileset that leaves out higher zooms where it has no data: a contour tile whose DEM tile is answered with a 404 is drawn from the closest lower zoom that has it. maplibre-contour 0.2.0 or later; 0.1.1 ignores it.'
+			},
+			{
+				name: 'worker',
+				type: 'boolean',
+				default: 'true',
+				description:
+					"Fetches, decodes and draws in maplibre-contour's web worker, which keeps the page responsive. The worker starts from a blob: URL; under a Content-Security-Policy without worker-src blob:, set it to false to do the work on the page."
+			},
+			{
+				name: 'cacheSize',
+				type: 'number',
+				default: '100',
+				description: 'How many DEM and contour tiles the DEM source keeps.'
+			},
+			{
+				name: 'timeoutMs',
+				type: 'number',
+				default: '10000',
+				description: 'How long a DEM tile request may take before it fails.'
+			},
+			{
+				name: 'thresholds',
+				type: '{ [zoom: number]: number | number[] }',
+				required: true,
+				description:
+					"From a zoom to the distances between lines at that zoom and above, [minor, major] or more, in the unit of multiplier. A line's level is the highest index whose distance its elevation is a multiple of: 0 for minor lines, 1 for major ones."
+			},
+			{
+				name: 'multiplier',
+				type: 'number',
+				default: '1',
+				description: 'Scales metres to another unit, such as 3.28084 for feet.'
+			},
+			{
+				name: 'overzoom',
+				type: 'number',
+				default: '0',
+				description:
+					'Draws a contour tile from the DEM tile this many zooms lower, which needs fewer neighbouring tiles; 1 suits 512-pixel DEM tiles.'
+			},
+			{
+				name: 'elevationKey',
+				type: 'string',
+				default: "'ele'",
+				description: "The property that holds a line's elevation."
+			},
+			{
+				name: 'levelKey',
+				type: 'string',
+				default: "'level'",
+				description: "The property that holds a line's level."
+			},
+			{
+				name: 'contourLayer',
+				type: 'string',
+				default: "'contours'",
+				description: 'The layer of the contour tiles: the sourceLayer of the layers that draw them.'
+			},
+			{
+				name: 'extent',
+				type: 'number',
+				default: '4096',
+				description: 'The grid of the contour tiles.'
+			},
+			{
+				name: 'buffer',
+				type: 'number',
+				default: '1',
+				description: 'How far, in pixels, lines reach into the neighbouring tile.'
+			},
+			{
+				name: 'subsampleBelow',
+				type: 'number',
+				description:
+					'Above the DEM maxzoom, subsamples the DEM up to at least this size, for smoother lines.'
+			},
+			{
+				name: 'children',
+				type: 'Snippet<[{ demUrl: string; contourUrl: string }]>',
+				required: true,
+				description:
+					'The sources that read the tiles, each given its tile URL: demUrl for a raster-dem source, for hillshade or terrain, and contourUrl for a vector source. Rendered once the DEM source exists, so never on the server.'
+			}
+		],
+		notes: [
+			'The contour options travel in contourUrl, so changing one gives a new URL, which the vector source fetches anew, while the DEM source keeps its cached tiles. Instances with the same DEM options share one DEM source, on every map: the first registers its two schemes, the last to unmount removes them.',
+			'A raster-dem source on demUrl reads the DEM tiles through that cache, so hillshade, terrain and contours fetch each tile once. Give it the encoding, maxzoom and tileSize of the tiles: the URL does not carry them.',
+			"With worker, the DEM source lives in maplibre-contour's worker, which keeps every DEM source it was given for the life of the page, with its tiles: it is kept and used again when mounted later with the same options. Without, the last unmount drops it, and a later mount starts afresh.",
+			'Its children render once the DEM source exists, an update after it mounts, and never on the server: nest it inside MapLibre, which renders its children in the browser only anyway.',
+			'Requires maplibre-contour 0.1.1 or later: before it, a contour tile asked for again on the page came back from the cache empty, because MapLibre had moved its buffer to its own worker the first time.',
+			'The demo reads the public terrain tiles of Mapterhorn, as the terrain demos do, so it depends on that host.'
+		],
+		examples: ['Add Contour Lines'],
+		demo: 'contour'
 	}
 ];
 

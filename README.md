@@ -169,13 +169,14 @@ The library requires maplibre-gl 6.11.1 or later because 6.10.0 and 6.11.0 sanit
 
 ## Requirements
 
-|                |                                              |
-| -------------- | -------------------------------------------- |
-| Svelte         | 5.16 or later (runes)                        |
-| MapLibre GL JS | 6.11.1 or later                              |
-| TypeScript     | optional, but every component is fully typed |
-| Vite           | 5 to 8, only for `maplibrex-svelte/vite`     |
-| pmtiles        | 4, only for `maplibrex-svelte/pmtiles`       |
+|                  |                                                     |
+| ---------------- | --------------------------------------------------- |
+| Svelte           | 5.16 or later (runes)                               |
+| MapLibre GL JS   | 6.11.1 or later                                     |
+| TypeScript       | optional, but every component is fully typed        |
+| Vite             | 5 to 8, only for `maplibrex-svelte/vite`            |
+| pmtiles          | 4, only for `maplibrex-svelte/pmtiles`              |
+| maplibre-contour | 0.1.1 or later, only for `maplibrex-svelte/contour` |
 
 ## Design
 
@@ -695,6 +696,44 @@ npm install pmtiles
 ```
 
 `<PMTilesProtocol>` registers the `pmtiles://` scheme once for every map on the page, and removes it when the last instance unmounts. An archive read through a source of its own, such as a file the user picked, goes in `archives`, as `new PMTiles(new FileSource(file))`, and a source reads it as `pmtiles://<file name>`. Its [reference page](https://countlinkx-solutions.github.io/maplibrex-svelte/docs/pmtiles-protocol/) has a live demo.
+
+### Contour lines
+
+```sh
+npm install maplibre-contour
+```
+
+```svelte
+<script lang="ts">
+	import {
+		HillshadeLayer,
+		LineLayer,
+		MapLibre,
+		RasterDEMSource,
+		VectorSource
+	} from 'maplibrex-svelte';
+	import { ContourProtocol } from 'maplibrex-svelte/contour';
+</script>
+
+<MapLibre mapStyle={style}>
+	<ContourProtocol
+		url="https://example.com/dem/{z}/{x}/{y}.png"
+		maxzoom={12}
+		thresholds={{ 11: [200, 1000], 13: [50, 250] }}
+	>
+		{#snippet children({ demUrl, contourUrl })}
+			<RasterDEMSource id="dem" tiles={[demUrl]} encoding="terrarium" maxzoom={12}>
+				<HillshadeLayer id="hillshade" />
+			</RasterDEMSource>
+			<VectorSource id="contours" tiles={[contourUrl]} maxzoom={15}>
+				<LineLayer id="contour-lines" sourceLayer="contours" />
+			</VectorSource>
+		{/snippet}
+	</ContourProtocol>
+</MapLibre>
+```
+
+`<ContourProtocol>` draws contour lines in the browser from DEM tiles with [maplibre-contour](https://github.com/onthegomap/maplibre-contour) 0.1.1 or later. It hands its children two tile URLs: `contourUrl` for a vector source of lines, and `demUrl` for a raster-dem source, for hillshade or terrain, that reads the same tiles through the same cache, so each is fetched once. The contour options, from `thresholds` to `contourLayer`, travel in `contourUrl`: changing one gives a new URL, and the DEM tiles stay cached. Instances with the same DEM share one DEM source on every map. The work runs in maplibre-contour's web worker, started from a `blob:` URL; under a Content-Security-Policy without `worker-src blob:`, pass `worker={false}`. Its children render once the DEM source exists, so never on the server. Its [reference page](https://countlinkx-solutions.github.io/maplibrex-svelte/docs/contour-protocol/) has a live demo.
 
 ## Provenance
 
