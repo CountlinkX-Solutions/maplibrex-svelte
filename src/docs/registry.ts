@@ -290,6 +290,12 @@ export const COMPONENTS: ComponentDoc[] = [
 				description: "Read-only binding: the error behind an 'error' status, otherwise null."
 			},
 			{
+				name: 'visibleBounds',
+				type: 'LngLatBoundsTuple | null',
+				description:
+					'Read-only binding: the bounds of what the map shows, [[west, south], [east, north]], as map.getBounds() reports them. Written once the map has loaded and each time a move ends somewhere else, not on every frame. null until the map has loaded.'
+			},
+			{
 				name: 'ready',
 				type: 'boolean',
 				description:
@@ -307,11 +313,22 @@ export const COMPONENTS: ComponentDoc[] = [
 				description: 'Any map event: onload, onmoveend, onclick, onerror, onstyleimagemissing.'
 			}
 		],
-		bindings: ['map', 'ready', 'status', 'error', 'center', 'zoom', 'bearing', 'pitch'],
+		bindings: [
+			'map',
+			'ready',
+			'status',
+			'error',
+			'center',
+			'zoom',
+			'bearing',
+			'pitch',
+			'visibleBounds'
+		],
 		notes: [
 			'A map with no height renders nothing. The container fills its parent by default, so give the parent a height or pass one through style.',
 			'Changing mapStyle swaps the style rather than recreating the map. Once the replacement is usable, the library puts back every source, layer, terrain and feature state in the tree, the layers in markup order, and the other style components apply themselves again.',
 			'Two-way camera binding terminates by comparison, not a mutex: an update that matches where the map already is does nothing.',
+			'The map follows the size of its container by itself, also when the container is shown after display: none or changes size while hidden: there is no map.resize() to call unless options sets trackResize to false. A container with no size is measured as 400 by 300 pixels, so bounds given to a map created hidden is fitted for that size; FitBounds waits for the real one.',
 			'Each camera prop you assign is a target the map keeps moving to until it gets there, so assigning zoom and then center during the animation ends at both. A gesture, or a camera call on the map, ends the move, and the props follow the map from there.',
 			'onmoveend, onmove and the other camera events fire for moves made from code too, and some arrive during setup, before anyone touches the map: MapLibre jumps to the style camera when the style loads if you gave no center, zoom or bounds, and moves when the container changes size. This component also moves the map when padding changes and when center, zoom, bearing or pitch disagree with it. To react only to the person, check event.originalEvent: gestures carry the DOM event that started them, moves from code carry none.',
 			'onerror receives errors MapLibre reports while the map runs, such as a failed style, tile, sprite or glyph request, with the Error in event.error, and what the library finds wrong in the tree: a beforeId naming no layer, a layer, terrain or feature state waiting for a source that no component provides once the style has loaded, or a layer with manageHoverState hovering a feature that has no id. It is also called once when the map cannot be created, with an event that has no target. Without a handler, these errors are written to the console.',

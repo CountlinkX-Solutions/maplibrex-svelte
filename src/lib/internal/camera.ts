@@ -1,4 +1,5 @@
 import type { LngLatLike } from 'maplibre-gl';
+import type { LngLatBoundsTuple } from '../types.js';
 
 /** Below this, a difference is float noise from MapLibre's own transform math. */
 export const CAMERA_EPSILON = 1e-6;
@@ -61,4 +62,13 @@ export type CameraValues = {
 export function sameCamera(key: CameraKey, a: unknown, b: unknown): boolean {
 	if (key === 'center') return sameLngLat(a as LngLatLike | undefined, b as LngLatLike | undefined);
 	return sameNumber(a as number | undefined, b as number | undefined);
+}
+
+/**
+ * Compares the corners of two bounds within {@link CAMERA_EPSILON}, so that a
+ * move ending where it began writes no new bounds.
+ */
+export function sameBounds(a: LngLatBoundsTuple | null | undefined, b: LngLatBoundsTuple): boolean {
+	if (a == null) return false;
+	return sameLngLat(a[0], b[0]) && sameLngLat(a[1], b[1]);
 }

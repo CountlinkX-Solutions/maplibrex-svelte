@@ -178,10 +178,10 @@ Four decisions shape the whole API.
 
 ### Root
 
-| Component     | Notes                                                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `<MapLibre>`  | Creates the map and provides context. `bind:map`, `bind:status`, `bind:error`, `bind:ready`, `bind:center`, `bind:zoom`, `bind:bearing`, `bind:pitch`. |
-| `<FitBounds>` | Fits the camera to `bounds` whenever their corners change. Renderless; see [Fitting the camera to data](#fitting-the-camera-to-data).                  |
+| Component     | Notes                                                                                                                                                                        |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<MapLibre>`  | Creates the map and provides context. `bind:map`, `bind:status`, `bind:error`, `bind:ready`, `bind:center`, `bind:zoom`, `bind:bearing`, `bind:pitch`, `bind:visibleBounds`. |
+| `<FitBounds>` | Fits the camera to `bounds` whenever their corners change. Renderless; see [Fitting the camera to data](#fitting-the-camera-to-data).                                        |
 
 Changing `mapStyle` swaps the style in place rather than recreating the map. A swap drops everything added to the previous style, so once the new style is usable the library puts back every source, layer, terrain and feature state in the tree, the layers in markup order above the new style's own, and the other style components apply themselves again.
 
@@ -481,6 +481,26 @@ While the map animates, every frame is written back, so a bound prop always show
 It fits when it mounts with bounds and whenever their corners change. A new array with the same corners does not fit again; changing `refit` does, for a button that brings the results back after the user has moved the map. Its other props are the options of MapLibre's `fitBounds`, read when it fits. `absolutePadding` frames the bounds within `padding` alone, rather than within `padding` added to the map's own; it needs maplibre-gl 6.12, and on earlier releases the bounds are framed the same way while the map keeps its own padding.
 
 Bound camera props follow the fit and end at the fitted camera. A fit made before the map has loaded goes straight to the bounds. One asked for while the container has no size, in a hidden tab for instance, waits until it has one, and a container shown in the same update as the fit is measured first, so a map that was just shown needs no `map.resize()`.
+
+### Reading what is visible
+
+`bind:visibleBounds` holds the bounds of what the map shows, `[[west, south], [east, north]]`, as `map.getBounds()` reports them. It is written once the map has loaded and again each time a move ends somewhere else, never during the move, so an effect on it loads data once per view. It is `null` until the map has loaded.
+
+```svelte
+<script lang="ts">
+	import { MapLibre, type LngLatBoundsTuple } from 'maplibrex-svelte';
+
+	let visibleBounds = $state<LngLatBoundsTuple | null>(null);
+
+	$effect(() => {
+		if (visibleBounds) loadPlacesWithin(visibleBounds);
+	});
+</script>
+
+<MapLibre mapStyle={style} bind:visibleBounds />
+```
+
+The map follows the size of its container by itself: MapLibre observes it, also when the container is shown after `display: none` or changes size while hidden, so there is no `map.resize()` to call unless you pass `options={{ trackResize: false }}`. What a hidden container does affect is a fit. MapLibre measures a container with no size as 400 by 300 pixels, so `bounds` given to a map created in a hidden tab is fitted for that size; `<FitBounds>` waits for the real one.
 
 ## Escape hatches
 

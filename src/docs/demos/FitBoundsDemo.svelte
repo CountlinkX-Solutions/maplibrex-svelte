@@ -5,7 +5,8 @@
 		FitBounds,
 		GeoJSONSource,
 		MapLibre,
-		type LngLatBoundsLike
+		type LngLatBoundsLike,
+		type LngLatBoundsTuple
 	} from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DEMO_STYLE } from './data.js';
@@ -40,6 +41,13 @@
 	let results = $state.raw(EMPTY);
 	let loading = $state<string | null>(null);
 	let showAll = $state(0);
+	let visibleBounds = $state<LngLatBoundsTuple | null>(null);
+
+	const shown = $derived(
+		visibleBounds
+			? visibleBounds.map(([lng, lat]) => `${lng.toFixed(1)}, ${lat.toFixed(1)}`).join(' → ')
+			: '—'
+	);
 
 	/** The corners around every result, or nothing to fit to before the first arrives. */
 	const resultBounds = $derived.by((): LngLatBoundsLike | undefined => {
@@ -72,9 +80,9 @@
 
 <DemoFrame
 	title="Fit to results that arrive later"
-	caption="Each search answers after the map is up, and FitBounds fits the camera to the results with 40 pixels of padding, without the raw map. Pan away, then fit again: refit fits to the same bounds, which a new array with the same corners would not."
+	caption="Each search answers after the map is up, and FitBounds fits the camera to the results with 40 pixels of padding, without the raw map. Pan away, then fit again: refit fits to the same bounds, which a new array with the same corners would not. visibleBounds, south-west to north-east, changes once each move ends, which is when an app would load what is in view."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[0, 20]} zoom={1}>
+	<MapLibre mapStyle={DEMO_STYLE} center={[0, 20]} zoom={1} bind:visibleBounds>
 		<GeoJSONSource id="fit-results" data={results}>
 			<CircleLayer
 				id="fit-results-dots"
@@ -99,5 +107,6 @@
 		<button type="button" disabled={resultBounds === undefined} onclick={() => (showAll += 1)}>
 			Fit again
 		</button>
+		<span><strong>visibleBounds</strong> {shown}</span>
 	{/snippet}
 </DemoFrame>

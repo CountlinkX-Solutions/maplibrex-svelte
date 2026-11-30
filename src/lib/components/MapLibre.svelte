@@ -12,6 +12,7 @@
 	import { setMapContext, setPointerHub, setStyleRegistry } from '../context.js';
 	import {
 		CAMERA_KEYS,
+		sameBounds,
 		sameCamera,
 		sameLngLat,
 		sameNumber,
@@ -27,7 +28,7 @@
 		readInteractionState,
 		type InteractionRequest
 	} from '../internal/interactions.js';
-	import type { CameraMode, MapEventProps, MapStatus } from '../types.js';
+	import type { CameraMode, LngLatBoundsTuple, MapEventProps, MapStatus } from '../types.js';
 
 	type Props = MapEventProps & {
 		/**
@@ -100,6 +101,14 @@
 		/** Read-only binding: the `Error` behind an `'error'` status, otherwise `null`. */
 		error?: Error | null;
 		/**
+		 * Read-only binding: the bounds of what the map shows, as
+		 * `[[west, south], [east, north]]`, as `map.getBounds()` reports them.
+		 * Written once the map has loaded, and again each time a move ends
+		 * somewhere else, not on every frame of it: what an app loads data for.
+		 * `null` until the map has loaded.
+		 */
+		visibleBounds?: LngLatBoundsTuple | null;
+		/**
 		 * Rendered inside the map container, in place of the map, when the map
 		 * could not be created: whenever the MapLibre `Map` constructor throws,
 		 * which from maplibre-gl 6.7 includes a browser that cannot provide a
@@ -135,6 +144,7 @@
 		options,
 		map = $bindable(null),
 		ready = $bindable(false),
+		visibleBounds = $bindable(null),
 		// Written for the parent to read through `bind:`, and never read here.
 		/* eslint-disable no-useless-assignment */
 		status = $bindable('loading'),
@@ -383,6 +393,24 @@
 			instance.on('moveend', ended)
 		];
 
+		return () => {
+			for (const subscription of subscriptions) subscription.unsubscribe();
+		};
+	});
+
+	// Map -> visibleBounds, once the view has settled. The moves before the
+	// first load are setup: the style's own camera may still replace them.
+	$effect(() => {
+		const instance = map;
+		if (!instance) return;
+
+		const settled = () => {
+			if (!ready) return;
+			const next = instance.getBounds().toArray() as LngLatBoundsTuple;
+			if (!sameBounds(visibleBounds, next)) visibleBounds = next;
+		};
+
+		const subscriptions = [instance.on('load', settled), instance.on('moveend', settled)];
 		return () => {
 			for (const subscription of subscriptions) subscription.unsubscribe();
 		};

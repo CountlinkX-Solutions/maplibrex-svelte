@@ -2,11 +2,12 @@ import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { cdp } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { getVersion, type LngLatBoundsLike, type Map as MapLibreMap } from 'maplibre-gl';
-import type { ComponentProps } from 'svelte';
+import { tick, type ComponentProps } from 'svelte';
 import FitStack, { type FitControls } from './fixtures/FitStack.svelte';
 import type { Camera } from './fixtures/CameraStack.svelte';
 import { WAIT, deferredStyleUrl, settle } from './fixtures/lifecycle.js';
 import { maplibreAtLeast } from '#lib/internal/fit.js';
+import type { LngLatBoundsTuple } from '#lib/types.js';
 
 /**
  * Issue #5: fitting the camera to bounds, at creation and to data that
@@ -44,9 +45,15 @@ async function mountFit(props: FitProps = {}) {
 	});
 	await vi.waitFor(() => expect(map).not.toBeNull(), WAIT);
 
+	const camera = controls as unknown as FitControls;
 	return {
 		map: map as unknown as MapLibreMap,
-		camera: controls as unknown as FitControls,
+		camera,
+		/** Assigns camera props as an app would, and lets Svelte run its effects. */
+		set: async (next: Camera) => {
+			camera.set(next);
+			await tick();
+		},
 		rerender: (next: FitProps) => screen.rerender(next)
 	};
 }
@@ -125,11 +132,11 @@ describe('bounds at creation (#5)', () => {
 	});
 
 	it('still moves the map when a camera prop is assigned afterwards', async () => {
-		const { map, camera } = await mountFit({ bounds: BOUNDS, cameraMode: 'jump' });
+		const { map, set } = await mountFit({ bounds: BOUNDS, cameraMode: 'jump' });
 		await loaded(map);
 		const zoom = map.getZoom();
 
-		camera.set({ bearing: 20 });
+		await set({ bearing: 20 });
 		await atRest(map);
 
 		expect(map.getBearing()).toBeCloseTo(20, 5);
@@ -318,11 +325,11 @@ describe('<FitBounds> (#5)', () => {
 	it.each([{ twoWay: true }, { twoWay: false }])(
 		'ends at the fit when it starts during a camera prop animation (two-way: $twoWay)',
 		async ({ twoWay }) => {
-			const { map, camera, rerender } = await mountFit({ twoWay });
+			const { map, camera, set, rerender } = await mountFit({ twoWay });
 			await loaded(map);
 
 			const moving = new Promise<void>((resolve) => map.once('move', () => resolve()));
-			camera.set({ zoom: 6 });
+			await set({ zoom: 6 });
 			await moving;
 			expect(map.isMoving()).toBe(true);
 			await rerender({ fit: { bounds: BOUNDS } });
@@ -334,11 +341,14 @@ describe('<FitBounds> (#5)', () => {
 	);
 
 	it('lets camera props move the map after a fit', async () => {
-		const { map, camera } = await mountFit({ cameraMode: 'jump', fit: { bounds: BOUNDS } });
+		const { map, camera, set } = await mountFit({
+			cameraMode: 'jump',
+			fit: { bounds: BOUNDS }
+		});
 		await loaded(map);
 		const zoom = map.getZoom();
 
-		camera.set({ bearing: 20 });
+		await set({ bearing: 20 });
 		await atRest(map);
 
 		expect(map.getBearing()).toBeCloseTo(20, 5);
@@ -395,5 +405,104 @@ describe('<FitBounds> (#5)', () => {
 		await moving;
 		expect(map.isMoving()).toBe(true);
 		await atRest(map);
+	});
+});
+
+/** Every value `visibleBounds` took, once per update, starting with `null`. */
+function recordVisibleBounds() {
+	const history: (LngLatBoundsTuple | null)[] = [];
+	return {
+		onvisiblebounds: (value: LngLatBoundsTuple | null) => history.push(value),
+		history,
+		get current() {
+			return history.at(-1) ?? null;
+		}
+	};
+}
+
+function expectBoundsOfMap(map: MapLibreMap, actual: LngLatBoundsTuple | null) {
+	expect(actual).not.toBeNull();
+	const [[west, south], [east, north]] = map.getBounds().toArray();
+	const [[actualWest, actualSouth], [actualEast, actualNorth]] = actual as LngLatBoundsTuple;
+	expect(actualWest).toBeCloseTo(west, 5);
+	expect(actualSouth).toBeCloseTo(south, 5);
+	expect(actualEast).toBeCloseTo(east, 5);
+	expect(actualNorth).toBeCloseTo(north, 5);
+}
+
+describe('visibleBounds (#35)', () => {
+	it('holds the bounds the map shows once it has loaded, and null before', async () => {
+		const style = deferredStyleUrl();
+		const visible = recordVisibleBounds();
+		const { map } = await mountFit({ mapStyle: style.url, ...visible });
+		// Moves before the first load are setup, not a view anyone has seen.
+		map.jumpTo({ center: [5, 5] });
+		await settle();
+		expect(visible.current).toBeNull();
+
+		style.resolve({ version: 8, sources: {}, layers: [] });
+		await loaded(map);
+
+		expectBoundsOfMap(map, visible.current);
+	});
+
+	it('is written once a move ends, not on every frame of it', async () => {
+		const visible = recordVisibleBounds();
+		const { map, set } = await mountFit(visible);
+		await loaded(map);
+		const before = visible.history.length;
+		const frames: number[] = [];
+		map.on('move', () => frames.push(visible.history.length));
+
+		await set({ zoom: 5 });
+		await atRest(map);
+
+		expect(frames.length).toBeGreaterThan(1);
+		expect(new Set(frames)).toEqual(new Set([before]));
+		expect(visible.history.length).toBe(before + 1);
+		expectBoundsOfMap(map, visible.current);
+	});
+
+	it('is not written when a move ends where it began', async () => {
+		const visible = recordVisibleBounds();
+		const { map } = await mountFit(visible);
+		await loaded(map);
+		const before = visible.history.length;
+		const current = visible.current;
+
+		// Fires `moveend` with the map at the same size and camera.
+		map.resize();
+		await settle();
+		map.jumpTo({ center: map.getCenter(), zoom: map.getZoom() });
+		await settle();
+
+		expect(visible.history.length).toBe(before);
+		expect(visible.current).toEqual(current);
+	});
+
+	it('follows the container when it changes size', async () => {
+		const visible = recordVisibleBounds();
+		const { map, rerender } = await mountFit(visible);
+		await loaded(map);
+		const [[west], [east]] = visible.current as LngLatBoundsTuple;
+
+		await rerender({ width: 480 });
+		await vi.waitFor(() => expect(map.getCanvas().clientWidth).toBe(480), WAIT);
+		await atRest(map);
+
+		expectBoundsOfMap(map, visible.current);
+		const [[wider], [further]] = visible.current as LngLatBoundsTuple;
+		expect(further - wider).toBeGreaterThan(east - west);
+	});
+
+	it('holds the fitted view after a <FitBounds> fit', async () => {
+		const visible = recordVisibleBounds();
+		const { map, rerender } = await mountFit(visible);
+		await loaded(map);
+
+		await rerender({ fit: { bounds: BOUNDS } });
+		await atRest(map);
+
+		expectBoundsOfMap(map, visible.current);
 	});
 });

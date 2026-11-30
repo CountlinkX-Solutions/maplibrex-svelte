@@ -22,7 +22,7 @@
 	} from 'maplibre-gl';
 	import { untrack } from 'svelte';
 	import MapLibre from '#lib/components/MapLibre.svelte';
-	import type { CameraMode } from '#lib/types.js';
+	import type { CameraMode, LngLatBoundsTuple } from '#lib/types.js';
 
 	/**
 	 * A map whose camera props come from the fixture's own state, bound
@@ -30,7 +30,8 @@
 	 * when `fit` is given, a `<FitBounds>` with those props inside it. The
 	 * map is inside a wrapper that `hidden` takes out of the layout, as a
 	 * closed tab does. `onmap` receives the map as soon as it exists, before
-	 * it has loaded.
+	 * it has loaded, and `onvisiblebounds` every value `visibleBounds` takes,
+	 * once per update, starting with `null`.
 	 */
 	type Props = {
 		initial?: Camera;
@@ -46,6 +47,7 @@
 		hidden?: boolean;
 		oncontrols?: (controls: FitControls) => void;
 		onmap?: (map: MapLibreMap) => void;
+		onvisiblebounds?: (bounds: LngLatBoundsTuple | null) => void;
 	};
 
 	let {
@@ -61,7 +63,8 @@
 		height = 240,
 		hidden = false,
 		oncontrols,
-		onmap
+		onmap,
+		onvisiblebounds
 	}: Props = $props();
 
 	// Seeded once from the props, as an app seeds its own state.
@@ -77,6 +80,7 @@
 	const mapPadding = untrack(() => padding);
 
 	let map = $state<MapLibreMap | null>(null);
+	let visibleBounds = $state<LngLatBoundsTuple | null>(null);
 
 	untrack(() => oncontrols)?.({
 		set(next) {
@@ -93,6 +97,11 @@
 	$effect(() => {
 		if (map) untrack(() => onmap)?.(map);
 	});
+
+	$effect(() => {
+		const value = $state.snapshot(visibleBounds);
+		untrack(() => onvisiblebounds)?.(value);
+	});
 </script>
 
 <div style:display={hidden ? 'none' : undefined}>
@@ -108,6 +117,7 @@
 			padding={mapPadding}
 			{options}
 			bind:map
+			bind:visibleBounds
 			style="width: {width}px; height: {height}px"
 		>
 			{#if fit}
@@ -126,6 +136,7 @@
 			padding={mapPadding}
 			{options}
 			bind:map
+			bind:visibleBounds
 			style="width: {width}px; height: {height}px"
 		>
 			{#if fit}

@@ -73,6 +73,7 @@ export type {
 	FeatureEvent,
 	LayerEventProps,
 	LayerHoverProps,
+	LngLatBoundsTuple,
 	MapEventProps,
 	MapStatus,
 	MarkerEventProps,
