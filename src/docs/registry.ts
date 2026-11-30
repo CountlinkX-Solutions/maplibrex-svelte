@@ -210,6 +210,7 @@ function layerDoc(
 			'Layers are drawn in markup order: each goes below the next layer component after it, or on top of the style when there is none, also when it mounts later inside an {#if} or {#each}. beforeId overrides this for one layer.',
 			'A beforeId that names no layer is reported through onerror once, unless a layer component with that id is mounted and waiting to be added. The layer is added on top, and moves below that layer if a layer component adds it later.',
 			'Paint and layout changes are pushed property by property. Recreating a layer to change one colour would drop its tiles and restart every transition.',
+			"paint and layout are typed with MapLibre's own layer specifications, so a property MapLibre adds, such as the *-layer-blend properties of 6.18, is accepted as soon as the installed types know it. A maplibre-gl release that does not know a property refuses the layer and reports it through onerror.",
 			...(extra.props === HOVERABLE_LAYER_PROPS ? [HOVER_NOTE] : [])
 		],
 		...(extra.props === HOVERABLE_LAYER_PROPS ? { bindings: ['hovered'] } : {}),
@@ -571,6 +572,13 @@ export const COMPONENTS: ComponentDoc[] = [
 				type: 'boolean',
 				default: 'true',
 				description: 'Draws the accuracy circle.'
+			},
+			{
+				name: 'zoomToUserAccuracy',
+				type: 'boolean',
+				default: 'true',
+				description:
+					'While trackUserLocation is on, lets a position update change the zoom to fit its accuracy. From maplibre-gl 6.12; earlier releases ignore it.'
 			},
 			...CONTROL_PROPS
 		],
@@ -1638,6 +1646,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			'Values are pushed by diff, so changing one property does not touch the others.',
 			'Unmounting, or dropping a prop, puts back the value the style shown at that moment holds, also after a style swap.',
 			'Waits for a style that can take it: mounted while a new style loads, or after one failed, it is applied once a style has loaded, and again after every style swap.',
+			"Its values are set before a layer component that reads them is first drawn. The style's own layers are drawn before the map has loaded, with the defaults the style declares; to start them from other values, pass those as options.globalState on MapLibre, which maplibre-gl takes from 6.14 for every style. Letting go of a property then goes back to that value.",
 			'A style may declare a state block giving each name a default, so expressions resolve before any value is pushed. It is optional — the expression works without it, you just start from undefined.',
 			'This is what saves threading one value through every layer that needs it: set it once, and every expression mentioning the name sees it.'
 		],

@@ -405,6 +405,8 @@ Both camera props are assigned in one update, so the map moves to them in one an
 
 Common props: `id`, `source` (defaults to the enclosing source), `sourceLayer`, `paint`, `layout`, `filter`, `minzoom`, `maxzoom`, `beforeId`, and `visible` as sugar over `layout.visibility`.
 
+`paint` and `layout` are typed with MapLibre's own layer specifications, so the properties MapLibre adds are accepted as they come: `symbol-height-offset` and `symbol-height-anchor` from 6.6, `fill-layer-blend`, `line-layer-blend` and `raster-layer-blend` from 6.18, and `oklab()` and `oklch()` colours with `interpolate-oklab` and `interpolate-oklch` from 6.19. Those types come from `@maplibre/maplibre-gl-style-spec`, which npm can resolve to a newer release than your `maplibre-gl`; a release of `maplibre-gl` that does not know a property refuses the layer and reports it through `onerror`.
+
 A layer goes where it sits in the markup: below the next layer component after it, or on top of the style when there is none. `beforeId` puts it below the layer it names instead, such as a label layer of the basemap, and changing `beforeId` moves it. To read its position, each layer component renders an empty `hidden` element where it sits, next to the map container rather than inside it.
 
 Layer-scoped events are typed:
@@ -506,6 +508,16 @@ Terrain, sky, light and projection are properties of the style rather than entri
 ```svelte
 <GlobalState labelSize={14} showBuildings={true} />
 ```
+
+Its values are set before any layer component that reads them is first drawn, and again after every style swap. The style's own layers are drawn before the map has loaded, with the defaults the style declares, until `<GlobalState>` applies. To start them from other values, pass those as `options.globalState`, which MapLibre takes from 6.14 for every style the map shows; `<GlobalState>` sets its own on top and, when it lets go of a property, goes back to that value:
+
+```svelte
+<MapLibre mapStyle={style} options={{ globalState: { showBuildings: false } }}>
+	<GlobalState showBuildings={buildingsOn} />
+</MapLibre>
+```
+
+The style's `font-faces`, from maplibre-gl 6.7, come with each style. To give every style the same ones, add them with `options.transformStyle`.
 
 ### Data
 
