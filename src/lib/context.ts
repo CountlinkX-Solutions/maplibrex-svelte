@@ -9,6 +9,7 @@ const MARKER_CONTEXT = Symbol.for('maplibrex.marker');
 const REGISTRY_CONTEXT = Symbol.for('maplibrex.registry');
 const POINTER_CONTEXT = Symbol.for('maplibrex.pointer');
 const LAYER_CONTEXT = Symbol.for('maplibrex.layer');
+const REPORT_CONTEXT = Symbol.for('maplibrex.report');
 
 /**
  * What every descendant of `<MapLibre>` needs in order to touch the map safely.
@@ -131,6 +132,24 @@ export function getPointerHub(): PointerHub {
 		throw new Error('[maplibrex] This component must be rendered inside <MapLibre>.');
 	}
 	return getContext<PointerHub>(POINTER_CONTEXT);
+}
+
+/**
+ * Internal, not exported from the package: where `<MapLibre>` sends the
+ * problems the library finds in the tree, which reach the map's `onerror`.
+ */
+export function provideReporter(report: (error: Error) => void): (error: Error) => void {
+	return setContext(REPORT_CONTEXT, report);
+}
+
+/**
+ * Internal: reports a problem through the enclosing `<MapLibre>`, to its
+ * `onerror`, or with `console.warn` for a component outside any map, such as
+ * a `<Protocol>` placed above it.
+ */
+export function getReporter(): (error: Error) => void {
+	if (hasContext(REPORT_CONTEXT)) return getContext<(error: Error) => void>(REPORT_CONTEXT);
+	return (error) => console.warn(error);
 }
 
 /** Internal: lets what is nested in a layer component read the layer's id. */
