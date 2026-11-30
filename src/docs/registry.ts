@@ -309,7 +309,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			'Two-way camera binding terminates by comparison, not a mutex: an update that matches where the map already is does nothing.',
 			'Each camera prop you assign is a target the map keeps moving to until it gets there, so assigning zoom and then center during the animation ends at both. A gesture, or a camera call on the map, ends the move, and the props follow the map from there.',
 			'onmoveend, onmove and the other camera events fire for moves made from code too, and some arrive during setup, before anyone touches the map: MapLibre jumps to the style camera when the style loads if you gave no center, zoom or bounds, and moves when the container changes size. This component also moves the map when padding changes and when center, zoom, bearing or pitch disagree with it. To react only to the person, check event.originalEvent: gestures carry the DOM event that started them, moves from code carry none.',
-			'onerror receives errors MapLibre reports while the map runs, such as a failed style, tile, sprite or glyph request, with the Error in event.error, and what the library finds wrong in the tree: a beforeId naming no layer, or a layer, terrain or feature state waiting for a source that no component provides once the style has loaded. It is also called once when the map cannot be created, with an event that has no target. Without a handler, these errors are written to the console.',
+			'onerror receives errors MapLibre reports while the map runs, such as a failed style, tile, sprite or glyph request, with the Error in event.error, and what the library finds wrong in the tree: a beforeId naming no layer, a layer, terrain or feature state waiting for a source that no component provides once the style has loaded, or a layer with manageHoverState hovering a feature that has no id. It is also called once when the map cannot be created, with an event that has no target. Without a handler, these errors are written to the console.',
 			"status tells a style that is still loading from one that failed: a style URL that cannot be fetched or a style that does not validate sets it to 'error', with the reason in error. Assigning another mapStyle, for example a fallback from onerror, loads it as usual. Tile, sprite and glyph failures do not change status.",
 			'Set up the MapLibre worker before the first map is created. With Vite, add maplibreWorker() from maplibrex-svelte/vite to the Vite config and pass the workerUrl it provides through virtual:maplibrex-svelte/worker to setWorkerUrl; the home page shows the setup, and the steps without Vite. Without the worker the map and its controls appear in a production build, but every source renders as empty background.'
 		],
@@ -1538,21 +1538,27 @@ export const COMPONENTS: ComponentDoc[] = [
 		slug: 'feature-state',
 		name: 'FeatureState',
 		category: 'data',
-		summary: 'Makes hover and selection declarative: mount it while a feature is active.',
+		summary:
+			'Makes selection and other feature state declarative: mount it while a feature is active.',
 		usage: `<GeoJSONSource id="counties" data={counties}>
-  {#if hoveredId !== null}
-    <FeatureState id={hoveredId} state={{ hover: true }} />
+  {#if selectedId !== null}
+    <FeatureState id={selectedId} state={{ selected: true }} />
   {/if}
 
   <FillLayer
     id="counties-fill"
     paint={{
+      'fill-color': ['case', ['boolean', ['feature-state', 'selected'], false], '#f59e0b', '#0d9488'],
       'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 1, 0.4]
     }}
-    onmousemove={(event) => (hoveredId = event.features?.[0]?.id ?? null)}
-    onmouseleave={() => (hoveredId = null)}
+    manageHoverState
   />
-</GeoJSONSource>`,
+</GeoJSONSource>
+
+<FeatureEvents
+  layers={['counties-fill']}
+  onclick={({ features }) => (selectedId = features[0]?.id ?? null)}
+/>`,
 		props: [
 			{
 				name: 'id',
@@ -1580,7 +1586,8 @@ export const COMPONENTS: ComponentDoc[] = [
 		notes: [
 			'Unmounting removes the keys it set, so there is never a setFeatureState left without its matching removeFeatureState.',
 			'Waits for its source, and sets the state again whenever the source is added anew: after a style swap, a recreate, or a later mount.',
-			'Only its own keys are removed, on unmount and when a key leaves state, so a hover and a selection on the same feature can be two components.',
+			'Only its own keys are removed, on unmount and when a key leaves state, so a hover and a selection on the same feature can be two components, or a selection here and the hover state a layer keeps with manageHoverState.',
+			'For hover alone, manageHoverState on the layer needs no component and no handlers.',
 			'Features need ids. GeoJSON features can carry an id directly, or map a property with promoteId on the source.'
 		],
 		examples: ['Create a hover effect', 'Get features under the mouse pointer'],

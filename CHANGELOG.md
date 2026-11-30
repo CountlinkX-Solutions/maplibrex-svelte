@@ -20,6 +20,7 @@
 
 ### Documentation
 
+- The hover demo keeps hover state with `manageHoverState`, selects with `<FeatureEvents>` and clears the selection on a click on empty map, with no `bind:map`. The `<FeatureState>` examples show a selection beside that hover state instead of a hover written by hand, and the errors guide lists the new report (#37).
 - The README and the reference no longer say that a `beforeId` naming no layer is always reported: it is not while a layer component with that id is mounted and waiting. The `fallback` description says it is shown for any error the MapLibre `Map` constructor throws, not only a missing WebGL2 context.
 
 ## 0.3.0

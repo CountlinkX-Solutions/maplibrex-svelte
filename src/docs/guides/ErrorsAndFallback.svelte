@@ -95,9 +95,10 @@ ${CLOSE_SCRIPT}
 		rest of your components are still added;
 	</li>
 	<li>
-		the problems the library finds in your markup: a <code>beforeId</code> that names no layer, and
-		a layer, <code>&lt;Terrain&gt;</code> or <code>&lt;FeatureState&gt;</code> waiting for a source that
-		nothing provides. Each is reported once.
+		the problems the library finds in your markup: a <code>beforeId</code> that names no layer, a
+		layer, <code>&lt;Terrain&gt;</code> or <code>&lt;FeatureState&gt;</code> waiting for a source
+		that nothing provides, and a layer with <code>manageHoverState</code> hovering a feature that has
+		no id. Each is reported once.
 	</li>
 </ul>
 <p>

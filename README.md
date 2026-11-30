@@ -407,19 +407,26 @@ Terrain, sky, light and projection are properties of the style rather than entri
 
 ### Data
 
-`<FeatureState>` makes hover and selection declarative. Mount it while a feature is active; unmounting removes the keys it set, so there is no `setFeatureState` left without its matching `removeFeatureState`. It removes only its own keys, so a hover and a selection on the same feature can be two components that come and go independently:
+`<FeatureState>` makes selection and other state declarative. Mount it while a feature is active; unmounting removes the keys it set, so there is no `setFeatureState` left without its matching `removeFeatureState`. It removes only its own keys, so a selection and the hover state a layer keeps with `manageHoverState` live on the same feature and come and go independently:
 
 ```svelte
 <GeoJSONSource id="counties" data={counties}>
-	{#if hoveredId !== null}
-		<FeatureState id={hoveredId} state={{ hover: true }} />
+	{#if selectedId !== null}
+		<FeatureState id={selectedId} state={{ selected: true }} />
 	{/if}
 
 	<FillLayer
 		id="counties-fill"
-		paint={{ 'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 1, 0.4] }}
-		onmousemove={(event) => (hoveredId = event.features?.[0]?.id ?? null)}
-		onmouseleave={() => (hoveredId = null)}
+		paint={{
+			'fill-color': [
+				'case',
+				['boolean', ['feature-state', 'selected'], false],
+				'#f59e0b',
+				'#0d9488'
+			],
+			'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 1, 0.4]
+		}}
+		manageHoverState
 	/>
 </GeoJSONSource>
 ```
