@@ -4,6 +4,10 @@
 
 Developed and tested against maplibre-gl 6.20.
 
+### Requirements
+
+- `maplibre-gl` 6.20 or later (was 6.11.1). On earlier releases hostile attribution markup runs script in Firefox: a form named `body` hides the `body` of the document MapLibre parses the HTML into, and the sanitiser writes what the form holds as it was. In Firefox 153 an `onerror` in a `customAttribution` or in a source's `attribution` ran with no click on maplibre-gl 6.11.1 and 6.19.0, and nothing ran on 6.20.0. Chromium is not affected on any of the three; WebKit was not checked (#90).
+
 ### Added
 
 - `query(box)` on `<FeatureEvents>`, called on the instance from `bind:this`, returns the rendered features inside a box of two screen points, given in either order, of the same layers its handlers receive, and an empty list when nothing is hit. It needs no handler. The box-select recipe in the Selecting features guide and its demo use it and make no call to MapLibre. The reference lists the functions a component exports, and `PointLike` is exported from `maplibre-gl` (#83).
@@ -20,6 +24,10 @@ Developed and tested against maplibre-gl 6.20.
 - The pointer handling of a map works out which layers to query for clicks, and for pointer moves, once until a listener or a hover layer changes, also when nothing takes that event; it worked it out again on every click or move then (#89).
 - Two `<Protocol>` components with the same `name` no longer undo each other: the scheme stays registered until the last of them unmounts. Given a different handler for a name already registered, a component waits, the handler registered first keeps serving, and the other is reported once, to the map's `onerror` inside `<MapLibre>` and with `console.warn` above it; it takes over once no component holds the first. `<PMTilesProtocol>` claims its scheme the same way, so a `<Protocol name="pmtiles">` beside it is reported rather than silently replaced (#92).
 
+### Changed
+
+- Apps on maplibre-gl 6.11 to 6.19 need to update it to 6.20 or later before they update this package (#90).
+
 ### Deprecated
 
 - `setMapContext`, `setSourceContext` and `setMarkerContext`, and the `epoch` of `SourceContext`, are deprecated and will be removed before 1.0. A map context built by hand has not been enough for sources, layers and the other style components since 0.3.0, the source and marker contexts are set by the components that read them, and the library no longer reads `epoch`. They work as before, editors show them struck through, and the Migrating guide says what to use instead (#86).
@@ -28,7 +36,7 @@ Developed and tested against maplibre-gl 6.20.
 
 - A Many markers guide says when a `<Marker>` per point is enough, when to switch to `<FeatureMarkers>`, and when to draw the points with a circle or symbol layer, with mount and camera times for 100 to 10,000 points measured in headless Chromium on one machine. The measurement is in the repository, `npm run measure:markers`, and is not part of `npm run test`. It found that a `<Marker>` per point mounts more slowly than the count grows (5.5 s for 2,000, seven minutes for 10,000 there), in Svelte's runtime rather than in MapLibre. The `<Marker>` and `<FeatureMarkers>` pages link to it, and a component page now lists the guides about it (#41).
 - The README and the layer pages say what maplibre-gl 6.20 adds that needs nothing new from the library: ten more blend modes for `fill-layer-blend`, `line-layer-blend` and `raster-layer-blend`, from `difference` to `saturation`, and a `fill-extrusion-opacity` read from the feature. A release before 6.20 refuses a layer with either and reports it through `onerror`. Specs pin both sides (#85).
-- The README, the `<AttributionControl>` page and the Content-Security-Policy guide say what maplibre-gl 6.20 changes in attribution sanitising: it closes a way around the allow list, a form named `body`, through which 6.11.1 and 6.19 write markup unsanitised, and can run its script, in a browser where a form can hide the `body` of the document MapLibre parses the HTML into. Chromium is not one: there hostile attributions give the same result on 6.11.1, 6.19.0 and 6.20.0, and a spec pins it. Other browsers were not checked. What MapLibre needs from a Content-Security-Policy is unchanged in 6.20 (#85).
+- The README, the `<AttributionControl>` page and the Content-Security-Policy guide say what maplibre-gl 6.20 changes in attribution sanitising: it closes a way around the allow list, a form named `body`, through which 6.11.1 and 6.19 write markup unsanitised, and run its script, in a browser where a form can hide the `body` of the document MapLibre parses the HTML into. Firefox 153 is one, which is why 6.20 is now the floor; Chromium is not, and there hostile attributions give the same result on 6.11.1, 6.19.0 and 6.20.0, which a spec pins. WebKit was not checked. What MapLibre needs from a Content-Security-Policy is unchanged in 6.20 (#85, #90).
 - Every demo on the site says when its map is loading, says why it could not load, naming the host its style did not come from, and names under the map each host a later request failed on, such as a tile or glyph host, instead of leaving a blank map. A spec drives the frame with failures from protocol handlers, without the network (#82).
 - Most demos, and the playground, draw on a world map served with the site, the countries of Natural Earth at 1:110m (public domain, 173 kB), instead of MapLibre's demo style; the demos about styles, vector tiles, terrain, video and PMTiles keep their hosts. OpenStreetMap tiles are read from `tile.openstreetmap.org`, the one address its usage policy allows. The component index and the README list the hosts the site still reads from (#82).
 - A new guide, Integrations, lists PMTiles, contour lines, deck.gl and Terra Draw with the import path, install line and versions of each, and what each does on a style swap, on the server and under a Content-Security-Policy. The README's Integrations section links it, and the four reference pages link back.

@@ -65,7 +65,7 @@ Two other libraries cover the same ground. Both are mature, and both had release
 | ------------------------------------------------------------------------ | ------------------------------------- | ----------------- | ------------------------------------- |
 | [`svelte-maplibre`](https://www.npmjs.com/package/svelte-maplibre)       | bundled as a direct dependency (`^6`) | 5                 | d3-geo, dequal, just-compare, pmtiles |
 | [`svelte-maplibre-gl`](https://www.npmjs.com/package/svelte-maplibre-gl) | peer (`^5.19 \|\| ^6`)                | ≥5                | —                                     |
-| this one                                                                 | peer (`^6.11.1`)                      | ≥5.16, runes only | none                                  |
+| this one                                                                 | peer (`^6.20.0`)                      | ≥5.16, runes only | none                                  |
 
 **If you want something proven, use one of those two.** They have real users, real issues filed, and a track record this package does not have yet. This one is before 1.0, and its API still changes between minor releases: the [changelog](CHANGELOG.md) says what each one changed.
 
@@ -136,7 +136,7 @@ Two things that look like fixes but are not: before 6.13, emitting only the work
 
 Since 0.1.1 the library writes no inline `style` attributes: the elements it keeps out of sight until MapLibre takes them over use the `hidden` attribute. Its one CSS rule, which sizes the map container, is ordinary Svelte component CSS and ends up wherever your build puts component styles (a CSS file in a Vite production build).
 
-What MapLibre itself needs, read from the source of `maplibre-gl` 6.10, 6.19 and 6.20:
+What MapLibre itself needs, read from the source of `maplibre-gl` 6.20:
 
 | Directive           | Why                                                                                                                                                                           |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -151,28 +151,26 @@ Three things to check in your own app:
 
 - A `style` prop on `<MapLibre>` is rendered as a `style` attribute in server-rendered HTML. Under a strict `style-src`, size the map with `class` instead.
 - `vite dev` injects CSS through `<style>` elements, so test a strict policy against a production build.
-- Under Trusted Types (`require-trusted-types-for 'script'`), maplibre-gl 6.19 and later take a policy through `setTrustedTypesPolicy`, which they pass attribution HTML and the worker URL through. Earlier releases take none: they parse attributions as HTML, 6.11.1 also writes the popup close button through `innerHTML`, and they start the worker from a plain string, so only a default policy lets them through. The [Content-Security-Policy guide](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/content-security-policy/) shows a policy.
+- Under Trusted Types (`require-trusted-types-for 'script'`), maplibre-gl takes a policy through `setTrustedTypesPolicy`, which it passes attribution HTML and the worker URL through. The [Content-Security-Policy guide](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/content-security-policy/) shows a policy.
 
 ### Attribution HTML
 
-MapLibre writes the `customAttribution` of `<AttributionControl>`, and the `attribution` of each source the map draws, as HTML. What its sanitiser lets through, from hostile strings run through the control in Chromium on maplibre-gl 6.11.1, 6.19.0 and 6.20.0, which give the same result:
+MapLibre writes the `customAttribution` of `<AttributionControl>`, and the `attribution` of each source the map draws, as HTML. What its sanitiser lets through, from hostile strings run through the control in Chromium on maplibre-gl 6.20.0:
 
-| maplibre-gl      | Removed                                                                                                                                                       | Let through                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 6.11.1 and later | Every element not on the allow list, with everything inside it, and every attribute not on it. An `href` or `src` that is not `http:`, `https:` or `mailto:`. | The elements `a`, `abbr`, `b`, `bdi`, `bdo`, `br`, `cite`, `code`, `del`, `div`, `em`, `i`, `img`, `ins`, `kbd`, `li`, `mark`, `ol`, `p`, `q`, `s`, `samp`, `small`, `span`, `strong`, `sub`, `sup`, `time`, `u`, `ul`, `var` and `wbr`, and the attributes `alt`, `class`, `datetime`, `dir`, `height`, `href`, `hreflang`, `lang`, `referrerpolicy`, `rel`, `role`, `src`, `target`, `title`, `translate`, `type`, `width` and `aria-*`. |
+| maplibre-gl    | Removed                                                                                                                                                       | Let through                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 6.20 and later | Every element not on the allow list, with everything inside it, and every attribute not on it. An `href` or `src` that is not `http:`, `https:` or `mailto:`. | The elements `a`, `abbr`, `b`, `bdi`, `bdo`, `br`, `cite`, `code`, `del`, `div`, `em`, `i`, `img`, `ins`, `kbd`, `li`, `mark`, `ol`, `p`, `q`, `s`, `samp`, `small`, `span`, `strong`, `sub`, `sup`, `time`, `u`, `ul`, `var` and `wbr`, and the attributes `alt`, `class`, `datetime`, `dir`, `height`, `href`, `hreflang`, `lang`, `referrerpolicy`, `rel`, `role`, `src`, `target`, `title`, `translate`, `type`, `width` and `aria-*`. |
 
 On every release, links to any address and images from any address reach the page, and the viewer's browser requests those images, which tells their server who looked at the map.
 
-The library requires maplibre-gl 6.11.1 or later because 6.10.0 and 6.11.0 sanitise attributions with a block list instead, which lets markup in them run script.
-
-6.20 also closes a way around the allow list. A form named `body`, with form controls named `childNodes` tied to it, makes 6.11.1 and 6.19.0 write those controls and what they hold without sanitising them, so an `onerror` in them runs, in a browser where a form can hide the `body` of the document MapLibre parses the HTML into. 6.20 reads `body` and `childNodes` from the DOM prototypes, which a form cannot hide. Chromium is not such a browser: there that markup is removed on every release from 6.11.1. Other browsers were not checked. `customAttributionText` is escaped first, so it stays text on every release.
+The library requires maplibre-gl 6.20 or later because on earlier releases hostile attribution markup runs script in Firefox. A form named `body`, with form controls named `childNodes` tied to it, makes 6.11.1 to 6.19 write those controls and what they hold without sanitising them, in a browser where a form can hide the `body` of the document MapLibre parses the HTML into, and Firefox is one: in Firefox 153 an `onerror` in them ran, with no click, from `customAttribution` and from a source's `attribution`, on maplibre-gl 6.11.1 and 6.19.0. On 6.20.0 nothing ran: it reads `body` and `childNodes` from the DOM prototypes, which a form cannot hide. Chromium is not affected on any of the three. WebKit was not checked. Releases before 6.11.1 sanitise with a block list instead, which lets markup run script in any browser. `customAttributionText` is escaped first, so it stays text on every release.
 
 ## Requirements
 
 |                  |                                                                                                                     |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | Svelte           | 5.16 or later (runes)                                                                                               |
-| MapLibre GL JS   | 6.11.1 or later                                                                                                     |
+| MapLibre GL JS   | 6.20 or later                                                                                                       |
 | TypeScript       | optional, but every component is fully typed                                                                        |
 | Vite             | 5 to 8, only for `maplibrex-svelte/vite`                                                                            |
 | pmtiles          | 4, only for `maplibrex-svelte/pmtiles`                                                                              |

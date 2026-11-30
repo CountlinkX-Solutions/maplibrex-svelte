@@ -114,7 +114,7 @@ describe('attribution as MapLibre writes it', () => {
 	});
 
 	// 6.10.0 and 6.11.0 kept both: they removed what a block list named, which
-	// let markup run script and is why the peer floor is 6.11.1.
+	// let markup run script.
 	it('keeps only its allow list, without forms or style attributes', async () => {
 		const { map } = await mount({
 			customAttribution:
@@ -128,10 +128,11 @@ describe('attribution as MapLibre writes it', () => {
 	});
 
 	// A form named `body`, and form controls named `childNodes` tied to it,
-	// would pick what the sanitiser walks where they hide the parsed
-	// document's own properties. 6.20 reads those off the DOM prototypes; in
-	// Chromium a parsed document's named elements do not hide its `body`, so
-	// 6.11.1 to 6.19 remove such markup too (#85).
+	// pick what the sanitiser walks where they hide the parsed document's own
+	// properties. 6.20 reads those off the DOM prototypes. Before it, this
+	// markup ran its script in Firefox 153 (6.11.1 and 6.19.0), which is why
+	// the peer floor is 6.20 (#90); this suite runs in Chromium, where a
+	// parsed document's named elements do not hide its `body` (#85).
 	it('removes markup named after the properties the sanitiser reads', async () => {
 		const clobbering = (form: string, credit: string) =>
 			`<form id="${form}" name="body"></form>` +
