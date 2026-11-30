@@ -69,6 +69,12 @@ export const GUIDES: GuideDoc[] = [
 		title: 'Content-Security-Policy',
 		summary:
 			'The library adds no inline styles or scripts. MapLibre needs a worker, data: images and its hosts, and from 6.19 takes a Trusted Types policy.'
+	},
+	{
+		slug: 'migrating',
+		title: 'Migrating',
+		summary:
+			'Most of a move from svelte-maplibre or svelte-maplibre-gl is renaming: the props and components each maps to, and what has no equivalent.'
 	}
 ];
 

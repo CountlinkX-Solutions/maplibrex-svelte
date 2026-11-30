@@ -20,7 +20,7 @@ describe('guides', () => {
 		expect(pageKeys.length).toBeGreaterThan(0);
 	});
 
-	it('covers setup, server rendering, switching styles, layer order, errors and fallback, GeoJSON data, selecting features, accessibility and CSP, in that order', () => {
+	it('covers setup, server rendering, switching styles, layer order, errors and fallback, GeoJSON data, selecting features, accessibility, CSP and migrating, in that order', () => {
 		expect(GUIDES.map((guide) => guide.slug)).toEqual([
 			'setup',
 			'server-rendering',
@@ -30,7 +30,8 @@ describe('guides', () => {
 			'geojson-data',
 			'selecting-features',
 			'accessibility',
-			'content-security-policy'
+			'content-security-policy',
+			'migrating'
 		]);
 	});
 
@@ -54,7 +55,8 @@ describe('guides', () => {
 		expect(guideSiblings('accessibility')).toEqual({ previous: GUIDES[6], next: GUIDES[8] });
 		expect(guideSiblings('content-security-policy')).toEqual({
 			previous: GUIDES[7],
-			next: undefined
+			next: GUIDES[9]
 		});
+		expect(guideSiblings('migrating')).toEqual({ previous: GUIDES[8], next: undefined });
 	});
 });

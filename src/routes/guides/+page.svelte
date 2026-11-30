@@ -8,7 +8,7 @@
 	<title>Guides — maplibrex-svelte</title>
 	<meta
 		name="description"
-		content="Setting up maplibrex-svelte, and how its components behave together: styles, layer order, errors, data, selection, accessibility and CSP."
+		content="Setting up maplibrex-svelte, and how its components behave together: styles, layer order, errors, data, selection, accessibility, CSP and migrating."
 	/>
 </svelte:head>
 

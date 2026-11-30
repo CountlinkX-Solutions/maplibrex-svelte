@@ -47,6 +47,7 @@
 - The README no longer says the package is at 0.1 (#26).
 - A new guide, Selecting features, selects with a click through `<FeatureEvents>` and with a box dragged with Shift: the map's `onmousedown`, `onmousemove` and `onmouseup` draw the box, `preventDefault()` on the press keeps MapLibre from panning or zooming to a box of its own, and `queryRenderedFeatures` on the map the event carries, the one call to MapLibre, finds the features inside. Its demo, and a spec that runs the recipe, use no `bind:map` (#36).
 - New guides: Setup, for SvelteKit and for a Svelte app built with Vite, with the stylesheet, the worker step and base paths; Server rendering, on what reaches the server's HTML, the map's container alone, the values the bindings start from, and how to avoid layout shift; and Content-Security-Policy, with what MapLibre needs, read from the source of maplibre-gl 6.10 and 6.19, and `setTrustedTypesPolicy` from 6.19 for pages that enforce Trusted Types. A spec pins what a map renders on the server. The README's CSP section no longer says MapLibre writes its scale control through `innerHTML`, which 6.10 and 6.19 do not (#26).
+- A new guide, Migrating, maps the components and props of `svelte-maplibre` 2.1.0 and `svelte-maplibre-gl` 2.2.1, read from their published type declarations and sources, to this library's, and lists what has no equivalent (#26).
 
 ## 0.3.0
 
