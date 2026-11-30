@@ -70,9 +70,16 @@
 			"svelte": "./dist/contour/index.js",
 			"default": "./dist/contour/index.js"
 		},
+		"./deckgl": {
+			"types": "./dist/deckgl/index.d.ts",
+			"svelte": "./dist/deckgl/index.js",
+			"default": "./dist/deckgl/index.js"
+		},
 		"./package.json": "./package.json"
 	},
 	"peerDependencies": {
+		"@deck.gl/core": "^9.4.2",
+		"@deck.gl/maplibre": "^9.4.2",
 		"maplibre-contour": ">=0.1.1 <1",
 		"maplibre-gl": "^6.11.1",
 		"pmtiles": "^4.0.0",
@@ -80,6 +87,12 @@
 		"vite": "^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0"
 	},
 	"peerDependenciesMeta": {
+		"@deck.gl/core": {
+			"optional": true
+		},
+		"@deck.gl/maplibre": {
+			"optional": true
+		},
 		"maplibre-contour": {
 			"optional": true
 		},
@@ -91,6 +104,9 @@
 		}
 	},
 	"devDependencies": {
+		"@deck.gl/core": "^9.4.2",
+		"@deck.gl/layers": "^9.4.2",
+		"@deck.gl/maplibre": "^9.4.2",
 		"@eslint/js": "^10.0.1",
 		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.4.1",

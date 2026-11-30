@@ -24,7 +24,18 @@ export default defineConfig({
 	// MapLibre ships its worker as a separate ESM entry that the dependency
 	// optimizer cannot pre-bundle; excluding it keeps dev and test runs quiet.
 	optimizeDeps: {
-		exclude: ['maplibre-gl']
+		exclude: ['maplibre-gl'],
+		// The libraries of the integration entries, bundled up front. Vite's
+		// dependency scan fails on a code sample in the guides, so it would
+		// find them only when a test imports one, and reload the browser in
+		// the middle of the run, which fails the test files loading then.
+		include: [
+			'pmtiles',
+			'maplibre-contour',
+			'@deck.gl/core',
+			'@deck.gl/maplibre',
+			'@deck.gl/layers'
+		]
 	},
 	plugins: [
 		maplibreWorker(),

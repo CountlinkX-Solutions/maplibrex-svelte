@@ -9,6 +9,7 @@ import ContourDemo from './ContourDemo.svelte';
 import ControlDemo from './ControlDemo.svelte';
 import CustomControlDemo from './CustomControlDemo.svelte';
 import CustomLayerDemo from './CustomLayerDemo.svelte';
+import DeckOverlayDemo from './DeckOverlayDemo.svelte';
 import FullscreenControlDemo from './FullscreenControlDemo.svelte';
 import FillExtrusionLayerDemo from './FillExtrusionLayerDemo.svelte';
 import FitBoundsDemo from './FitBoundsDemo.svelte';
@@ -86,5 +87,6 @@ export const DEMOS: Record<string, Component> = {
 	'style-global-state': GlobalStateDemo,
 	'data-protocol': ProtocolDemo,
 	pmtiles: PMTilesDemo,
-	contour: ContourDemo
+	contour: ContourDemo,
+	'deck-overlay': DeckOverlayDemo
 };
