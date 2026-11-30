@@ -33,6 +33,12 @@ export const GUIDES: GuideDoc[] = [
 		title: 'Errors and fallback',
 		summary:
 			'Failures reach onerror and the status binding instead of being thrown, and a fallback snippet stands in for a map that cannot be created.'
+	},
+	{
+		slug: 'geojson-data',
+		title: 'GeoJSON data',
+		summary:
+			'Replace data to send it whole, send a diff with updateData for a large collection, and zoom into a clicked cluster, all without the raw map.'
 	}
 ];
 

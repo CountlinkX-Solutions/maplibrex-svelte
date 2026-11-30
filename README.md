@@ -4,7 +4,7 @@ Component-oriented [MapLibre GL JS](https://maplibre.org/) bindings for Svelte 5
 
 **[Documentation and live demos →](https://countlinkx-solutions.github.io/maplibrex-svelte/)** — every component on its own page, with a working map you can drive.
 
-Guides cover what goes beyond one component: [switching styles](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/switching-styles/), [layer order](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/layer-order/), and [errors and fallback](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/errors-and-fallback/).
+Guides cover what goes beyond one component: [switching styles](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/switching-styles/), [layer order](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/layer-order/), [errors and fallback](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/errors-and-fallback/), and [GeoJSON data](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/geojson-data/).
 
 You describe the map as a component tree. The library keeps that tree and the imperative MapLibre instance in sync — adding, updating in place, and tearing down in the right order.
 
@@ -295,6 +295,31 @@ MapLibre also adds an attribution control of its own to every map, whether or no
 
 <GeoJSONSource id="points" data={points}>
 	<CircleLayer id="points-dots" paint={{ 'circle-radius': 6 }} />
+</GeoJSONSource>
+```
+
+#### Sending only what changed
+
+For a large collection that changes a few features at a time, MapLibre's `updateData` sends a diff instead of the whole collection. Call it on the instance from `bind:source`. It finds features by id, so every feature needs a unique `id`, or `promoteId` naming a property that holds one; without them MapLibre reports an error through `onerror`. A clustered source takes a diff too.
+
+The library does not see a diff: it changes what the map shows, not `data`. Whenever the library sends `data` again, after you pass a new one, a recreate or a style swap, the map shows `data` as it is then, and a diff that `data` does not hold is gone. So once `updateData` has resolved, apply the same change to `data` in place, which the library does not send, as it compares by reference. Not before: MapLibre reads the data you passed to tell which tiles the diff touches, and a feature already moved or removed there stays drawn at its old place too.
+
+```svelte
+<script lang="ts">
+	import type { GeoJSONSource as MapLibreGeoJSONSource } from 'maplibre-gl';
+
+	let vehicles = $state.raw(initialVehicles); // every feature has an id
+	let source = $state<MapLibreGeoJSONSource | null>(null);
+
+	async function moved(id: number, newGeometry: GeoJSON.Point) {
+		await source?.updateData({ update: [{ id, newGeometry }] });
+		const vehicle = vehicles.features.find((feature) => feature.id === id);
+		if (vehicle) vehicle.geometry = newGeometry;
+	}
+</script>
+
+<GeoJSONSource id="vehicles" data={vehicles} bind:source>
+	<CircleLayer id="vehicles-dots" />
 </GeoJSONSource>
 ```
 
@@ -598,7 +623,7 @@ The component surface is derived from the [official MapLibre GL JS examples](htt
 | `/`                 | Overview, install, and the design decisions                                     |
 | `/docs`             | Every component, grouped by what it does                                        |
 | `/docs/<component>` | Live demo, usage, props, gotchas, and the official examples it covers           |
-| `/guides`           | The guides: switching styles, layer order, errors and fallback                  |
+| `/guides`           | The guides: switching styles, layer order, errors and fallback, GeoJSON data    |
 | `/guides/<guide>`   | One guide, with runnable samples                                                |
 | `/playground`       | One map wired to a source, layers, feature state, overlays and controls at once |
 

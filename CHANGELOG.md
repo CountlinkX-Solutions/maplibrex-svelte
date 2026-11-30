@@ -29,6 +29,7 @@
 - The README and the reference say that the map follows a container shown after `display: none`, resized while hidden or resized with its parent, with no `map.resize()`, which maplibre-gl 6.10 and 6.19 both do, and that `bounds` given to a map created in a hidden container is fitted for 400 by 300 pixels (#35).
 - The README and the reference no longer say that a `beforeId` naming no layer is always reported: it is not while a layer component with that id is mounted and waiting. The `fallback` description says it is shown for any error the MapLibre `Map` constructor throws, not only a missing WebGL2 context.
 - A cluster recipe in the README and on the `<GeoJSONSource>` page zooms into a clicked cluster with `<FeatureEvents>`, `bind:source` and the bound camera props. The page's live demo does that and lists the points of the clicked cluster with `getClusterLeaves`, with no `bind:map` (#34).
+- A new guide, GeoJSON data, and the README and the `<GeoJSONSource>` page say that `data` is compared by reference, so a change made in place, on `$state` data too, never reaches the map, and how to send a diff with `updateData` from `bind:source`: it needs feature ids or `promoteId`, it works on a clustered source, and it is gone when the library sends `data` again, after a new `data`, a recreate or a style swap, unless the same change is applied to `data` in place once `updateData` has resolved. The guide also has the cluster recipe and its demo (#19).
 
 ## 0.3.0
 
