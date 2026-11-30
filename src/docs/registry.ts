@@ -71,6 +71,15 @@ const SOURCE_CHILDREN_PROP: PropDoc = {
 	description: 'Layers nested here inherit this source id automatically.'
 };
 
+/** `bind:source`, typed as the MapLibre class the component adds. */
+function sourceBinding(type: string): PropDoc {
+	return {
+		name: 'source',
+		type: `${type} | null`,
+		description: `Read-only binding to MapLibre's ${type}, for the calls the component does not cover. null until the source is in the style and whenever it is out of it, as while a rebuilt style loads; a recreate and a style swap make a new instance, which it then holds. Written only when the instance changes.`
+	};
+}
+
 const LAYER_PROPS: PropDoc[] = [
 	ID_PROP,
 	{
@@ -710,8 +719,10 @@ export const COMPONENTS: ComponentDoc[] = [
 				description: 'Uses a property as the feature id, which feature state needs.'
 			},
 			{ name: 'maxzoom', type: 'number', description: 'Maximum zoom to generate tiles for.' },
-			SOURCE_CHILDREN_PROP
+			SOURCE_CHILDREN_PROP,
+			sourceBinding('GeoJSONSource')
 		],
+		bindings: ['source'],
 		notes: [
 			'A data change calls setData, and a change to cluster, clusterRadius or clusterMaxZoom calls setClusterOptions; both keep the source and its layers. Unsetting clusterRadius or clusterMaxZoom, changing data and cluster options at once, or changing any other option recreates the source, which takes its layers out and puts them back where they were.',
 			'data is compared by reference and never walked, so replace it rather than mutate it. A new object calls setData even when it is equal to the old one. A mutation in place, such as features.push on a $state object, keeps the reference and never reaches the map; $state.raw suits data you replace.',
@@ -745,8 +756,10 @@ export const COMPONENTS: ComponentDoc[] = [
 			{ name: 'maxzoom', type: 'number', description: 'Highest zoom the tiles cover.' },
 			{ name: 'attribution', type: 'string', description: 'Shown by the attribution control.' },
 			{ name: 'promoteId', type: 'string', description: 'Uses a property as the feature id.' },
-			SOURCE_CHILDREN_PROP
+			SOURCE_CHILDREN_PROP,
+			sourceBinding('VectorTileSource')
 		],
+		bindings: ['source'],
 		notes: [
 			'Layers on a vector source almost always need sourceLayer.',
 			'Changing tiles calls setTiles and changing url calls setUrl, which keep the source and its layers. Changing both at once, removing one, or changing any other option recreates the source, which takes its layers out and puts them back where they were.'
@@ -787,8 +800,10 @@ export const COMPONENTS: ComponentDoc[] = [
 				description: 'Tile row ordering.'
 			},
 			{ name: 'attribution', type: 'string', description: 'Shown by the attribution control.' },
-			SOURCE_CHILDREN_PROP
+			SOURCE_CHILDREN_PROP,
+			sourceBinding('RasterTileSource')
 		],
+		bindings: ['source'],
 		notes: [
 			'Changing tiles calls setTiles and changing url calls setUrl, which keep the source and its layers. Changing both at once, removing one, or changing any other option recreates the source, which takes its layers out and puts them back where they were.'
 		],
@@ -821,8 +836,10 @@ export const COMPONENTS: ComponentDoc[] = [
 				default: '512',
 				description: 'Tile edge length in pixels.'
 			},
-			SOURCE_CHILDREN_PROP
+			SOURCE_CHILDREN_PROP,
+			sourceBinding('RasterDEMTileSource')
 		],
+		bindings: ['source'],
 		notes: [
 			'Terrain and Hillshade nested here inherit this source id, and both can read the same source at once.',
 			'Only Terrain changes the height of the ground. HillshadeLayer has a paint property called hillshade-exaggeration, but it deepens the shading and moves nothing — the name misleads almost everyone the first time.',
@@ -853,8 +870,10 @@ export const COMPONENTS: ComponentDoc[] = [
 				required: true,
 				description: 'Corners in clockwise order, starting top-left.'
 			},
-			SOURCE_CHILDREN_PROP
+			SOURCE_CHILDREN_PROP,
+			sourceBinding('ImageSource')
 		],
+		bindings: ['source'],
 		notes: [
 			'Changing coordinates calls setCoordinates, and changing url calls updateImage, with the new coordinates if they changed too; both keep the source and its layers. Removing url recreates the source.'
 		],
@@ -887,8 +906,10 @@ export const COMPONENTS: ComponentDoc[] = [
 				required: true,
 				description: 'Corners in clockwise order, starting top-left.'
 			},
-			SOURCE_CHILDREN_PROP
+			SOURCE_CHILDREN_PROP,
+			sourceBinding('VideoSource')
 		],
+		bindings: ['source'],
 		notes: [
 			'Changing coordinates calls setCoordinates, which keeps the source and its layers. Changing urls recreates the source.'
 		],
@@ -923,8 +944,10 @@ export const COMPONENTS: ComponentDoc[] = [
 				default: 'true',
 				description: 'Re-reads the canvas every frame. Turn it off for a static drawing.'
 			},
-			SOURCE_CHILDREN_PROP
+			SOURCE_CHILDREN_PROP,
+			sourceBinding('CanvasSource')
 		],
+		bindings: ['source'],
 		notes: [
 			'Changing coordinates calls setCoordinates, which keeps the source and its layers. Changing canvas or animate recreates the source.'
 		],
@@ -947,8 +970,10 @@ export const COMPONENTS: ComponentDoc[] = [
 				required: true,
 				description: 'The raw specification handed to addSource.'
 			},
-			SOURCE_CHILDREN_PROP
+			SOURCE_CHILDREN_PROP,
+			sourceBinding('Source')
 		],
+		bindings: ['source'],
 		notes: [
 			'This is what every typed source wrapper delegates to, so the update behaviour is identical.'
 		],

@@ -280,6 +280,8 @@ MapLibre also adds an attribution control of its own to every map, whether or no
 
 `<GeoJSONSource>`, `<VectorSource>`, `<RasterSource>`, `<RasterDEMSource>`, `<ImageSource>`, `<VideoSource>`, `<CanvasSource>`, and the generic `<Source>` which takes a raw `SourceSpecification`.
 
+`bind:source` on each of them holds MapLibre's source instance, for the calls the components do not cover, such as `getClusterExpansionZoom`. It is typed for the component: `GeoJSONSource` for `<GeoJSONSource>`, `VectorTileSource` for `<VectorSource>`, `RasterTileSource`, `RasterDEMTileSource`, `ImageSource`, `VideoSource` and `CanvasSource` for the others, and whatever you bind for `<Source>`. It is `null` until the source is in the style and whenever it is out of it, as while a rebuilt style loads, and it holds the new instance after a recreate or a style swap. Bind a variable that starts as `null`, and check it before a call.
+
 `<GeoJSONSource>` compares `data` by reference and never walks it, so a large collection costs nothing to compare. **Replace the data to update the map, do not mutate it.** A new object calls `setData`, even when it is equal to the old one. A mutation in place, such as `data.features.push(feature)` on a `$state` object, keeps the reference and never reaches the map. `$state.raw` suits data you replace, because it skips the deep proxy:
 
 ```svelte
