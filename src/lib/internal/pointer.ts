@@ -205,7 +205,8 @@ export function createPointerHub(options: PointerHubOptions): PointerHub {
 
 	function onclick(event: MapMouseEvent): void {
 		if (!map) return;
-		clickPlan ??= plan((listener) => listener.clicks, false);
+		// `??=` would plan again on every click while the plan is `null`.
+		if (clickPlan === undefined) clickPlan = plan((listener) => listener.clicks, false);
 		if (!clickPlan) return;
 
 		const features = query(map, event.point, clickPlan);
@@ -320,7 +321,7 @@ export function createPointerHub(options: PointerHubOptions): PointerHub {
 
 	function onmousemove(event: MapMouseEvent): void {
 		if (!map || touch) return;
-		movePlan ??= plan((listener) => listener.moves, true);
+		if (movePlan === undefined) movePlan = plan((listener) => listener.moves, true);
 		if (!movePlan) return;
 
 		const features = query(map, event.point, movePlan);

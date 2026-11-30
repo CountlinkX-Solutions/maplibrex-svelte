@@ -16,6 +16,7 @@ Developed and tested against maplibre-gl 6.20.
 ### Fixed
 
 - A `tiles` or `url` change on a vector, raster or raster-dem source while its tiles load no longer leaves a tile with what the old URL gave. MapLibre (6.11.1 to 6.20) reloads a vector tile that is still loading by parsing again the old answer once it arrives, so the tile kept it until it left the view; with `<ContourProtocol>`, an option changed while contour tiles loaded left those tiles with the old lines. The setter is now called once more when no tile is loading, which requests the tiles in view a second time. A contour spec that waited for the new lines failed now and then for this reason (#97).
+- The pointer handling of a map works out which layers to query for clicks, and for pointer moves, once until a listener or a hover layer changes, also when nothing takes that event; it worked it out again on every click or move then (#89).
 - Two `<Protocol>` components with the same `name` no longer undo each other: the scheme stays registered until the last of them unmounts. Given a different handler for a name already registered, a component waits, the handler registered first keeps serving, and the other is reported once, to the map's `onerror` inside `<MapLibre>` and with `console.warn` above it; it takes over once no component holds the first. `<PMTilesProtocol>` claims its scheme the same way, so a `<Protocol name="pmtiles">` beside it is reported rather than silently replaced (#92).
 
 ### Deprecated
