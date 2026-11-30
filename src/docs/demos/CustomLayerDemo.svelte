@@ -3,6 +3,7 @@
 	import type { CustomLayerInterface, Map as MapLibreMap } from 'maplibre-gl';
 	import { CustomLayer, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { DEMO_STYLE } from './data.js';
 
 	let map = $state<MapLibreMap | null>(null);
@@ -116,13 +117,24 @@ void main() {
 			}
 		};
 	})();
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Your own WebGL, in the layer stack"
 	caption="A triangle drawn with raw shaders, positioned in mercator coordinates so it stays pinned to Helsinki, Berlin and Kyiv as you pan. MapLibre hands over the matrix; everything inside the frame is yours."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[23, 55]} zoom={3.4} bind:map>
+	<MapLibre
+		mapStyle={DEMO_STYLE}
+		center={[23, 55]}
+		zoom={3.4}
+		bind:map
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl />
 		<CustomLayer layer={triangle} />
 	</MapLibre>

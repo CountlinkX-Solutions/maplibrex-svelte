@@ -2,6 +2,7 @@
 	import type { LayerSpecification } from 'maplibre-gl';
 	import { GeoJSONSource, Layer, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { DEMO_STYLE, scatter } from './data.js';
 
 	const points = scatter();
@@ -17,13 +18,23 @@
 			? { 'circle-radius': 4, 'circle-color': '#0d9488', 'circle-opacity': 0.8 }
 			: { 'heatmap-radius': 26, 'heatmap-opacity': 0.85 }
 	);
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Layer type as a prop"
 	caption="The typed wrappers exist because they narrow paint to the properties that layer type actually has. Reach for the generic Layer when the type is data — a saved view, a user choice — rather than something you write."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[5, 45]} zoom={3.2}>
+	<MapLibre
+		mapStyle={DEMO_STYLE}
+		center={[5, 45]}
+		zoom={3.2}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl />
 
 		<GeoJSONSource id="switchable" data={points}>

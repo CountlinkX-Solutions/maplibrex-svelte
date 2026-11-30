@@ -9,6 +9,7 @@
 		VectorSource
 	} from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { DEMOTILES_VECTOR } from './data.js';
 
 	// A style with no layers at all, so the only background is the one below.
@@ -16,13 +17,23 @@
 
 	let colour = $state('#0b2a3a');
 	let showBackground = $state(true);
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="The layer underneath everything"
 	caption="Land comes from a vector source; the sea is not data at all — it is the background showing through. Turn the background off and the ocean becomes the page, which is what makes this layer type worth having."
 >
-	<MapLibre mapStyle={emptyStyle} center={[10, 47]} zoom={3.4}>
+	<MapLibre
+		mapStyle={emptyStyle}
+		center={[10, 47]}
+		zoom={3.4}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl />
 
 		{#if showBackground}

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { CanvasSource, MapLibre, NavigationControl, RasterLayer } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { DEMO_STYLE, type Corners } from './data.js';
 
 	let canvas = $state<HTMLCanvasElement | null>(null);
@@ -51,13 +52,23 @@
 
 		return () => cancelAnimationFrame(handle);
 	});
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="A canvas as a live source"
 	caption="The rings are drawn in a 2D canvas on every frame. Turn the animation off and MapLibre stops re-reading it, so the last frame freezes on the map."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[0, 42]} zoom={3.6}>
+	<MapLibre
+		mapStyle={DEMO_STYLE}
+		center={[0, 42]}
+		zoom={3.6}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl />
 
 		{#if canvas}

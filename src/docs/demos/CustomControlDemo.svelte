@@ -2,6 +2,7 @@
 	import type { LngLatLike } from 'maplibre-gl';
 	import { CustomControl, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { DEMO_STYLE } from './data.js';
 
 	let center = $state<LngLatLike>([6, 46]);
@@ -12,13 +13,24 @@
 		{ name: 'Paris', at: [2.352, 48.857] },
 		{ name: 'Rome', at: [12.496, 41.903] }
 	];
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Your own markup, docked like a native control"
 	caption="These are ordinary Svelte buttons with ordinary handlers. MapLibre relocates the node into its control container, and Svelte keeps owning it — so state, events and reactivity all still work after the move."
 >
-	<MapLibre mapStyle={DEMO_STYLE} bind:center bind:zoom cameraMode="fly">
+	<MapLibre
+		mapStyle={DEMO_STYLE}
+		bind:center
+		bind:zoom
+		cameraMode="fly"
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl position="top-right" />
 
 		<CustomControl position="top-left" class="place-picker">

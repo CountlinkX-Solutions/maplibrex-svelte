@@ -8,6 +8,7 @@
 		type MapMouseEvent
 	} from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { CITIES, DEMO_STYLE } from './data.js';
 
 	type Corner = MapMouseEvent['point'];
@@ -37,11 +38,14 @@
 		selected = [...new Set(features.flatMap((feature) => feature.id ?? []))];
 		box = null;
 	}
+
+	const mapState = new DemoMapState();
 </script>
 
 <svelte:window onmouseup={() => (box = null)} />
 
 <DemoFrame
+	map={mapState}
 	title="Box select, without bind:map"
 	caption="Hold Shift and drag across the map. The box is an element over the map, drawn from the pixel positions of MapLibre's mouse events, and its release asks the FeatureEvents nested in the city layer for the features inside it, with query: no call to MapLibre. Each selected city is a FeatureState. A drag without Shift pans as usual."
 >
@@ -53,6 +57,9 @@
 			onmousedown={press}
 			onmousemove={drag}
 			onmouseup={release}
+			bind:status={mapState.status}
+			bind:error={mapState.error}
+			onerror={mapState.onerror}
 		>
 			<GeoJSONSource id="box-cities" data={CITIES} promoteId="name">
 				{#each selected as id (id)}

@@ -7,6 +7,7 @@
 		NavigationControl
 	} from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { OSM_STYLE, blocks } from './data.js';
 
 	const buildings = blocks();
@@ -16,9 +17,12 @@
 	let polar = $state(45);
 	let intensity = $state(0.6);
 	let colour = $state('#ffffff');
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Where the light comes from"
 	caption="Nothing here moves except the light. Rotate the map with the right mouse button and compare the two anchors: 'map' keeps the sun over the same ground, 'viewport' keeps it over the same corner of your screen."
 >
@@ -29,6 +33,9 @@
 		pitch={58}
 		bearing={-22}
 		options={{ maxPitch: 85 }}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
 	>
 		<NavigationControl visualizePitch />
 

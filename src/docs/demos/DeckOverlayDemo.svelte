@@ -4,6 +4,7 @@
 	import type { DeckOverlay } from '#lib/deckgl/index.js';
 	import { CircleLayer, GeoJSONSource, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { CITIES, DEMO_STYLE, scatter } from './data.js';
 
 	type Sample = { position: [number, number]; weight: number };
@@ -80,13 +81,23 @@
 		if (!object) return 'nothing';
 		return 'weight' in object ? `a point of weight ${object.weight}` : object.name;
 	}
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="deck.gl layers with the map, interleaved or over it"
 	caption="Points generated on this page and arcs between the cities, drawn by deck.gl. Interleaved, the points sit below the red city dots, which a layer component of the library draws, because their layer names that one in beforeId, and the arcs above everything. Overlaid, deck.gl draws all of them on a canvas of its own over the map, and the points cover the dots. Switching makes a new overlay; the layers stay the same objects. The basemap comes from the MapLibre demo tiles."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[8, 47]} zoom={3.4}>
+	<MapLibre
+		mapStyle={DEMO_STYLE}
+		center={[8, 47]}
+		zoom={3.4}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl />
 
 		<GeoJSONSource id="deck-demo-cities" data={CITIES}>

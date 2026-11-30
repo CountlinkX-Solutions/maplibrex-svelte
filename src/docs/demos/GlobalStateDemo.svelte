@@ -8,6 +8,7 @@
 		NavigationControl
 	} from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { DEMOTILES_VECTOR, scatter } from './data.js';
 
 	const points = scatter();
@@ -39,13 +40,23 @@
 			}
 		]
 	};
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="One value, read by every expression that wants it"
 	caption="Both sliders write global state, not layer paint. The circle layer reads the names from its own expressions, so a value set once reaches every layer that mentions it — no prop threading."
 >
-	<MapLibre mapStyle={style} center={[5, 45]} zoom={3.2}>
+	<MapLibre
+		mapStyle={style}
+		center={[5, 45]}
+		zoom={3.2}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl />
 
 		<GlobalState {dotSize} {minWeight} />

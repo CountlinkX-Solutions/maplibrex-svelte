@@ -1,10 +1,14 @@
 <script lang="ts">
 	import { MapLibre, NavigationControl, RasterDEMSource, Sky, TerrainControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { OSM_STYLE, TERRAIN_TILEJSON } from './data.js';
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Terrain as a button"
 	caption="The same effect as mounting <Terrain>, handed to the visitor instead of decided by you. It needs a raster-dem source in the style, which is why the source is declared even though nothing else reads it."
 >
@@ -14,6 +18,9 @@
 		zoom={11.6}
 		pitch={72}
 		options={{ maxPitch: 85 }}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
 	>
 		<NavigationControl visualizePitch />
 

@@ -2,6 +2,7 @@
 	import type { FeatureCollection, Point } from 'geojson';
 	import { FeatureMarkers, GeoJSONSource, MapLibre } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { DEMO_STYLE, scatter } from './data.js';
 
 	// With ids, so that each marker moves with its feature instead of being built anew.
@@ -11,13 +12,23 @@
 	};
 
 	let clustered = $state(true);
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="A thousand points as Svelte markers"
 	caption="FeatureMarkers renders a snippet for each point in view, and a snippet of its own for each cluster, whose button zooms to where it splits. Markers that stay in view move with the map, and those that leave it are unmounted."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[5, 45]} zoom={3.5}>
+	<MapLibre
+		mapStyle={DEMO_STYLE}
+		center={[5, 45]}
+		zoom={3.5}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<GeoJSONSource id="many-points" data={points} cluster={clustered} clusterRadius={50}>
 			<FeatureMarkers
 				label={(feature) =>

@@ -11,6 +11,7 @@
 	} from '#lib/index.js';
 	import { ContourProtocol } from '#lib/contour/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { DEMO_FONT, DEMO_GLYPHS, TERRAIN_ATTRIBUTION, TERRAIN_TILES } from './data.js';
 
 	const style: StyleSpecification = {
@@ -31,9 +32,12 @@
 			: { 11: [50, 250], 12: [25, 100], 13: [20, 100], 14: [10, 50] }
 	);
 	const unit = $derived(feet ? ' ft' : ' m');
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Contour lines drawn in the browser"
 	caption="The lines are computed on this page, in a web worker, from the same elevation tiles the hillshade reads, each fetched once for both. Switching units only changes the contour tile URL: the elevation stays cached. The elevation comes from Mapterhorn's public terrain tiles, which the terrain demos also read, so the demo depends on that host."
 >
@@ -43,6 +47,9 @@
 		zoom={13}
 		minZoom={11}
 		options={{ maxZoom: 16 }}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
 	>
 		<NavigationControl />
 

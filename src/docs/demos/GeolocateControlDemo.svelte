@@ -2,19 +2,30 @@
 	import type { GeolocateControl as MapLibreGeolocateControl } from 'maplibre-gl';
 	import { GeolocateControl, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { DEMO_STYLE } from './data.js';
 
 	let control = $state<MapLibreGeolocateControl | null>(null);
 	let trackUserLocation = $state(true);
 	let showAccuracyCircle = $state(true);
 	let outcome = $state('not asked yet');
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Find the visitor, with their permission"
 	caption="The browser decides, not the map: this needs a secure context and an explicit grant. Denying it is a normal outcome, so handle onerror rather than assuming a position will arrive."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[6, 46]} zoom={3}>
+	<MapLibre
+		mapStyle={DEMO_STYLE}
+		center={[6, 46]}
+		zoom={3}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl />
 		<GeolocateControl
 			position="top-right"

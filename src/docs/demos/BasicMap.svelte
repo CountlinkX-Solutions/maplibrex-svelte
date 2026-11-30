@@ -2,6 +2,7 @@
 	import type { LngLatLike } from 'maplibre-gl';
 	import { MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { DEMO_STYLE } from './data.js';
 
 	let center = $state<LngLatLike>([2.1734, 41.3851]);
@@ -11,13 +12,25 @@
 	const readout = $derived(
 		Array.isArray(center) ? `${center[0].toFixed(2)}, ${center[1].toFixed(2)}` : '—'
 	);
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Bound camera"
 	caption="Pan or zoom the map and the numbers follow. Press the button and the map follows instead — the same two props, both directions."
 >
-	<MapLibre mapStyle={DEMO_STYLE} bind:center bind:zoom bind:bearing cameraMode="fly">
+	<MapLibre
+		mapStyle={DEMO_STYLE}
+		bind:center
+		bind:zoom
+		bind:bearing
+		cameraMode="fly"
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl />
 	</MapLibre>
 

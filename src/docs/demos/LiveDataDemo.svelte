@@ -3,6 +3,7 @@
 	import type { FeatureCollection, Point } from 'geojson';
 	import { CircleLayer, GeoJSONSource, MapLibre, updateGeoJSON } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { DEMO_STYLE } from './data.js';
 
 	const COUNT = 12;
@@ -58,13 +59,23 @@
 		const timer = setInterval(move, 500);
 		return () => clearInterval(timer);
 	});
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Live data, sent whole or as a diff"
 	caption="Twelve points move twice a second. Replace assigns a new collection to data, which the library sends with setData. Diff sends the new positions alone with updateGeoJSON, which calls updateData on the source from bind:source and then applies them to data in place, so a later setData still holds them. No bind:map either way."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[8, 47]} zoom={3.6}>
+	<MapLibre
+		mapStyle={DEMO_STYLE}
+		center={[8, 47]}
+		zoom={3.6}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<GeoJSONSource id="live-vehicles" {data} bind:source>
 			<CircleLayer
 				id="live-vehicles-dots"

@@ -2,6 +2,7 @@
 	import type { IControl, Map as MapLibreMap, Subscription } from 'maplibre-gl';
 	import { Control, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { DEMO_STYLE } from './data.js';
 
 	type BadgeOptions = { label: string };
@@ -41,13 +42,23 @@
 			}
 		};
 	}
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Mounting a control that knows nothing about Svelte"
 	caption="Options are compared by a stable key, so key order is not a change — but a real change recreates the control, because MapLibre controls take their options in the constructor and expose no setters."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[6, 46]} zoom={3.4}>
+	<MapLibre
+		mapStyle={DEMO_STYLE}
+		center={[6, 46]}
+		zoom={3.4}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl position="top-right" />
 		<Control factory={createBadge} options={{ label }} position="top-left" />
 	</MapLibre>

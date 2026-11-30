@@ -2,6 +2,7 @@
 	import type { SourceSpecification } from 'maplibre-gl';
 	import { CircleLayer, MapLibre, NavigationControl, Source, SymbolLayer } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { DEMO_STYLE, scatter } from './data.js';
 
 	const points = scatter();
@@ -17,13 +18,23 @@
 		cluster,
 		clusterRadius: 45
 	} satisfies SourceSpecification);
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="The raw specification, unwrapped"
 	caption="Toggling clustering changes an option MapLibre exposes no setter for, so the source is recreated. The layers below it come back on their own."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[5, 45]} zoom={3.2}>
+	<MapLibre
+		mapStyle={DEMO_STYLE}
+		center={[5, 45]}
+		zoom={3.2}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl />
 
 		<Source id="scatter" {spec}>
