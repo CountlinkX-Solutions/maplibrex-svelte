@@ -3,7 +3,7 @@
 	import { Control, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE } from './data.js';
+	import { WORLD_STYLE } from './data.js';
 
 	type BadgeOptions = { label: string };
 
@@ -52,7 +52,7 @@
 	caption="Options are compared by a stable key, so key order is not a change — but a real change recreates the control, because MapLibre controls take their options in the constructor and expose no setters."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[6, 46]}
 		zoom={3.4}
 		bind:status={mapState.status}

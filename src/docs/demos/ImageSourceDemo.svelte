@@ -3,7 +3,7 @@
 	import { ImageSource, MapLibre, NavigationControl, RasterLayer } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE, overlayImageUrl, type Corners } from './data.js';
+	import { WORLD_STYLE, overlayImageUrl, type Corners } from './data.js';
 
 	// Built from a canvas, so it exists only in the browser: this page is
 	// prerendered in Node, where there is no document to draw into.
@@ -37,7 +37,7 @@
 	caption="The corners are geographic, not pixels: move them and the image is warped to fit. Order is clockwise from the top left."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[0, 42]}
 		zoom={3.6}
 		bind:status={mapState.status}

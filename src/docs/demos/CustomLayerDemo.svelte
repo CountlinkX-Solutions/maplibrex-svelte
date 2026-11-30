@@ -4,7 +4,7 @@
 	import { CustomLayer, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE } from './data.js';
+	import { WORLD_STYLE } from './data.js';
 
 	let map = $state<MapLibreMap | null>(null);
 	let colour = $state('#0d9488');
@@ -127,7 +127,7 @@ void main() {
 	caption="A triangle drawn with raw shaders, positioned in mercator coordinates so it stays pinned to Helsinki, Berlin and Kyiv as you pan. MapLibre hands over the matrix; everything inside the frame is yours."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[23, 55]}
 		zoom={3.4}
 		bind:map

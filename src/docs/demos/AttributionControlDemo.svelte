@@ -2,7 +2,7 @@
 	import { AttributionControl, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE } from './data.js';
+	import { WORLD_STYLE } from './data.js';
 
 	let compact = $state(false);
 	let credit = $state(true);
@@ -16,7 +16,7 @@
 	caption="Most tile providers require this, and the map adds one by default — so pass attributionControl: false in options before adding your own, or you get two. customAttributionText shows a credit as plain text, angle brackets and all."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[6, 46]}
 		zoom={3}
 		options={{ attributionControl: false }}

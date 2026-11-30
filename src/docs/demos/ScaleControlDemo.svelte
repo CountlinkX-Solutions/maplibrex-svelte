@@ -2,7 +2,7 @@
 	import { MapLibre, NavigationControl, ScaleControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE } from './data.js';
+	import { WORLD_STYLE } from './data.js';
 
 	let unit = $state<'metric' | 'imperial' | 'nautical'>('metric');
 	let maxWidth = $state(120);
@@ -17,7 +17,7 @@
 	caption="The bar keeps a round number and changes its length, rather than keeping its length and showing an awkward number. Zoom in and watch the label fall to the next step."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[8, 46]}
 		bind:zoom
 		bind:status={mapState.status}

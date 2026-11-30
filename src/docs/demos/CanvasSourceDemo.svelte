@@ -2,7 +2,7 @@
 	import { CanvasSource, MapLibre, NavigationControl, RasterLayer } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE, type Corners } from './data.js';
+	import { WORLD_STYLE, type Corners } from './data.js';
 
 	let canvas = $state<HTMLCanvasElement | null>(null);
 	let animate = $state(true);
@@ -62,7 +62,7 @@
 	caption="The rings are drawn in a 2D canvas on every frame. Turn the animation off and MapLibre stops re-reading it, so the last frame freezes on the map."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[0, 42]}
 		zoom={3.6}
 		bind:status={mapState.status}

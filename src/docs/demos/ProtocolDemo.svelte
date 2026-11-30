@@ -10,7 +10,7 @@
 	} from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { CITIES, DEMO_FONT, DEMO_STYLE } from './data.js';
+	import { CITIES, DEMO_FONT, WORLD_STYLE } from './data.js';
 
 	let threshold = $state(2.5);
 	let served = $state(0);
@@ -60,7 +60,7 @@
 	caption="The source asks for cities://above/2.5 exactly as it would ask for a file on a server. There is no server: your function reads the threshold, filters, and adds a rank the raw data never had — which is what the colours are drawn from."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[9, 46]}
 		zoom={3.3}
 		bind:status={mapState.status}

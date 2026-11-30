@@ -3,7 +3,7 @@
 	import { GeoJSONSource, LineLayer, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE, route } from './data.js';
+	import { WORLD_STYLE, route } from './data.js';
 
 	const path = route();
 
@@ -42,7 +42,7 @@
 	caption="A gradient runs along the line's own length, which is why the source needs lineMetrics. Dashes and gradients cannot be combined — MapLibre draws the dash pattern without the gradient."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[6, 42]}
 		zoom={3.6}
 		bind:status={mapState.status}

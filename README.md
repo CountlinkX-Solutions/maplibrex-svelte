@@ -854,6 +854,8 @@ The component surface is derived from the [official MapLibre GL JS examples](htt
 
 The site lives outside `src/lib`, so none of it reaches the published package.
 
+Most demos draw on a world map served with the site, Natural Earth's countries (public domain, `static/demo-data/`, 173 kB). The others read from demotiles.maplibre.org, tile.openstreetmap.org, tiles.mapterhorn.com, pmtiles.io and static-assets.mapbox.com, and a demo whose host fails says so in its frame, naming the host. The component index lists which demos read from which host, under "Demo data".
+
 ## Development
 
 ```sh

@@ -2,7 +2,7 @@
 	import { CircleLayer, GeoJSONSource, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { CITIES, DEMO_STYLE } from './data.js';
+	import { CITIES, WORLD_STYLE } from './data.js';
 
 	let scale = $state(4);
 	let selected = $state<string | null>(null);
@@ -16,7 +16,7 @@
 	caption="The layer is nested inside the source, so it inherits the source id. Click a circle to read its properties."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[6, 46]}
 		zoom={3.4}
 		bind:status={mapState.status}

@@ -9,7 +9,7 @@
 	} from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { CITIES, DEMO_STYLE } from './data.js';
+	import { CITIES, WORLD_STYLE } from './data.js';
 
 	type Corner = MapMouseEvent['point'];
 
@@ -51,7 +51,7 @@
 >
 	<div class="stage">
 		<MapLibre
-			mapStyle={DEMO_STYLE}
+			mapStyle={WORLD_STYLE}
 			center={[8, 48]}
 			zoom={3}
 			onmousedown={press}

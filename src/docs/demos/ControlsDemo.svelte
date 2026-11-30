@@ -9,7 +9,7 @@
 	} from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE } from './data.js';
+	import { WORLD_STYLE } from './data.js';
 
 	let zoom = $state(3);
 
@@ -22,7 +22,7 @@
 	caption="CustomControl is the button on the left: your own markup, docked and styled like a native control."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[10, 45]}
 		bind:zoom
 		bind:status={mapState.status}

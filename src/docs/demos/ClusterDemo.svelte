@@ -12,7 +12,7 @@
 	} from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_FONT, DEMO_STYLE, scatter } from './data.js';
+	import { DEMO_FONT, WORLD_STYLE, scatter } from './data.js';
 
 	const points = scatter(400);
 	const START = { center: [5, 45] as LngLatLike, zoom: 3 };
@@ -51,7 +51,7 @@
 	caption="FeatureEvents hands the click the cluster under it, and bind:source gives the GeoJSON source instance, which answers getClusterExpansionZoom and getClusterLeaves. The camera moves through the bound center and zoom, so the map is never reached for."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		bind:center
 		bind:zoom
 		bind:status={mapState.status}

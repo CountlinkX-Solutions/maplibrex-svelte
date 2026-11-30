@@ -4,7 +4,7 @@
 	import { CircleLayer, GeoJSONSource, MapLibre, updateGeoJSON } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE } from './data.js';
+	import { WORLD_STYLE } from './data.js';
 
 	const COUNT = 12;
 
@@ -69,7 +69,7 @@
 	caption="Twelve points move twice a second. Replace assigns a new collection to data, which the library sends with setData. Diff sends the new positions alone with updateGeoJSON, which calls updateData on the source from bind:source and then applies them to data in place, so a later setData still holds them. No bind:map either way."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[8, 47]}
 		zoom={3.6}
 		bind:status={mapState.status}

@@ -5,7 +5,7 @@
 	import { CircleLayer, GeoJSONSource, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { CITIES, DEMO_STYLE, scatter } from './data.js';
+	import { CITIES, WORLD_STYLE, scatter } from './data.js';
 
 	type Sample = { position: [number, number]; weight: number };
 	type Route = { name: string; from: [number, number]; to: [number, number] };
@@ -88,10 +88,10 @@
 <DemoFrame
 	map={mapState}
 	title="deck.gl layers with the map, interleaved or over it"
-	caption="Points generated on this page and arcs between the cities, drawn by deck.gl. Interleaved, the points sit below the red city dots, which a layer component of the library draws, because their layer names that one in beforeId, and the arcs above everything. Overlaid, deck.gl draws all of them on a canvas of its own over the map, and the points cover the dots. Switching makes a new overlay; the layers stay the same objects. The basemap comes from the MapLibre demo tiles."
+	caption="Points generated on this page and arcs between the cities, drawn by deck.gl. Interleaved, the points sit below the red city dots, which a layer component of the library draws, because their layer names that one in beforeId, and the arcs above everything. Overlaid, deck.gl draws all of them on a canvas of its own over the map, and the points cover the dots. Switching makes a new overlay; the layers stay the same objects. The basemap is the world map served with this site."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[8, 47]}
 		zoom={3.4}
 		bind:status={mapState.status}

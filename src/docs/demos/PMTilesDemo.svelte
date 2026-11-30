@@ -12,8 +12,11 @@
 
 	/**
 	 * An OpenStreetMap extract of Florence in the Protomaps basemap schema,
-	 * which the PMTiles project serves from pmtiles.io for its own examples.
-	 * The host answers range requests from any origin.
+	 * which the PMTiles project serves from pmtiles.io for its own examples,
+	 * as does MapLibre's PMTiles example. The host answers range requests from
+	 * any origin, and a CORS preflight with 405, which no browser sends here:
+	 * pmtiles asks for one byte range at a time, a `Range` header browsers let
+	 * through without one from Chrome 99, Firefox 117 and Safari 16.
 	 */
 	const FLORENCE = 'https://pmtiles.io/protomaps(vector)ODbL_firenze.pmtiles';
 

@@ -2,7 +2,7 @@
 	import { FullscreenControl, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE } from './data.js';
+	import { WORLD_STYLE } from './data.js';
 
 	const mapState = new DemoMapState();
 </script>
@@ -13,7 +13,7 @@
 	caption="The button expands the map container by default. Press Escape to come back — the browser owns that, not MapLibre."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[6, 46]}
 		zoom={3}
 		bind:status={mapState.status}

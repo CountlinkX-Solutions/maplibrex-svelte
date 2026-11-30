@@ -10,7 +10,7 @@
 	} from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE, grid } from './data.js';
+	import { WORLD_STYLE, grid } from './data.js';
 
 	const cells = grid();
 
@@ -26,7 +26,7 @@
 	caption="The fill keeps a hover state and a pointer cursor by itself. A click selects the cell under it through FeatureEvents, and a click beside the grid clears the selection, since the features are then an empty list. The selection is a FeatureState beside the hover state on the same feature."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[0, 46]}
 		zoom={3}
 		bind:status={mapState.status}

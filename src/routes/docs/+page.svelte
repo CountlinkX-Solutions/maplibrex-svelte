@@ -34,6 +34,36 @@
 			</ul>
 		</section>
 	{/each}
+
+	<section id="demo-data">
+		<h2>Demo data</h2>
+		<p class="blurb">
+			Most demos draw on a world map served with this site: the countries of Natural Earth, public
+			domain. The rest read from these hosts, so a demo can break when its host does. Its frame then
+			names the host.
+		</p>
+		<ul class="hosts">
+			<li>
+				<code>demotiles.maplibre.org</code>: MapLibre's demo style and vector tiles, for the
+				style-switching, status, Terra Draw, vector source, background layer and global state demos,
+				and the glyphs of every demo that draws text.
+			</li>
+			<li>
+				<code>tile.openstreetmap.org</code>: OpenStreetMap's raster tiles, for the raster source
+				demo and the basemap of the terrain, light, extrusion, video, style-switching and Terra Draw
+				demos.
+			</li>
+			<li>
+				<code>tiles.mapterhorn.com</code>: elevation tiles, for the terrain, raster-dem, color
+				relief and contour demos.
+			</li>
+			<li><code>pmtiles.io</code>: the PMTiles archive of Florence, for the PMTiles demo.</li>
+			<li>
+				<code>static-assets.mapbox.com</code>: the drone video of MapLibre's own video example, for
+				the video source demo.
+			</li>
+		</ul>
+	</section>
 </article>
 
 <style>
@@ -104,6 +134,19 @@
 		color: var(--text-muted);
 		font-size: 0.875rem;
 		line-height: 1.5;
+	}
+
+	.hosts {
+		max-width: 46rem;
+		margin: 0;
+		padding-left: 1.2rem;
+		color: var(--text-muted);
+		font-size: 0.95rem;
+		line-height: 1.6;
+	}
+
+	.hosts li + li {
+		margin-top: 0.4rem;
 	}
 
 	.cards em {

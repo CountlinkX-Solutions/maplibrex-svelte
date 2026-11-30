@@ -3,7 +3,7 @@
 	import { GeoJSONSource, Image, MapLibre, SymbolLayer } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { CITIES, DEMO_STYLE, ringIcon } from './data.js';
+	import { CITIES, WORLD_STYLE, ringIcon } from './data.js';
 
 	// Generated in code rather than fetched, so the icon needs no network request.
 	// Guarded on browser because ImageData does not exist while this page is
@@ -21,7 +21,7 @@
 	caption="Unregistering the image leaves the symbol layer with nothing to draw — which is exactly what the map reports through onstyleimagemissing."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[6, 46]}
 		zoom={3.4}
 		bind:status={mapState.status}

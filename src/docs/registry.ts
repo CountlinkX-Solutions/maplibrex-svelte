@@ -2605,7 +2605,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			"deck.gl is imported statically from this entry, which the app imports only where it uses it. To keep it out of the app's first download, import the entry and the layers with import() in the component that shows the map.",
 			'Requires @deck.gl/core and @deck.gl/maplibre 9.4.2 or a later 9.x: before 9.4.2, an interleaved overlay added while tiles load does not put its layers in the style until the style changes. Install every deck.gl package at one version: @deck.gl/layers 9.4.2 does not compile its shaders on @deck.gl/core 9.4.0.',
 			'On the server it renders nothing and creates no overlay.',
-			'The demo draws points generated on the page, and arcs between the cities of the other demos, over the MapLibre demo tiles.'
+			'The demo draws points generated on the page, and arcs between the cities of the other demos, over the world map served with the site.'
 		],
 		demo: 'deck-overlay'
 	},

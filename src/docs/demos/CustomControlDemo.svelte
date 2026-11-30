@@ -3,7 +3,7 @@
 	import { CustomControl, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE } from './data.js';
+	import { WORLD_STYLE } from './data.js';
 
 	let center = $state<LngLatLike>([6, 46]);
 	let zoom = $state(3.4);
@@ -23,7 +23,7 @@
 	caption="These are ordinary Svelte buttons with ordinary handlers. MapLibre relocates the node into its control container, and Svelte keeps owning it — so state, events and reactivity all still work after the move."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		bind:center
 		bind:zoom
 		cameraMode="fly"

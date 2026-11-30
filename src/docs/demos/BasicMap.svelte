@@ -3,7 +3,7 @@
 	import { MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE } from './data.js';
+	import { WORLD_STYLE } from './data.js';
 
 	let center = $state<LngLatLike>([2.1734, 41.3851]);
 	let zoom = $state(4);
@@ -22,7 +22,7 @@
 	caption="Pan or zoom the map and the numbers follow. Press the button and the map follows instead — the same two props, both directions."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		bind:center
 		bind:zoom
 		bind:bearing

@@ -1,6 +1,12 @@
 import type { StyleSpecification } from 'maplibre-gl';
 import type { FeatureCollection, LineString, Point, Polygon } from 'geojson';
+import { asset } from '$app/paths';
 
+/**
+ * MapLibre's own demo style, from demotiles.maplibre.org: for the demos about
+ * a style loaded from a URL, and the ones that show the MapLibre demo tiles.
+ * The others draw on {@link WORLD_STYLE}, served with the site.
+ */
 export const DEMO_STYLE = 'https://demotiles.maplibre.org/style.json';
 
 /** The vector tiles behind the demo style: layers `countries`, `centroids`, `geolines`. */
@@ -98,6 +104,75 @@ export const TERRAIN_ATTRIBUTION =
 export const DEMO_GLYPHS = 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf';
 
 /**
+ * The countries of Natural Earth at 1:110m, public domain, served with the
+ * site from `static/demo-data/`, whose README says how the file was made.
+ */
+export const WORLD_COUNTRIES = asset('demo-data/countries.json');
+
+/**
+ * A world map for the demos that need only a map under what they show: one
+ * GeoJSON file of 173 kB from the site itself, so they draw with no other
+ * host. Text, which a demo's own symbol layers may draw, still needs glyphs,
+ * which come from demotiles.maplibre.org and are fetched only for text.
+ */
+export const WORLD_STYLE: StyleSpecification = {
+	version: 8,
+	glyphs: DEMO_GLYPHS,
+	sources: {
+		basemap: {
+			type: 'geojson',
+			data: WORLD_COUNTRIES,
+			attribution: '<a href="https://www.naturalearthdata.com/" target="_blank">Natural Earth</a>'
+		}
+	},
+	layers: [
+		{ id: 'basemap-water', type: 'background', paint: { 'background-color': '#cfe3ea' } },
+		{
+			id: 'basemap-land',
+			type: 'fill',
+			source: 'basemap',
+			paint: {
+				// Natural Earth's own colouring: no two neighbours share an index.
+				'fill-color': [
+					'match',
+					['get', 'color'],
+					1,
+					'#e9e2d0',
+					2,
+					'#dfe7d2',
+					3,
+					'#e8dbd3',
+					4,
+					'#d9e3de',
+					5,
+					'#ece4d6',
+					6,
+					'#e0dfcd',
+					'#e5ddd9'
+				]
+			}
+		},
+		{
+			id: 'basemap-borders',
+			type: 'line',
+			source: 'basemap',
+			paint: { 'line-color': '#ffffff', 'line-width': 0.8 }
+		}
+	]
+};
+
+/**
+ * OpenStreetMap's standard tiles, at the one address its tile usage policy
+ * allows: the `a.`, `b.` and `c.` hosts "may be slower or withdrawn without
+ * notice". The policy asks for visible attribution and allows no bulk or
+ * offline download, so they are read from there, never copied.
+ */
+export const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+export const OSM_ATTRIBUTION =
+	'<a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a>';
+
+/**
  * Terrain needs a basemap with detail at the zoom you are looking from. The
  * demo vector style is a world countries map: draped over real relief it is a
  * flat green field, which reads as broken terrain rather than a coarse basemap.
@@ -107,10 +182,10 @@ export const OSM_STYLE: StyleSpecification = {
 	sources: {
 		osm: {
 			type: 'raster',
-			tiles: ['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png'],
+			tiles: [OSM_TILES],
 			tileSize: 256,
 			maxzoom: 19,
-			attribution: '© OpenStreetMap contributors'
+			attribution: OSM_ATTRIBUTION
 		}
 	},
 	layers: [{ id: 'osm', type: 'raster', source: 'osm' }]

@@ -2,7 +2,7 @@
 	import { CircleLayer, FillLayer, GeoJSONSource, MapLibre } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { CITIES, DEMO_STYLE, grid } from './data.js';
+	import { CITIES, WORLD_STYLE, grid } from './data.js';
 
 	const cells = grid();
 
@@ -17,7 +17,7 @@
 	caption="The cells come after the cities in the markup, so without beforeId they are drawn over them. With beforeId naming the cities layer, the same layer goes directly below it, and unsetting it puts the layer back where the markup has it."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[0, 46]}
 		zoom={3}
 		bind:status={mapState.status}

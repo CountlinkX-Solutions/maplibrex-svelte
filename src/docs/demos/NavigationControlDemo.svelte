@@ -2,7 +2,7 @@
 	import { MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE } from './data.js';
+	import { WORLD_STYLE } from './data.js';
 
 	let showZoom = $state(true);
 	let showCompass = $state(true);
@@ -17,7 +17,7 @@
 	caption="Drag with the right mouse button to rotate and tilt. With visualizePitch on, the compass needle leans as well as turns, so the button reports both angles instead of one."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[10, 45]}
 		zoom={3.6}
 		pitch={45}

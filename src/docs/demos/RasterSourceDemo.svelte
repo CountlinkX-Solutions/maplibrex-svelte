@@ -2,7 +2,7 @@
 	import { MapLibre, NavigationControl, RasterLayer, RasterSource } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { BLANK_STYLE } from './data.js';
+	import { BLANK_STYLE, OSM_ATTRIBUTION, OSM_TILES } from './data.js';
 
 	let opacity = $state(1);
 	let saturation = $state(0);
@@ -27,10 +27,10 @@
 
 		<RasterSource
 			id="osm"
-			tiles={['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png']}
+			tiles={[OSM_TILES]}
 			tileSize={256}
 			maxzoom={19}
-			attribution="© OpenStreetMap contributors"
+			attribution={OSM_ATTRIBUTION}
 		>
 			<RasterLayer
 				id="osm-layer"

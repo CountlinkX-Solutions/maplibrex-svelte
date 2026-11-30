@@ -3,7 +3,7 @@
 	import { LogoControl, MapLibre } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE } from './data.js';
+	import { WORLD_STYLE } from './data.js';
 
 	let position = $state<ControlPosition>('bottom-left');
 	let compact = $state(false);
@@ -17,7 +17,7 @@
 	caption="Position is the prop every control shares, and this is the simplest place to see what the four values do."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[6, 46]}
 		zoom={3}
 		bind:status={mapState.status}

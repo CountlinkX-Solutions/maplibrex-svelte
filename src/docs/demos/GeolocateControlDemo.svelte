@@ -3,7 +3,7 @@
 	import { GeolocateControl, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE } from './data.js';
+	import { WORLD_STYLE } from './data.js';
 
 	let control = $state<MapLibreGeolocateControl | null>(null);
 	let trackUserLocation = $state(true);
@@ -19,7 +19,7 @@
 	caption="The browser decides, not the map: this needs a secure context and an explicit grant. Denying it is a normal outcome, so handle onerror rather than assuming a position will arrive."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[6, 46]}
 		zoom={3}
 		bind:status={mapState.status}

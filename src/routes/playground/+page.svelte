@@ -14,7 +14,7 @@
 		Projection,
 		ScaleControl
 	} from '#lib/index.js';
-	import { CITIES, DEMO_STYLE, grid } from '../../docs/demos/data.js';
+	import { CITIES, WORLD_STYLE, grid } from '../../docs/demos/data.js';
 
 	const cells = grid();
 
@@ -50,7 +50,7 @@
 
 	<div class="stage">
 		<MapLibre
-			mapStyle={DEMO_STYLE}
+			mapStyle={WORLD_STYLE}
 			bind:center
 			bind:zoom
 			cameraMode="fly"

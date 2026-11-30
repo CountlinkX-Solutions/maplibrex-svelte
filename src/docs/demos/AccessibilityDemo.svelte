@@ -2,7 +2,7 @@
 	import { MapLibre, Marker } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE } from './data.js';
+	import { WORLD_STYLE } from './data.js';
 
 	type Store = { name: string; at: [number, number] };
 
@@ -23,7 +23,7 @@
 	caption="Tab into the map, where the arrow keys pan it, and on to each store: Enter or Space selects it, as a click does. Each marker has an aria-label, role and tabindex."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[5.5, 44]}
 		zoom={4}
 		aria-label="Stores"

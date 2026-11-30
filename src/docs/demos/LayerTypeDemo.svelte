@@ -3,7 +3,7 @@
 	import { GeoJSONSource, Layer, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE, scatter } from './data.js';
+	import { WORLD_STYLE, scatter } from './data.js';
 
 	const points = scatter();
 
@@ -28,7 +28,7 @@
 	caption="The typed wrappers exist because they narrow paint to the properties that layer type actually has. Reach for the generic Layer when the type is data — a saved view, a user choice — rather than something you write."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[5, 45]}
 		zoom={3.2}
 		bind:status={mapState.status}

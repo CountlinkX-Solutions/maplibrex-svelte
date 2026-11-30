@@ -2,7 +2,7 @@
 	import { MapLibre, NavigationControl, Projection } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE } from './data.js';
+	import { WORLD_STYLE } from './data.js';
 
 	let globe = $state(true);
 
@@ -15,7 +15,7 @@
 	caption="Unchecking removes the component, and the map goes back to whatever the style declared — not to a hardcoded mercator."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[10, 30]}
 		zoom={1.6}
 		bind:status={mapState.status}

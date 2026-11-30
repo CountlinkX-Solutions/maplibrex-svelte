@@ -3,7 +3,7 @@
 	import { MapLibre, Marker, Popup } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
 	import { DemoMapState } from '../ui/demo-map.svelte.js';
-	import { DEMO_STYLE } from './data.js';
+	import { WORLD_STYLE } from './data.js';
 
 	let pin = $state<LngLatLike>([2.1734, 41.3851]);
 	let noteOpen = $state(true);
@@ -19,7 +19,7 @@
 	caption="Drag the red pin: bind:lngLat reflects the drag as it happens. Its popup is nested inside the marker, so the marker owns opening and closing."
 >
 	<MapLibre
-		mapStyle={DEMO_STYLE}
+		mapStyle={WORLD_STYLE}
 		center={[6, 44]}
 		zoom={4}
 		bind:status={mapState.status}
