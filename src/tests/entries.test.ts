@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -138,21 +138,28 @@ describe('the import graph of the sources', () => {
 });
 
 describe('the import graph of the built package', () => {
+	let folder = '';
 	let out = '';
 
 	beforeAll(() => {
-		out = mkdtempSync(join(tmpdir(), 'maplibrex-package-'));
+		folder = mkdtempSync(join(tmpdir(), 'maplibrex-package-'));
+		out = join(folder, 'package');
 		const bin = join(ROOT, 'node_modules', '@sveltejs', 'package', 'svelte-package.js');
 
-		// Without declarations, which the graph does not need and take most of the time.
-		execFileSync(process.execPath, [bin, '--input', 'src/lib', '--output', out, '--no-types'], {
-			cwd: ROOT,
+		// Run from a folder with an empty config, so that svelte-package does not
+		// load vite.config.ts: SvelteKit fails to load on the Svelte release the
+		// peers job installs as the floor. The library sets no preprocessor, so
+		// the output is the same. Without declarations, which the graph does
+		// not need and take most of the time.
+		writeFileSync(join(folder, 'svelte.config.js'), 'export default {};\n');
+		execFileSync(process.execPath, [bin, '--input', LIB, '--output', out, '--no-types'], {
+			cwd: folder,
 			stdio: 'pipe'
 		});
 	}, 60_000);
 
 	afterAll(() => {
-		if (out) rmSync(out, { recursive: true, force: true });
+		if (folder) rmSync(folder, { recursive: true, force: true });
 	});
 
 	it('keeps the main entry clear of every integration', () => {
