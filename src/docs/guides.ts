@@ -39,6 +39,12 @@ export const GUIDES: GuideDoc[] = [
 		title: 'GeoJSON data',
 		summary:
 			'Replace data to send it whole, send a diff with updateData for a large collection, and zoom into a clicked cluster, all without the raw map.'
+	},
+	{
+		slug: 'accessibility',
+		title: 'Accessibility',
+		summary:
+			'Name the map, reach and use your markers from the keyboard, and know what MapLibre already does for keys, popups and reduced motion.'
 	}
 ];
 
