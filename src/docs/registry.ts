@@ -31,12 +31,24 @@ export type MethodDoc = {
 	description: string;
 };
 
-export type CategoryId = 'map' | 'controls' | 'sources' | 'layers' | 'overlays' | 'style' | 'data';
+export type CategoryId =
+	'map' | 'controls' | 'sources' | 'layers' | 'overlays' | 'style' | 'data' | 'integrations';
+
+/**
+ * The optional entry a component of an integration comes from, and the
+ * command that installs the library it needs, which the app adds itself.
+ */
+export type EntryDoc = {
+	path: `maplibrex-svelte/${string}`;
+	install: string;
+};
 
 export type ComponentDoc = {
 	slug: string;
 	name: string;
 	category: CategoryId;
+	/** Set for a component of an optional entry; unset, it comes from `maplibrex-svelte`. */
+	entry?: EntryDoc;
 	/** One sentence, leading with what the component does. */
 	summary: string;
 	/** The smallest snippet that actually works. */
@@ -73,6 +85,12 @@ export const CATEGORIES: Array<{ id: CategoryId; title: string; blurb: string }>
 		id: 'data',
 		title: 'Data',
 		blurb: 'Features under the pointer, feature state and custom URL schemes.'
+	},
+	{
+		id: 'integrations',
+		title: 'Integrations',
+		blurb:
+			'Other libraries, each from an entry of its own and installed by the app. An app that imports none of them downloads none of them.'
 	}
 ];
 
@@ -2185,10 +2203,56 @@ export const COMPONENTS: ComponentDoc[] = [
 		notes: [
 			'MapLibre keeps protocols in a global registry, not on the map, so this component needs no map context — and placement matters. Put it above MapLibre: sibling effects run in document order.',
 			'Whatever the handler returns becomes the data. It does not have to come from a network: reading a local file, unpacking an archive, or generating the geometry outright are all the same shape.',
-			'Unmounting removes the scheme.'
+			'Unmounting removes the scheme.',
+			'For PMTiles, <PMTilesProtocol> from maplibrex-svelte/pmtiles shares one protocol between every map and instance, and keeps the scheme until the last one unmounts.'
 		],
 		examples: ['PMTiles source and protocol', 'Use addProtocol to Transform Feature Properties'],
 		demo: 'data-protocol'
+	},
+
+	{
+		slug: 'pmtiles-protocol',
+		name: 'PMTilesProtocol',
+		category: 'integrations',
+		entry: { path: 'maplibrex-svelte/pmtiles', install: 'npm install pmtiles' },
+		summary:
+			'Reads PMTiles archives: registers the pmtiles:// scheme of the pmtiles package once for every map on the page.',
+		usage: `<script lang="ts">
+  import { LineLayer, MapLibre, VectorSource } from 'maplibrex-svelte';
+  import { PMTilesProtocol } from 'maplibrex-svelte/pmtiles';
+</script>
+
+<PMTilesProtocol />
+
+<MapLibre mapStyle={style}>
+  <VectorSource id="city" url="pmtiles://https://example.com/city.pmtiles">
+    <LineLayer id="roads" sourceLayer="roads" />
+  </VectorSource>
+</MapLibre>`,
+		props: [
+			{
+				name: 'archives',
+				type: 'PMTiles[]',
+				default: '[]',
+				description:
+					'Archives read through a source of their own instead of a URL fetched by range, such as a file the user picked: new PMTiles(new FileSource(file)). A source reads each as pmtiles://<key>, the key its source gives: the file name for a FileSource, the URL for a FetchSource. Added on mount and when the list changes; an archive with the same key is replaced.'
+			},
+			{
+				name: 'children',
+				type: 'Snippet',
+				description: 'Rendered as is. A source reading pmtiles:// need not be nested here.'
+			}
+		],
+		notes: [
+			'Every instance shares one Protocol from pmtiles, for every map on the page: the first to mount registers the scheme, the last to unmount removes it and drops the protocol with the archives added to it. Mount it again and it starts afresh.',
+			'It can sit above, around or after <MapLibre>, or inside it next to the sources, and it registers in time for a source mounted in the same update. For a style that names pmtiles:// sources itself, keep it outside <MapLibre>: above, around or after it.',
+			'The scheme is always pmtiles: the pmtiles handler reads pmtiles:// URLs itself. Do not register another handler for it, with <Protocol> or by hand: the last one registered wins, and the first to go removes it for both.',
+			'The protocol reads the header of an archive, not its metadata, so give the source its attribution: OpenStreetMap data needs one.',
+			'On the server it renders what is nested in it and creates no protocol.',
+			'The demo reads an extract of Florence that the PMTiles project serves from pmtiles.io for its own examples, so it depends on that host.'
+		],
+		examples: ['PMTiles source and protocol'],
+		demo: 'pmtiles'
 	}
 ];
 

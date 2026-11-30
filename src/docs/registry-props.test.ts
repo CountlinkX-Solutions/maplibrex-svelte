@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { readDeclaredProps, type DeclaredProps } from '../tests/fixtures/component-props.js';
+import { COMPONENT_ENTRIES } from '../tests/fixtures/entries.js';
 import { COMPONENTS, type ComponentDoc } from './registry.js';
 
 /**
@@ -31,13 +32,14 @@ const locked = JSON.parse(read('../../package-lock.json')).packages['node_module
 	.version as string;
 const installed = JSON.parse(read('../../node_modules/maplibre-gl/package.json')).version as string;
 
-/** Each exported component and the file it comes from. */
-const exported = [
-	...read('../lib/index.ts').matchAll(/export \{ default as (\w+) \} from '(.+\.svelte)'/g)
-].map(([, name, path]) => ({
-	name,
-	file: fileURLToPath(new URL(`../lib/${path}`, import.meta.url))
-}));
+/** Each exported component, from the main entry or an integration's, and its file. */
+const exported = COMPONENT_ENTRIES.flatMap(({ index }) => {
+	const entry = new URL(`../lib/${index}`, import.meta.url);
+
+	return [
+		...readFileSync(entry, 'utf8').matchAll(/export \{ default as (\w+) \} from '(.+\.svelte)'/g)
+	].map(([, name, path]) => ({ name, file: fileURLToPath(new URL(path, entry)) }));
+});
 
 /** A documented name with a placeholder, as the props it stands for. */
 function pattern(name: string): RegExp | undefined {

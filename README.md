@@ -175,6 +175,7 @@ The library requires maplibre-gl 6.11.1 or later because 6.10.0 and 6.11.0 sanit
 | MapLibre GL JS | 6.11.1 or later                              |
 | TypeScript     | optional, but every component is fully typed |
 | Vite           | 5 to 8, only for `maplibrex-svelte/vite`     |
+| pmtiles        | 4, only for `maplibrex-svelte/pmtiles`       |
 
 ## Design
 
@@ -602,6 +603,8 @@ For the features inside a box, call `query([corner, corner])` on the instance fr
 </MapLibre>
 ```
 
+For PMTiles itself, `<PMTilesProtocol>` from `maplibrex-svelte/pmtiles` does this for you, once for every map on the page: see [Integrations](#integrations).
+
 ## Two-way camera binding
 
 `bind:center`, `bind:zoom`, `bind:bearing`, and `bind:pitch` are genuinely bidirectional. Panning writes back to your state; assigning to your state moves the map. The loop is broken by comparison, not by a mutex: an update that matches where the map already is does nothing. `cameraMode` picks how prop-driven moves animate — `'jump'`, `'ease'` (default), or `'fly'`.
@@ -667,6 +670,31 @@ Nothing here is a wall. `bind:map` gives you the raw `Map`; `getMapContext()` gi
 	});
 </script>
 ```
+
+## Integrations
+
+Other libraries come in entries of their own. Each has its own import path and needs its library, which the app installs; the main entry never imports them, so an app that uses none downloads none.
+
+### PMTiles
+
+```sh
+npm install pmtiles
+```
+
+```svelte
+<script lang="ts">
+	import { MapLibre, VectorSource } from 'maplibrex-svelte';
+	import { PMTilesProtocol } from 'maplibrex-svelte/pmtiles';
+</script>
+
+<PMTilesProtocol />
+
+<MapLibre mapStyle={style}>
+	<VectorSource id="city" url="pmtiles://https://example.com/city.pmtiles" />
+</MapLibre>
+```
+
+`<PMTilesProtocol>` registers the `pmtiles://` scheme once for every map on the page, and removes it when the last instance unmounts. An archive read through a source of its own, such as a file the user picked, goes in `archives`, as `new PMTiles(new FileSource(file))`, and a source reads it as `pmtiles://<file name>`. Its [reference page](https://countlinkx-solutions.github.io/maplibrex-svelte/docs/pmtiles-protocol/) has a live demo.
 
 ## Provenance
 

@@ -53,8 +53,10 @@ jobs:
       - name: Package
         run: npm run prepack
 
-  # `verify` tests the locked svelte and maplibre-gl. This job tests the oldest
-  # and the newest releases the peer ranges in package.json allow.
+  # `verify` tests the locked peers. This job tests the oldest and the newest
+  # releases the peer ranges in package.json allow, for every peer but vite,
+  # which the test toolchain itself needs at 8: svelte, maplibre-gl and the
+  # library of each integration entry, optional or not.
   peers:
     name: Test (${{ matrix.peers }} peer versions)
     runs-on: ubuntu-latest
@@ -87,10 +89,12 @@ jobs:
             range=$(node -p "require('./package.json').peerDependencies['$1']")
             if [ "$PEERS" = floor ]; then echo "$1@${range#^}"; else echo "$1@$range"; fi
           }
+          peers=$(node -p "Object.keys(require('./package.json').peerDependencies).filter((name) => name !== 'vite').join(' ')")
+          specs=$(for peer in $peers; do spec "$peer"; done)
           cp -r 'node_modules/$app' "$RUNNER_TEMP/kit-app"
-          npm install --no-save --ignore-scripts "$(spec svelte)" "$(spec maplibre-gl)"
+          npm install --no-save --ignore-scripts $specs
           rm -rf 'node_modules/$app' && cp -r "$RUNNER_TEMP/kit-app" 'node_modules/$app'
-          node -p "'svelte ' + require('svelte/package.json').version + ', maplibre-gl ' + require('maplibre-gl/package.json').version"
+          for peer in $peers; do node -p "'$peer ' + require('$peer/package.json').version"; done
 
       - name: Install Chromium for browser tests
         run: npx playwright install --with-deps chromium
