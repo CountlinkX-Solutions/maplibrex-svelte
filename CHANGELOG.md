@@ -5,6 +5,7 @@
 ### Fixed
 
 - A prop dropped from `<Light>` or `<Sky>`, or set to `undefined`, while the component stays mounted goes back to what the style declares, or to MapLibre's default, instead of staying on the map. Setting one to `undefined` no longer makes MapLibre reject the whole update, and unmounting afterwards puts back the style's light or sky in full (#67).
+- A layer whose `beforeId` names a layer written after it is no longer reported as naming no layer when both mount in the same update after the map has loaded. A missing `beforeId` target is now reported once that update is over (#70).
 
 ### Changed
 

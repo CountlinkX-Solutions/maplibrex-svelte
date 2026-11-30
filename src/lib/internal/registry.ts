@@ -22,7 +22,9 @@ import { untrack } from 'svelte';
  * A dependent still waiting, once the update that made the style usable or
  * mounted the dependent is over, for a source that no component registered
  * and the style does not hold, and not applied since the style loaded, is
- * reported once. It keeps waiting.
+ * reported once. It keeps waiting. So is a layer placed without its
+ * `beforeId` target, when the target is still missing once the update is
+ * over and no layer component registered it.
  *
  * Layers carry an anchor, a node the component renders where it sits in the
  * markup. Document order of the anchors is the draw order the registry keeps,
@@ -129,6 +131,8 @@ type DependentRecord<M, A> = {
 	beforeId: string | undefined;
 	/** The missing `beforeId` already reported, so a re-apply does not repeat it. */
 	reported: string | undefined;
+	/** The `beforeId` the layer was last placed without, for the check at the end of the update. */
+	unplaced: string | undefined;
 	/**
 	 * Applied at some point since the style last loaded. Its source was there
 	 * then, so its absence now is the app's doing rather than a mistake.
@@ -238,26 +242,18 @@ export function createStyleRegistry<M extends RegistryMap = MapLibreMap, A = Nod
 	function placement(record: DependentRecord<M, A>): string | undefined {
 		if (!map || !isLayer(record)) return undefined;
 
-		const { id, anchor } = record.entry.layer;
+		const { anchor } = record.entry.layer;
 		const beforeId = record.beforeId;
 
 		if (beforeId !== undefined) {
+			record.unplaced = undefined;
 			if (map.getLayer(beforeId) !== undefined) return beforeId;
 
-			// A layer this registry will add later is not a mistake: it waits on top
-			// and moves below its target when the target arrives.
-			const managed = dependents.some(
-				(other) => isLayer(other) && other.entry.layer.id === beforeId
-			);
-			if (!managed && record.reported !== beforeId) {
-				record.reported = beforeId;
-				options.report(
-					new Error(
-						`[maplibrex] Layer "${id}" has beforeId "${beforeId}", which is not in the style. ` +
-							`It was added on top, and moves below "${beforeId}" if a layer component adds it later.`
-					)
-				);
-			}
+			// It waits on top and moves below its target when the target arrives.
+			// Whether that is a mistake is known once the update is over: a layer
+			// component written after this one, mounting with it, registers later.
+			record.unplaced = beforeId;
+			if (record.reported !== beforeId) scheduleMissingCheck();
 			return undefined;
 		}
 
@@ -393,12 +389,40 @@ export function createStyleRegistry<M extends RegistryMap = MapLibreMap, A = Nod
 		}
 	}
 
+	/**
+	 * A layer placed on top for want of its `beforeId` target, which is still
+	 * not in the style and which no layer component registered. One the
+	 * registry manages is not a mistake: the layer moves when it arrives.
+	 */
+	function reportMissingTargets(): void {
+		if (!map || !usable) return;
+		const current = map;
+
+		for (const record of dependents) {
+			if (!isLayer(record)) continue;
+			const beforeId = record.unplaced;
+			record.unplaced = undefined;
+			if (beforeId === undefined || beforeId !== record.beforeId) continue;
+			if (record.reported === beforeId || current.getLayer(beforeId) !== undefined) continue;
+			if (dependents.some((other) => isLayer(other) && other.entry.layer.id === beforeId)) continue;
+
+			record.reported = beforeId;
+			options.report(
+				new Error(
+					`[maplibrex] Layer "${record.entry.layer.id}" has beforeId "${beforeId}", which is not in the style. ` +
+						`It was added on top, and moves below "${beforeId}" if a layer component adds it later.`
+				)
+			);
+		}
+	}
+
 	function scheduleMissingCheck(): void {
 		if (checkPending) return;
 		checkPending = true;
 		defer(() => {
 			checkPending = false;
 			reportMissing();
+			reportMissingTargets();
 		});
 	}
 
@@ -437,6 +461,7 @@ export function createStyleRegistry<M extends RegistryMap = MapLibreMap, A = Nod
 				failed: false,
 				beforeId: entry.layer?.beforeId,
 				reported: undefined,
+				unplaced: undefined,
 				seen: false,
 				missing: undefined
 			};

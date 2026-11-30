@@ -12,13 +12,23 @@
 	 * - `late`: a layer between two others that mounts after them;
 	 * - `missing-before`: a layer whose `beforeId` names no layer;
 	 * - `before-late`: a layer whose `beforeId` names a layer that mounts later;
+	 * - `before-together`: a layer whose `beforeId` names the layer written
+	 *   after it, both in one `{#if}` block;
 	 * - `move`: a layer between two others whose `beforeId` is `bBefore`;
 	 * - `rename`: a layer between two others whose id is `middleId`;
 	 * - `resource`: a layer between two others that reads the source `lineSource`.
 	 */
 	type Props = {
-		scenario: 'nested' | 'late' | 'missing-before' | 'before-late' | 'move' | 'rename' | 'resource';
-		/** In the `late` and `before-late` scenarios, mounts the layer that comes late. */
+		scenario:
+			| 'nested'
+			| 'late'
+			| 'missing-before'
+			| 'before-late'
+			| 'before-together'
+			| 'move'
+			| 'rename'
+			| 'resource';
+		/** In the `late` and `before-*` scenarios, mounts the layers that come late. */
 		showLate?: boolean;
 		bBefore?: string;
 		middleId?: string;
@@ -93,6 +103,13 @@
 		<BackgroundLayer id="a" />
 		<BackgroundLayer id="under" beforeId="target" />
 		{#if showLate}
+			<BackgroundLayer id="target" />
+		{/if}
+		<BackgroundLayer id="b" />
+	{:else if scenario === 'before-together'}
+		<BackgroundLayer id="a" />
+		{#if showLate}
+			<BackgroundLayer id="under" beforeId="target" />
 			<BackgroundLayer id="target" />
 		{/if}
 		<BackgroundLayer id="b" />
