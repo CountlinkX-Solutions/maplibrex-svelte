@@ -648,7 +648,7 @@ While the map animates, every frame is written back, so a bound prop always show
 <button onclick={() => (showAll += 1)}>Show all results</button>
 ```
 
-It fits when it mounts with bounds and whenever their corners change. A new array with the same corners does not fit again; changing `refit` does, for a button that brings the results back after the user has moved the map. Its other props are the options of MapLibre's `fitBounds`, read when it fits. `absolutePadding` frames the bounds within `padding` alone, rather than within `padding` added to the map's own; it needs maplibre-gl 6.12, and on earlier releases the bounds are framed the same way while the map keeps its own padding.
+It fits when it mounts with bounds and whenever their corners change. A new array with the same corners does not fit again; changing `refit` does, for a button that brings the results back after the user has moved the map. Its other props are the options of MapLibre's `fitBounds`, read when it fits. `absolutePadding` frames the bounds within `padding` alone, rather than within `padding` added to the map's own, and the map takes `padding` as its own.
 
 Bound camera props follow the fit and end at the fitted camera. A fit made before the map has loaded goes straight to the bounds. One asked for while the container has no size, in a hidden tab for instance, waits until it has one, and a container shown in the same update as the fit is measured first, so a map that was just shown needs no `map.resize()`.
 

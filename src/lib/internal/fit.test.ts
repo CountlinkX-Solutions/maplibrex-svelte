@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { additivePadding, boundsKey, maplibreAtLeast, paddingOptions } from './fit.js';
+import { boundsKey, maplibreAtLeast } from './fit.js';
 
 describe('boundsKey', () => {
 	it('is the same for the same corners in every shape MapLibre accepts', () => {
@@ -47,39 +47,5 @@ describe('maplibreAtLeast', () => {
 
 	it('reads a prerelease as its release', () => {
 		expect(maplibreAtLeast('6.12.0-pre.1', 6, 12)).toBe(true);
-	});
-});
-
-describe('paddingOptions', () => {
-	it('spreads a number over every side', () => {
-		expect(paddingOptions(20)).toEqual({ top: 20, bottom: 20, left: 20, right: 20 });
-	});
-
-	it('reads a missing side as 0, as MapLibre does', () => {
-		expect(paddingOptions({ left: 30 })).toEqual({ top: 0, bottom: 0, left: 30, right: 0 });
-		expect(paddingOptions(undefined)).toEqual({ top: 0, bottom: 0, left: 0, right: 0 });
-	});
-});
-
-describe('additivePadding', () => {
-	const mapPadding = { top: 0, bottom: 10, left: 120, right: 0 };
-
-	it('is what, added to the map padding, comes to the padding asked for', () => {
-		expect(additivePadding(20, mapPadding)).toEqual({ top: 20, bottom: 10, left: -100, right: 20 });
-	});
-
-	it('reads a missing side as 0, as MapLibre does', () => {
-		expect(additivePadding({ left: 30 }, mapPadding)).toEqual({
-			top: 0,
-			bottom: -10,
-			left: -90,
-			right: 0
-		});
-		expect(additivePadding(undefined, mapPadding)).toEqual({
-			top: 0,
-			bottom: -10,
-			left: -120,
-			right: 0
-		});
 	});
 });

@@ -558,7 +558,7 @@ export const COMPONENTS: ComponentDoc[] = [
 				type: 'boolean',
 				default: 'false',
 				description:
-					"Frames the bounds within padding alone instead of padding added to the map's, and the map takes padding as its own. From maplibre-gl 6.12; on earlier releases the bounds are framed the same way and the map keeps its own padding."
+					"Frames the bounds within padding alone instead of padding added to the map's, and the map takes padding as its own."
 			},
 			{ name: 'maxZoom', type: 'number', description: 'The closest the fit zooms in.' },
 			{
