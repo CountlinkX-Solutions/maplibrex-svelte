@@ -83,7 +83,7 @@ ${CLOSE_SCRIPT}
 
 <p>
 	<code>maplibre-gl</code> and <code>svelte</code> are peer dependencies: the app owns their
-	versions, maplibre-gl 6.10 or later and Svelte 5.16 or later, so the bundle holds one copy of
+	versions, maplibre-gl 6.11.1 or later and Svelte 5.16 or later, so the bundle holds one copy of
 	each. <code>vite</code> is an optional one, needed only for the worker plugin, which works with Vite
 	5 to 8.
 </p>

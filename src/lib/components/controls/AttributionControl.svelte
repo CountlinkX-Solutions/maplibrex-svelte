@@ -7,12 +7,13 @@
 	type Props = AttributionControlOptions & {
 		/**
 		 * Credits shown beside the attribution of each source the map draws,
-		 * and written as HTML, as those are. MapLibre sanitises both first:
-		 * from maplibre-gl 6.11.1 with an allow list of tags and attributes,
-		 * links and images limited to http, https and mailto; before it, by
-		 * removing scripts, iframes, `on…` attributes and `javascript:` or
-		 * `data:` links alone, which lets through markup that runs script.
-		 * For credits you do not control, use `customAttributionText`.
+		 * and written as HTML, as those are. MapLibre sanitises both first,
+		 * with an allow list of tags and attributes, links and images limited
+		 * to http, https and mailto, which still lets through links to any
+		 * address and images from any address. The library requires
+		 * maplibre-gl 6.11.1 because 6.10.0 and 6.11.0 sanitise with a block
+		 * list instead, which lets markup run script. For credits you do not
+		 * control, use `customAttributionText`.
 		 */
 		customAttribution?: string | string[];
 		/**

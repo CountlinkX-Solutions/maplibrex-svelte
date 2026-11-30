@@ -1,6 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { getVersion, type Map as MapLibreMap } from 'maplibre-gl';
+import type { Map as MapLibreMap } from 'maplibre-gl';
 import type { ComponentProps } from 'svelte';
 import AttributionStack from './fixtures/AttributionStack.svelte';
 import { WAIT, settle } from './fixtures/lifecycle.js';
@@ -8,7 +8,8 @@ import { WAIT, settle } from './fixtures/lifecycle.js';
 /**
  * Issue #7: MapLibre writes `customAttribution`, and the `attribution` of
  * every source in the style, into the page as HTML, after its own
- * sanitising, which on the 6.10 floor still lets dangerous markup through.
+ * sanitising, which keeps an allow list but still lets through links to any
+ * address and images from any address.
  * `customAttributionText` is for credits the app does not control: it is
  * escaped first, so it is shown as text on every release.
  */
@@ -21,13 +22,6 @@ declare global {
 
 /** The control's content is written in the update that adds it. */
 const WRITTEN = { timeout: 5_000 } as const;
-
-/** maplibre-gl 6.11.1 sanitises attribution with an allow list. */
-function sanitisesWithAllowList(): boolean {
-	const [major, minor, patch] = getVersion().split(/[.-]/).map(Number);
-	if (major !== 6) return major > 6;
-	return minor > 11 || (minor === 11 && patch >= 1);
-}
 
 async function mount(props: ComponentProps<typeof AttributionStack> = {}) {
 	let map: MapLibreMap | null = null;
@@ -119,7 +113,9 @@ describe('attribution as MapLibre writes it', () => {
 		expect(window.__attributionRan).toBeUndefined();
 	});
 
-	it('keeps only its allow list from maplibre-gl 6.11.1, and forms and style attributes before', async () => {
+	// 6.10.0 and 6.11.0 kept both: they removed what a block list named, which
+	// let markup run script and is why the peer floor is 6.11.1.
+	it('keeps only its allow list, without forms or style attributes', async () => {
 		const { map } = await mount({
 			customAttribution:
 				'<span style="color: red">Styled</span><form action="/elsewhere"><input name="q"></form>'
@@ -127,8 +123,7 @@ describe('attribution as MapLibre writes it', () => {
 
 		await vi.waitFor(() => expect(inner(map).textContent).toContain('Styled'), WRITTEN);
 		const content = inner(map);
-		const allowList = sanitisesWithAllowList();
-		expect(content.querySelector('span')!.hasAttribute('style')).toBe(!allowList);
-		expect(content.querySelector('form') === null).toBe(allowList);
+		expect(content.querySelector('span')!.hasAttribute('style')).toBe(false);
+		expect(content.querySelector('form')).toBeNull();
 	});
 });

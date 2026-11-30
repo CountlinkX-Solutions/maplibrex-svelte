@@ -117,10 +117,10 @@ export function setUpMapLibre(): void {
 		>customAttribution</code
 	>
 	of
-	<code>&lt;AttributionControl&gt;</code>, as HTML, after sanitising it. What gets through depends
-	on the release, and on maplibre-gl 6.10.0 an attribution can run script: the
-	<a href={README}>Attribution HTML</a> section of the README lists what each release lets through.
-	A
+	<code>&lt;AttributionControl&gt;</code>, as HTML, after sanitising it with an allow list: the
+	<a href={README}>Attribution HTML</a> section of the README lists what it lets through. The
+	library requires maplibre-gl 6.11.1 or later because 6.10.0 and 6.11.0 sanitise attributions with
+	a block list instead, which lets markup in them run script. A
 	<code>script-src</code> without <code>'unsafe-inline'</code> stops inline event handlers and
 	<code>javascript:</code> URLs from running. For credits from data you do not control, use
 	<code>customAttributionText</code> on
@@ -142,8 +142,8 @@ export function setUpMapLibre(): void {
 <ul>
 	<li>
 		Before 6.19 MapLibre takes no policy, yet parses attributions as HTML and starts the worker from
-		a plain string; 6.10 also writes the popup's close button through <code>innerHTML</code>. Only a
-		policy named <code>default</code>, which the browser applies to every such write, lets them
+		a plain string; 6.11.1 also writes the popup's close button through <code>innerHTML</code>. Only
+		a policy named <code>default</code>, which the browser applies to every such write, lets them
 		through.
 	</li>
 	<li>
