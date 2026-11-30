@@ -16,13 +16,3 @@ export function boundsKey(bounds: LngLatBoundsLike | undefined): string | null {
 	const [southWest, northEast] = bounds;
 	return [...(toLngLatTuple(southWest) ?? []), ...(toLngLatTuple(northEast) ?? [])].join(',');
 }
-
-/**
- * Whether the MapLibre `version` is `major.minor` or later, for an option
- * added inside the peer range. A prerelease counts as its release.
- */
-export function maplibreAtLeast(version: string, major: number, minor: number): boolean {
-	const [installedMajor, installedMinor] = version.split(/[.-]/).map(Number);
-	if (installedMajor !== major) return installedMajor > major;
-	return installedMinor >= minor;
-}

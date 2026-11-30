@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boundsKey, maplibreAtLeast } from './fit.js';
+import { boundsKey } from './fit.js';
 
 describe('boundsKey', () => {
 	it('is the same for the same corners in every shape MapLibre accepts', () => {
@@ -32,20 +32,5 @@ describe('boundsKey', () => {
 
 	it('is null for no bounds', () => {
 		expect(boundsKey(undefined)).toBeNull();
-	});
-});
-
-describe('maplibreAtLeast', () => {
-	it('compares the major and minor release', () => {
-		expect(maplibreAtLeast('6.12.0', 6, 12)).toBe(true);
-		expect(maplibreAtLeast('6.19.2', 6, 12)).toBe(true);
-		expect(maplibreAtLeast('7.0.0', 6, 12)).toBe(true);
-		expect(maplibreAtLeast('6.11.9', 6, 12)).toBe(false);
-		expect(maplibreAtLeast('6.10.0', 6, 12)).toBe(false);
-		expect(maplibreAtLeast('5.20.0', 6, 12)).toBe(false);
-	});
-
-	it('reads a prerelease as its release', () => {
-		expect(maplibreAtLeast('6.12.0-pre.1', 6, 12)).toBe(true);
 	});
 });

@@ -228,7 +228,7 @@ The camera limits `minZoom`, `maxZoom`, `minPitch`, `maxPitch`, `maxBounds` and 
 
 `options` passes any other `MapOptions` to the MapLibre `Map` constructor. It is read once, when the map is created, and later changes to it have no effect; a camera limit given as a prop wins over the same key in `options`. Use `bind:map` for anything else you need to change at runtime.
 
-`options.transformStyle` shapes every style the map shows, the first one and each `mapStyle` after it, before MapLibre validates it: to hide or recolour layers of a basemap, for instance. It receives the style shown before, or `undefined` for the first style and for one that follows a style that failed to load. Leave out what your components add: the library puts it back after every change, and a source or layer the transform carries over is reported as already there when MapLibre rebuilds the style rather than diffing it. MapLibre takes `transformStyle` as a map option from 6.16; on earlier releases the first style is loaded as it is and transformed once it has loaded.
+`options.transformStyle` shapes every style the map shows, the first one and each `mapStyle` after it, before MapLibre validates it: to hide or recolour layers of a basemap, for instance. It receives the style shown before, or `undefined` for the first style and for one that follows a style that failed to load. Leave out what your components add: the library puts it back after every change, and a source or layer the transform carries over is reported as already there when MapLibre rebuilds the style rather than diffing it.
 
 ```svelte
 <MapLibre

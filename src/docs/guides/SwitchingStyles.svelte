@@ -119,6 +119,4 @@
 	replaces, so a switch made while a style is still loading waits for that style to load. When that
 	style fails instead, or failed already, the new one loads all the same: it is loaded as it is and
 	transformed once it has loaded, which for a style URL can show it untransformed for a moment.
-	Before maplibre-gl 6.16, which takes <code>transformStyle</code> as a map option, the first style is
-	loaded the same way.
 </p>

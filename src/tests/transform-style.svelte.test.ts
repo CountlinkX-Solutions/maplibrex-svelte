@@ -20,9 +20,8 @@ import type { MapStatus } from '#lib/types.js';
  * map shows, on every release in the peer range, and works with the library
  * putting its own sources and layers back rather than in place of it.
  *
- * MapLibre takes `transformStyle` as a map option from 6.16 only, and makes a
- * style change wait for the style it replaces to load, which one that failed
- * never does.
+ * MapLibre makes a style change with `transformStyle` wait for the style it
+ * replaces to load, which one that failed never does.
  */
 
 const styleA: StyleSpecification = {
