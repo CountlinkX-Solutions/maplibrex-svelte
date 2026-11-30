@@ -166,9 +166,9 @@
 		 * fails, a style that does not validate, and the problems this library
 		 * finds in the tree. Also called once when the map cannot be created,
 		 * with an `ErrorEvent` the library builds and no `target`, as there is no
-		 * map to fire it; `event.error` is then MapLibre's
-		 * `GPUInitializationError`. Without a handler, all of these are written
-		 * to the console.
+		 * map to fire it; `event.error` is then whatever the `Map` constructor
+		 * threw, such as MapLibre's `GPUInitializationError` in a browser without
+		 * WebGL2. Without a handler, all of these are written to the console.
 		 */
 		onerror?: (event: ErrorEvent) => void;
 		/**

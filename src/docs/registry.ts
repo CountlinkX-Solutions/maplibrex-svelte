@@ -431,7 +431,7 @@ export const COMPONENTS: ComponentDoc[] = [
 				name: 'fallback',
 				type: 'Snippet<[{ error: Error }]>',
 				description:
-					'Rendered in the map container when the map could not be created, which from maplibre-gl 6.7 means no WebGL2. Not rendered when a style fails.'
+					'Rendered in the map container, with the error, when the map could not be created: whenever the MapLibre Map constructor throws, as it does from maplibre-gl 6.7 in a browser without WebGL2. Not rendered when a style fails.'
 			},
 			{
 				name: 'children',

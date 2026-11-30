@@ -67,7 +67,7 @@ Two other libraries cover the same ground. Both are mature, and both had release
 | [`svelte-maplibre-gl`](https://www.npmjs.com/package/svelte-maplibre-gl) | peer (`^5.19 \|\| ^6`)                | ≥5                | —                                     |
 | this one                                                                 | peer (`^6.10`)                        | ≥5.16, runes only | none                                  |
 
-**If you want something proven, use one of those two.** They have real users, real issues filed, and a track record this package does not have yet. This one is still at `0.1`, and the API has already moved once during its first week.
+**If you want something proven, use one of those two.** They have real users, real issues filed, and a track record this package does not have yet. This one is before 1.0, and its API still changes between minor releases: the [changelog](CHANGELOG.md) says what each one changed.
 
 It exists for a narrower set of preferences: no runtime dependencies at all, MapLibre 6 and Svelte 5 runes only, event props derived from MapLibre's own event maps rather than enumerated by hand, and updates that are surgical by default — a paint change calls one setter, and recreation happens only where MapLibre exposes no alternative.
 

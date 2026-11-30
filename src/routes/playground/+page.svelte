@@ -1,9 +1,8 @@
 <script lang="ts">
-	import type { LngLatLike } from 'maplibre-gl';
+	import type { LngLatLike, MapGeoJSONFeature } from 'maplibre-gl';
 	import {
 		CircleLayer,
 		CustomControl,
-		FeatureState,
 		FillLayer,
 		GeoJSONSource,
 		GlobeControl,
@@ -26,7 +25,7 @@
 	let radius = $state(5);
 	let fill = $state('#0d9488');
 	let globe = $state(false);
-	let hoveredId = $state<number | null>(null);
+	let hovered = $state<MapGeoJSONFeature | null>(null);
 	let scrollZoom = $state(true);
 
 	const readout = $derived(
@@ -76,18 +75,14 @@
 			{/if}
 
 			<GeoJSONSource id="cells" data={cells}>
-				{#if hoveredId !== null}
-					<FeatureState id={hoveredId} state={{ hover: true }} />
-				{/if}
-
 				<FillLayer
 					id="cells-fill"
 					paint={{
 						'fill-color': fill,
 						'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.8, 0.25]
 					}}
-					onmousemove={(event) => (hoveredId = Number(event.features?.[0]?.id ?? 0) || null)}
-					onmouseleave={() => (hoveredId = null)}
+					manageHoverState
+					bind:hovered
 				/>
 				<LineLayer id="cells-outline" paint={{ 'line-color': fill, 'line-width': 1 }} />
 			</GeoJSONSource>
@@ -146,7 +141,7 @@
 		</div>
 		<div>
 			<dt>hovered cell</dt>
-			<dd>{hoveredId ?? '—'}</dd>
+			<dd>{hovered?.id ?? '—'}</dd>
 		</div>
 		<div>
 			<dt>marker</dt>
