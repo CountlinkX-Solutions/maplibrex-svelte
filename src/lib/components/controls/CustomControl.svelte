@@ -4,7 +4,10 @@
 	import { getMapContext } from '../../context.js';
 
 	type Props = {
-		/** @defaultValue 'top-right' */
+		/**
+		 * The corner MapLibre's `addControl` uses for a control that names none.
+		 * @defaultValue 'top-right'
+		 */
 		position?: ControlPosition;
 		class?: string;
 		children: Snippet<[{ map: MapLibreMap }]>;

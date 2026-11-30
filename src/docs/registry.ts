@@ -175,19 +175,31 @@ const HOVERABLE_LAYER_PROPS: PropDoc[] = [...LAYER_PROPS, ...HOVER_PROPS];
 const HOVER_NOTE =
 	'The hover props share one query of the map per pointer move with every other layer that uses them and every FeatureEvents; a layer that uses none of them costs nothing per move. Hover follows a mouse or a pen: a tap does not start one, and the pointer leaving the map or a finger touching it ends it. Two layers of one source, such as a fill and its outline, can both keep hover state: the feature keeps it while either hovers it.';
 
-const CONTROL_PROPS: PropDoc[] = [
-	{
-		name: 'position',
-		type: "'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'",
-		default: "'top-right'",
-		description: 'Which corner the control docks to.'
-	},
-	{
-		name: 'control',
-		type: 'Control | null',
-		description: 'Read-only binding to the underlying control, for imperative calls.'
-	}
-];
+/**
+ * `position` and `bind:control`. Unset, `position` is not passed, and MapLibre
+ * puts the control where it puts it on its own: in `corner`.
+ */
+function controlProps(corner: string, where: string): PropDoc[] {
+	return [
+		{
+			name: 'position',
+			type: "'top-left' | 'top-right' | 'bottom-left' | 'bottom-right'",
+			default: corner,
+			description: `Which corner the control docks to. Changing it moves the control. Unset, ${where}.`
+		},
+		{
+			name: 'control',
+			type: 'Control | null',
+			description: 'Read-only binding to the underlying control, for imperative calls.'
+		}
+	];
+}
+
+/** For the controls MapLibre gives no corner of their own. */
+const CONTROL_PROPS = controlProps(
+	"'top-right'",
+	"where MapLibre's addControl puts a control that names no corner"
+);
 
 const CONTROL_NOTE =
 	'MapLibre controls take their options in the constructor and expose no setters, so changing an option recreates the control.';
@@ -523,7 +535,7 @@ export const COMPONENTS: ComponentDoc[] = [
 				default: "'metric'",
 				description: 'Unit system for the readout.'
 			},
-			...CONTROL_PROPS
+			...controlProps("'bottom-left'", 'the corner MapLibre gives the scale bar')
 		],
 		notes: [CONTROL_NOTE],
 		demo: 'control-scale'
@@ -655,7 +667,7 @@ export const COMPONENTS: ComponentDoc[] = [
 				type: 'string | string[]',
 				description: 'Added alongside what the sources declare.'
 			},
-			...CONTROL_PROPS
+			...controlProps("'bottom-right'", 'the corner MapLibre gives the attribution')
 		],
 		notes: [
 			CONTROL_NOTE,
@@ -673,7 +685,7 @@ export const COMPONENTS: ComponentDoc[] = [
 		usage: `<LogoControl position="bottom-left" compact />`,
 		props: [
 			{ name: 'compact', type: 'boolean', description: 'Uses the condensed mark.' },
-			...CONTROL_PROPS
+			...controlProps("'bottom-left'", 'the corner MapLibre gives the logo')
 		],
 		notes: [CONTROL_NOTE],
 		demo: 'control-logo'
@@ -691,7 +703,8 @@ export const COMPONENTS: ComponentDoc[] = [
 				name: 'position',
 				type: 'ControlPosition',
 				default: "'top-right'",
-				description: 'Which corner the control docks to.'
+				description:
+					"Which corner the control docks to. Changing it moves the control. The default is the corner MapLibre's addControl uses for a control that names none."
 			},
 			{ name: 'class', type: 'string', description: 'Added next to the maplibregl-ctrl class.' },
 			{
@@ -724,7 +737,10 @@ export const COMPONENTS: ComponentDoc[] = [
 				description: 'Called once per mount. A factory, so nothing is built on the server.'
 			},
 			{ name: 'options', type: 'unknown', required: true, description: 'Passed to the factory.' },
-			...CONTROL_PROPS
+			...controlProps(
+				"the control's own",
+				"the corner the control's getDefaultPosition() returns, or top-right for one without it"
+			)
 		],
 		notes: [
 			'Options are compared by a stable key, so key order is not treated as a change. A real change recreates the control.'

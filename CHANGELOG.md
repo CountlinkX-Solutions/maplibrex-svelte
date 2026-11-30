@@ -26,6 +26,7 @@
 
 ### Changed
 
+- A control rendered without `position` goes where MapLibre puts it, instead of top-right: `<ScaleControl>` and `<LogoControl>` move to bottom-left, `<AttributionControl>` to bottom-right, and a third-party control in `<Control>` to the corner its `getDefaultPosition()` names, when it has one. `<NavigationControl>`, `<GeolocateControl>`, `<FullscreenControl>`, `<GlobeControl>`, `<TerrainControl>` and `<CustomControl>` stay top-right. Pass `position="top-right"` to keep a control where it was (#23).
 - Taking a layer or a source out of the style no longer serialises the whole style each time, which unmounting many layers at once did once per layer (#56).
 
 ### Documentation

@@ -278,7 +278,7 @@ To react only to the person using the map, check `event.originalEvent`. Moves st
 
 `<NavigationControl>`, `<ScaleControl>`, `<GeolocateControl>`, `<FullscreenControl>`, `<AttributionControl>`, `<GlobeControl>`, `<TerrainControl>`, `<LogoControl>`.
 
-Each takes its native options as props plus `position`, and exposes `bind:control` for imperative calls such as `control.trigger()`.
+Each takes its native options as props plus `position`, and exposes `bind:control` for imperative calls such as `control.trigger()`. Without `position`, a control goes where MapLibre puts it: `<ScaleControl>` and `<LogoControl>` bottom-left, `<AttributionControl>` bottom-right, and the others top-right. Changing `position` moves the control.
 
 `<CustomControl>` puts your own markup in a control slot:
 
@@ -288,7 +288,7 @@ Each takes its native options as props plus `position`, and exposes `bind:contro
 </CustomControl>
 ```
 
-`<Control>` is the generic escape hatch for any third-party `IControl`.
+`<Control>` is the generic escape hatch for any third-party `IControl`. Without `position`, it goes to the corner the control's `getDefaultPosition()` names, or top-right when it has none.
 
 **Attribution is written as HTML.** MapLibre puts the `customAttribution` you give `<AttributionControl>`, and the `attribution` of every source in the style, into the page as HTML. Before it does, it removes `<script>` elements, `on…` event-handler attributes, and `href` or `src` values that contain `javascript:` or `data:`. Nothing else is removed: links to any address, remote images (which can track whoever views the map), iframes, forms and `style` attributes all reach the page. Treat a style you did not write as untrusted HTML.
 
