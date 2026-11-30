@@ -2,12 +2,20 @@
  * The single source of truth for the documentation site.
  *
  * Component pages are generated from this data, but the data itself is written
- * by hand: nothing checks it against the component types, so update an entry
- * whenever its component changes. Lives outside `src/lib` so none of it
- * reaches the published package.
+ * by hand, so update an entry whenever its component changes.
+ * `registry-props.test.ts` checks the prop names, required props and bindings
+ * against each component's `Props` type; descriptions, types and defaults are
+ * checked by nobody. Lives outside `src/lib` so none of it reaches the
+ * published package.
  */
 
 export type PropDoc = {
+	/**
+	 * The prop, or several separated by commas. A placeholder in angle
+	 * brackets stands for every prop the component takes from a type that no
+	 * other row names: `on<event>`, `<property>-transition`, `<option>`, or
+	 * `<any>` for any name.
+	 */
 	name: string;
 	type: string;
 	default?: string;
@@ -69,6 +77,37 @@ const SOURCE_CHILDREN_PROP: PropDoc = {
 	name: 'children',
 	type: 'Snippet<[{ id: string }]>',
 	description: 'Layers nested here inherit this source id automatically.'
+};
+
+/** Options every tile source takes from the style specification. */
+const BOUNDS_PROP: PropDoc = {
+	name: 'bounds',
+	type: '[west, south, east, north]',
+	default: '[-180, -85.051129, 180, 85.051129]',
+	description: 'The area the tiles cover. No tile outside it is requested.'
+};
+
+const SCHEME_PROP: PropDoc = {
+	name: 'scheme',
+	type: "'xyz' | 'tms'",
+	default: "'xyz'",
+	description: 'Tile row ordering: tms counts rows from the bottom.'
+};
+
+const VOLATILE_PROP: PropDoc = {
+	name: 'volatile',
+	type: 'boolean',
+	default: 'false',
+	description:
+		'In the style specification, for renderers that keep tiles in a local cache. maplibre-gl accepts it and does not read it.'
+};
+
+/** The transitions of `<Sky>` and `<Light>`, one per property that has one. */
+const TRANSITION_PROP: PropDoc = {
+	name: '<property>-transition',
+	type: 'TransitionSpecification',
+	description:
+		"How the property it names changes, such as color-transition: { duration, delay } in milliseconds. Unset, the style's transition."
 };
 
 /** `bind:source`, typed as the MapLibre class the component adds. */
@@ -200,6 +239,9 @@ const CONTROL_PROPS = controlProps(
 	"'top-right'",
 	"where MapLibre's addControl puts a control that names no corner"
 );
+
+/** Every control component binds its MapLibre control. */
+const CONTROL_BINDINGS = ['control'];
 
 const CONTROL_NOTE =
 	'MapLibre controls take their options in the constructor and expose no setters, so changing an option recreates the control.';
@@ -392,9 +434,21 @@ export const COMPONENTS: ComponentDoc[] = [
 					'Rendered in the map container when the map could not be created, which from maplibre-gl 6.7 means no WebGL2. Not rendered when a style fails.'
 			},
 			{
+				name: 'children',
+				type: 'Snippet<[{ map: MapLibreMap }]>',
+				description:
+					'The sources, layers, controls and overlays on the map. Rendered once the map has been created, with the map, so never on the server, and not at all when the map could not be created.'
+			},
+			{
+				name: 'onerror',
+				type: '(event: ErrorEvent) => void',
+				description:
+					"MapLibre's error event, with the Error in event.error: a style, tile, sprite or glyph request that fails, a style that does not validate, and the problems the library finds in the tree. Also called once when the map cannot be created, with an event that has no target. Without a handler, these errors are written to the console."
+			},
+			{
 				name: 'on<event>',
 				type: '(event) => void',
-				description: 'Any map event: onload, onmoveend, onclick, onerror, onstyleimagemissing.'
+				description: 'Any other map event: onload, onmoveend, onclick, onstyleimagemissing.'
 			}
 		],
 		bindings: [
@@ -489,7 +543,7 @@ export const COMPONENTS: ComponentDoc[] = [
 				description: "Where the bounds' centre goes, in pixels from the map's centre."
 			},
 			{
-				name: 'duration, animate, essential, …',
+				name: '<option>',
 				type: 'FitBoundsOptions',
 				description:
 					"Every other option of MapLibre's fitBounds, such as bearing, pitch, duration, easing, curve or speed, passed as it is. center and zoom are left out: the fit decides them."
@@ -534,8 +588,15 @@ export const COMPONENTS: ComponentDoc[] = [
 				default: 'false',
 				description: 'Tilts the compass needle to reflect pitch.'
 			},
+			{
+				name: 'visualizeRoll',
+				type: 'boolean',
+				default: 'true',
+				description: 'Turns the compass needle to reflect roll.'
+			},
 			...CONTROL_PROPS
 		],
+		bindings: CONTROL_BINDINGS,
 		notes: [CONTROL_NOTE],
 		examples: ['Display map navigation controls'],
 		demo: 'control-navigation'
@@ -561,6 +622,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			},
 			...controlProps("'bottom-left'", 'the corner MapLibre gives the scale bar')
 		],
+		bindings: CONTROL_BINDINGS,
 		notes: [CONTROL_NOTE],
 		demo: 'control-scale'
 	},
@@ -576,14 +638,21 @@ export const COMPONENTS: ComponentDoc[] = [
   let control = $state<Control | null>(null);
 </script>
 
-<GeolocateControl bind:control trackUserLocation showUserHeading />
+<GeolocateControl bind:control trackUserLocation />
 
 <button onclick={() => control?.trigger()}>Locate me</button>`,
 		props: [
 			{
 				name: 'positionOptions',
 				type: 'PositionOptions',
+				default: '{ enableHighAccuracy: false, maximumAge: 0, timeout: 6000 }',
 				description: 'Passed straight to the browser geolocation API.'
+			},
+			{
+				name: 'fitBoundsOptions',
+				type: 'FitBoundsOptions',
+				default: '{ maxZoom: 15 }',
+				description: "How the camera moves to the visitor's position."
 			},
 			{
 				name: 'trackUserLocation',
@@ -598,12 +667,6 @@ export const COMPONENTS: ComponentDoc[] = [
 				description: 'Draws a dot at the reported position.'
 			},
 			{
-				name: 'showUserHeading',
-				type: 'boolean',
-				default: 'false',
-				description: 'Draws a heading cone.'
-			},
-			{
 				name: 'showAccuracyCircle',
 				type: 'boolean',
 				default: 'true',
@@ -616,8 +679,15 @@ export const COMPONENTS: ComponentDoc[] = [
 				description:
 					'While trackUserLocation is on, lets a position update change the zoom to fit its accuracy. From maplibre-gl 6.12; earlier releases ignore it.'
 			},
+			{
+				name: 'on<event>',
+				type: '(event) => void',
+				description:
+					'ongeolocate, onerror, onoutofmaxbounds, ontrackuserlocationstart, ontrackuserlocationend, onuserlocationfocus, onuserlocationlostfocus.'
+			},
 			...CONTROL_PROPS
 		],
+		bindings: CONTROL_BINDINGS,
 		notes: [
 			CONTROL_NOTE,
 			'Geolocation needs a secure context. On http:// the browser refuses the request before MapLibre sees it.',
@@ -639,12 +709,20 @@ export const COMPONENTS: ComponentDoc[] = [
 				description: 'The element to expand. Defaults to the map container.'
 			},
 			{
+				name: 'pseudo',
+				type: 'boolean',
+				default: 'false',
+				description:
+					"Always expands with CSS, to fill the browser window, instead of the browser's fullscreen API."
+			},
+			{
 				name: 'on<event>',
 				type: '(event) => void',
 				description: 'onfullscreenstart, onfullscreenend.'
 			},
 			...CONTROL_PROPS
 		],
+		bindings: CONTROL_BINDINGS,
 		notes: [
 			CONTROL_NOTE,
 			'Entering fullscreen needs a user gesture, so it cannot be triggered from an effect.'
@@ -659,6 +737,7 @@ export const COMPONENTS: ComponentDoc[] = [
 		summary: 'Adds a button that toggles between the mercator and globe projections.',
 		usage: `<GlobeControl position="top-right" />`,
 		props: CONTROL_PROPS,
+		bindings: CONTROL_BINDINGS,
 		notes: [CONTROL_NOTE],
 		examples: ['Display a globe with a vector map'],
 		demo: 'control-globe'
@@ -674,6 +753,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			{ name: 'exaggeration', type: 'number', default: '1', description: 'Vertical exaggeration.' },
 			...CONTROL_PROPS
 		],
+		bindings: CONTROL_BINDINGS,
 		notes: [CONTROL_NOTE],
 		examples: ['3D Terrain'],
 		demo: 'control-terrain'
@@ -700,6 +780,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			},
 			...controlProps("'bottom-right'", 'the corner MapLibre gives the attribution')
 		],
+		bindings: CONTROL_BINDINGS,
 		notes: [
 			CONTROL_NOTE,
 			'The map adds one by default. Pass attributionControl: false through options before adding your own, or you get two.',
@@ -720,6 +801,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			{ name: 'compact', type: 'boolean', description: 'Uses the condensed mark.' },
 			...controlProps("'bottom-left'", 'the corner MapLibre gives the logo')
 		],
+		bindings: CONTROL_BINDINGS,
 		notes: [CONTROL_NOTE],
 		demo: 'control-logo'
 	},
@@ -773,8 +855,15 @@ export const COMPONENTS: ComponentDoc[] = [
 			...controlProps(
 				"the control's own",
 				"the corner the control's getDefaultPosition() returns, or top-right for one without it"
-			)
+			),
+			{
+				name: 'on<event>',
+				type: '(event) => void',
+				description:
+					"Handlers for the control's own events, onfoo for its foo event, attached when the control has an on method, as MapLibre's evented controls do."
+			}
 		],
+		bindings: CONTROL_BINDINGS,
 		notes: [
 			'Options are compared by a stable key, so key order is not treated as a change. A real change recreates the control.'
 		],
@@ -802,6 +891,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			{
 				name: 'cluster',
 				type: 'boolean',
+				default: 'false',
 				description: 'Groups nearby points into cluster features.'
 			},
 			{
@@ -810,13 +900,67 @@ export const COMPONENTS: ComponentDoc[] = [
 				default: '50',
 				description: 'Cluster radius in pixels.'
 			},
-			{ name: 'clusterMaxZoom', type: 'number', description: 'Zoom above which clustering stops.' },
+			{
+				name: 'clusterMaxZoom',
+				type: 'number',
+				description:
+					'The last zoom at which points are clustered. Unset, one less than maxzoom, so that points are never clustered at the deepest zoom.'
+			},
+			{
+				name: 'clusterMinPoints',
+				type: 'number',
+				default: '2',
+				description: 'The fewest points that make a cluster.'
+			},
+			{
+				name: 'clusterProperties',
+				type: 'object',
+				description:
+					'Properties computed over the points of each cluster, as { name: [operator, mapExpression] }, such as a sum.'
+			},
 			{
 				name: 'promoteId',
-				type: 'string',
-				description: 'Uses a property as the feature id, which feature state needs.'
+				type: 'string | object',
+				description: 'Uses a property as the feature id, which feature state and updateData need.'
 			},
-			{ name: 'maxzoom', type: 'number', description: 'Maximum zoom to generate tiles for.' },
+			{
+				name: 'generateId',
+				type: 'boolean',
+				default: 'false',
+				description:
+					'Gives each feature its index in the collection as its id, replacing any id it had.'
+			},
+			{
+				name: 'filter',
+				type: 'FilterSpecification',
+				description: 'Leaves out the features that do not match, before any layer draws them.'
+			},
+			{
+				name: 'maxzoom',
+				type: 'number',
+				default: '18',
+				description: 'The highest zoom MapLibre makes tiles of the data for.'
+			},
+			{
+				name: 'buffer',
+				type: 'number',
+				default: '128',
+				description:
+					'How far beyond each tile edge the data is kept, from 0 to 512, the width of a tile. More draws fewer artifacts at the edges, and costs more.'
+			},
+			{
+				name: 'tolerance',
+				type: 'number',
+				default: '0.375',
+				description: 'How much lines and polygons are simplified. Higher is simpler and faster.'
+			},
+			{
+				name: 'lineMetrics',
+				type: 'boolean',
+				default: 'false',
+				description: 'Measures distance along lines, which line-gradient needs.'
+			},
+			{ name: 'attribution', type: 'string', description: 'Shown by the attribution control.' },
 			SOURCE_CHILDREN_PROP,
 			sourceBinding('GeoJSONSource')
 		],
@@ -852,10 +996,41 @@ export const COMPONENTS: ComponentDoc[] = [
 				type: 'string[]',
 				description: 'Tile URL templates, if you have no TileJSON.'
 			},
-			{ name: 'minzoom', type: 'number', description: 'Lowest zoom the tiles cover.' },
-			{ name: 'maxzoom', type: 'number', description: 'Highest zoom the tiles cover.' },
+			{
+				name: 'minzoom',
+				type: 'number',
+				default: '0',
+				description: 'Lowest zoom the tiles cover.'
+			},
+			{
+				name: 'maxzoom',
+				type: 'number',
+				default: '22',
+				description: 'Highest zoom the tiles cover. Deeper zooms draw from these tiles.'
+			},
+			BOUNDS_PROP,
+			SCHEME_PROP,
 			{ name: 'attribution', type: 'string', description: 'Shown by the attribution control.' },
-			{ name: 'promoteId', type: 'string', description: 'Uses a property as the feature id.' },
+			{
+				name: 'promoteId',
+				type: 'string | object',
+				description:
+					'Uses a property as the feature id, in every source layer, or per source layer as { layer: property }.'
+			},
+			{
+				name: 'encoding',
+				type: "'mvt' | 'mlt'",
+				default: "'mvt'",
+				description: 'The tile format: Mapbox Vector Tiles, or MapLibre Tiles.'
+			},
+			{
+				name: 'sparse',
+				type: 'boolean',
+				default: 'false',
+				description:
+					'Experimental. Draws a tile the tileset does not have from a tile of a lower zoom. From maplibre-gl 6.17.'
+			},
+			VOLATILE_PROP,
 			SOURCE_CHILDREN_PROP,
 			sourceBinding('VectorTileSource')
 		],
@@ -894,12 +1069,21 @@ export const COMPONENTS: ComponentDoc[] = [
 				description: 'Tile edge length in pixels.'
 			},
 			{
-				name: 'scheme',
-				type: "'xyz' | 'tms'",
-				default: "'xyz'",
-				description: 'Tile row ordering.'
+				name: 'minzoom',
+				type: 'number',
+				default: '0',
+				description: 'Lowest zoom the tiles cover.'
 			},
+			{
+				name: 'maxzoom',
+				type: 'number',
+				default: '22',
+				description: 'Highest zoom the tiles cover. Deeper zooms draw from these tiles.'
+			},
+			BOUNDS_PROP,
+			SCHEME_PROP,
 			{ name: 'attribution', type: 'string', description: 'Shown by the attribution control.' },
+			VOLATILE_PROP,
 			SOURCE_CHILDREN_PROP,
 			sourceBinding('RasterTileSource')
 		],
@@ -936,6 +1120,34 @@ export const COMPONENTS: ComponentDoc[] = [
 				default: '512',
 				description: 'Tile edge length in pixels.'
 			},
+			{
+				name: 'redFactor, greenFactor, blueFactor',
+				type: 'number',
+				default: '1',
+				description:
+					"With encoding 'custom', the elevation is red × redFactor + green × greenFactor + blue × blueFactor − baseShift."
+			},
+			{
+				name: 'baseShift',
+				type: 'number',
+				default: '0',
+				description: "With encoding 'custom', subtracted from the decoded elevation."
+			},
+			{
+				name: 'minzoom',
+				type: 'number',
+				default: '0',
+				description: 'Lowest zoom the tiles cover.'
+			},
+			{
+				name: 'maxzoom',
+				type: 'number',
+				default: '22',
+				description: 'Highest zoom the tiles cover. Deeper zooms draw from these tiles.'
+			},
+			BOUNDS_PROP,
+			{ name: 'attribution', type: 'string', description: 'Shown by the attribution control.' },
+			VOLATILE_PROP,
 			SOURCE_CHILDREN_PROP,
 			sourceBinding('RasterDEMTileSource')
 		],
@@ -1358,8 +1570,56 @@ export const COMPONENTS: ComponentDoc[] = [
 				description: 'Which part sits on the point.'
 			},
 			{ name: 'offset', type: 'PointLike', description: 'Pixel offset from the anchor.' },
-			{ name: 'rotation', type: 'number', description: 'Rotation in degrees.' },
-			{ name: 'opacity', type: 'string | number', description: 'Marker opacity.' },
+			{
+				name: 'rotation',
+				type: 'number',
+				default: '0',
+				description: 'Rotation in degrees, clockwise, relative to rotationAlignment.'
+			},
+			{
+				name: 'rotationAlignment',
+				type: "'map' | 'viewport' | 'auto'",
+				default: "'auto'",
+				description:
+					"'map' keeps the rotation relative to the map as it turns; 'viewport' and 'auto' relative to the screen."
+			},
+			{
+				name: 'pitchAlignment',
+				type: "'map' | 'viewport' | 'auto'",
+				default: "'auto'",
+				description:
+					"'map' lays the marker on the plane of the map, 'viewport' keeps it facing the screen, and 'auto' follows rotationAlignment."
+			},
+			{ name: 'opacity', type: 'string | number', default: '1', description: 'Marker opacity.' },
+			{
+				name: 'opacityWhenCovered',
+				type: 'string | number',
+				default: '0.2',
+				description: 'Marker opacity while 3D terrain hides its point.'
+			},
+			{
+				name: 'subpixelPositioning',
+				type: 'boolean',
+				default: 'false',
+				description: 'Places the marker without rounding to whole pixels, for smoother movement.'
+			},
+			{
+				name: 'clickTolerance',
+				type: 'number',
+				description:
+					"How many pixels the pointer may move during a click on the marker before it counts as a drag. Unset, the map's clickTolerance."
+			},
+			{
+				name: 'className',
+				type: 'string',
+				description:
+					'Space-separated classes MapLibre adds to the marker element, the default pin or your content.'
+			},
+			{
+				name: 'class',
+				type: 'string',
+				description: 'Classes on the element that holds content. Not used without content.'
+			},
 			{
 				name: 'content',
 				type: 'Snippet<[{ marker: Marker }]>',
@@ -1476,6 +1736,27 @@ export const COMPONENTS: ComponentDoc[] = [
 				default: "'240px'",
 				description: 'CSS max-width of the bubble.'
 			},
+			{
+				name: 'padding',
+				type: 'PaddingOptions',
+				description: 'Pixels from the edges of the map container that the popup keeps clear of.'
+			},
+			{
+				name: 'subpixelPositioning',
+				type: 'boolean',
+				default: 'false',
+				description: 'Places the popup without rounding to whole pixels, for smoother movement.'
+			},
+			{
+				name: 'locationOccludedOpacity',
+				type: 'number | string',
+				description: 'The opacity of the popup while its point is behind the globe.'
+			},
+			{
+				name: 'className',
+				type: 'string',
+				description: 'Space-separated classes added to the popup container.'
+			},
 			{ name: 'children', type: 'Snippet<[{ popup: Popup }]>', description: 'The popup content.' },
 			{ name: 'on<event>', type: '(event) => void', description: 'onopen, onclose.' }
 		],
@@ -1559,7 +1840,8 @@ export const COMPONENTS: ComponentDoc[] = [
 				name: 'atmosphere-blend',
 				type: 'number',
 				description: 'Atmosphere strength on the globe projection.'
-			}
+			},
+			TRANSITION_PROP
 		],
 		notes: [
 			'Unmounting restores what the style shown at that moment declared, also after a style swap.',
@@ -1593,7 +1875,8 @@ export const COMPONENTS: ComponentDoc[] = [
 				default: "'#ffffff'",
 				description: 'Light colour.'
 			},
-			{ name: 'intensity', type: 'number', default: '0.5', description: 'Light strength, 0 to 1.' }
+			{ name: 'intensity', type: 'number', default: '0.5', description: 'Light strength, 0 to 1.' },
+			TRANSITION_PROP
 		],
 		notes: [
 			'Unmounting restores what the style shown at that moment declared, also after a style swap.',
@@ -1677,6 +1960,12 @@ export const COMPONENTS: ComponentDoc[] = [
 				name: 'content',
 				type: '[number, number, number, number]',
 				description: 'The box that text is placed inside.'
+			},
+			{
+				name: 'textFitWidth, textFitHeight',
+				type: 'TextFit',
+				description:
+					"With icon-text-fit, how the image scales across or down to fit its text: 'stretchOrShrink', the same as unset; 'stretchOnly'; or 'proportional', which scales the other way too, to keep the proportions of content."
 			},
 			{
 				name: 'onerror',

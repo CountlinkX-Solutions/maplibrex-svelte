@@ -690,7 +690,7 @@ The component surface is derived from the [official MapLibre GL JS examples](htt
 
 ## Documentation site
 
-`npm run dev` serves a documentation site alongside the library: a page per component with a live demo, generated from a single hand-written registry (`src/docs/registry.ts`), guides listed in `src/docs/guides.ts` with their text in `src/docs/guides/`, plus a playground. Nothing checks the registry or the guides against the components yet, so update them with the component.
+`npm run dev` serves a documentation site alongside the library: a page per component with a live demo, generated from a single hand-written registry (`src/docs/registry.ts`), guides listed in `src/docs/guides.ts` with their text in `src/docs/guides/`, plus a playground. A test fails when the props, required props or bindings in the registry differ from a component's `Props` type; the descriptions and the guides are checked by hand, so update them with the component.
 
 | Route               | What it is                                                                      |
 | ------------------- | ------------------------------------------------------------------------------- |
