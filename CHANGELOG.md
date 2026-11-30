@@ -18,6 +18,8 @@
 - A layer whose `beforeId` names a layer written after it is no longer reported as naming no layer when both mount in the same update after the map has loaded. A missing `beforeId` target is now reported once that update is over (#70).
 - `bounds` on `<MapLibre>`, or in `options`, is no longer undone by the `center` and `zoom` given with it, which the map used to move back to once created. Bound camera props hold the fitted camera, and `bearing` is kept instead of being reset to 0 (#5).
 - `padding` on `<MapLibre>` is compared by value, so an equal padding passed again, as a spread props object does whenever it is replaced, no longer calls `setPadding`, which stopped a camera move or a `<FitBounds>` fit in flight (#73).
+- With `transformStyle` in `options`, a `mapStyle` assigned after a style failed to load, or while one was loading that then failed, loads and is transformed. On maplibre-gl 6.16 and later it never loaded: MapLibre waits for the style it replaces to load, which a failed one never does, and `status` stayed `'loading'` or showed the failed style's error (#32).
+- `transformStyle` in `options` shapes every style on maplibre-gl before 6.16 too. The first style, which MapLibre takes the option for only from 6.16, and a `mapStyle` assigned before a style had loaded or after one failed, were shown untransformed (#32).
 
 ### Changed
 

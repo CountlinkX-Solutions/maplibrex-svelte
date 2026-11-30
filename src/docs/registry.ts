@@ -279,7 +279,7 @@ export const COMPONENTS: ComponentDoc[] = [
 				name: 'options',
 				type: "Partial<Omit<MapOptions, 'container' | 'style'>>",
 				description:
-					'Any other MapOptions, passed to the Map constructor. Read once, when the map is created: later changes have no effect, also for minZoom, maxZoom, minPitch, maxPitch, maxBounds and renderWorldCopies, which MapLibre can change at runtime through setMinZoom, setMaxZoom, setMinPitch, setMaxPitch, setMaxBounds and setRenderWorldCopies on bind:map.'
+					'Any other MapOptions, passed to the Map constructor. Read once, when the map is created: later changes have no effect, also for minZoom, maxZoom, minPitch, maxPitch, maxBounds and renderWorldCopies, which MapLibre can change at runtime through setMinZoom, setMaxZoom, setMinPitch, setMaxPitch, setMaxBounds and setRenderWorldCopies on bind:map. transformStyle given here shapes every style the map shows, also on maplibre-gl before 6.16, where MapLibre does not take it as a map option.'
 			},
 			{ name: 'class', type: 'string', description: 'Applied to the map container element.' },
 			{
@@ -336,6 +336,7 @@ export const COMPONENTS: ComponentDoc[] = [
 		notes: [
 			'A map with no height renders nothing. The container fills its parent by default, so give the parent a height or pass one through style.',
 			'Changing mapStyle swaps the style rather than recreating the map. Once the replacement is usable, the library puts back every source, layer, terrain and feature state in the tree, the layers in markup order, and the other style components apply themselves again.',
+			'options.transformStyle shapes every style before MapLibre validates it, the first one and each mapStyle after it. It receives the style shown before, or undefined for the first style and for one that follows a style that failed to load. Leave out what your components add: the library puts it back after every change, and a source or layer the transform carries over is reported as already there when MapLibre rebuilds the style rather than diffing it. Before maplibre-gl 6.16, which takes transformStyle as a map option, the first style is loaded as it is and transformed once it has loaded.',
 			'Two-way camera binding terminates by comparison, not a mutex: an update that matches where the map already is does nothing.',
 			'The map follows the size of its container by itself, also when the container is shown after display: none or changes size while hidden: there is no map.resize() to call unless options sets trackResize to false. A container with no size is measured as 400 by 300 pixels, so bounds given to a map created hidden is fitted for that size; FitBounds waits for the real one.',
 			'Each camera prop you assign is a target the map keeps moving to until it gets there, so assigning zoom and then center during the animation ends at both. A gesture, or a camera call on the map, ends the move, and the props follow the map from there.',

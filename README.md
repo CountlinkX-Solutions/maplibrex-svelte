@@ -193,6 +193,20 @@ Changing `mapStyle` swaps the style in place rather than recreating the map. A s
 
 `options` passes any other `MapOptions` to the MapLibre `Map` constructor. It is read once, when the map is created, and later changes to it have no effect, also for the options MapLibre can change at runtime, such as `minZoom`, `maxZoom` and `maxBounds`. Use `bind:map` for anything you need to change at runtime, with `map.setMinZoom`, `map.setMaxZoom`, `map.setMaxBounds` and the like.
 
+`options.transformStyle` shapes every style the map shows, the first one and each `mapStyle` after it, before MapLibre validates it: to hide or recolour layers of a basemap, for instance. It receives the style shown before, or `undefined` for the first style and for one that follows a style that failed to load. Leave out what your components add: the library puts it back after every change, and a source or layer the transform carries over is reported as already there when MapLibre rebuilds the style rather than diffing it. MapLibre takes `transformStyle` as a map option from 6.16; on earlier releases the first style is loaded as it is and transformed once it has loaded.
+
+```svelte
+<MapLibre
+	{mapStyle}
+	options={{
+		transformStyle: (previous, next) => ({
+			...next,
+			layers: next.layers.filter((layer) => !layer.id.startsWith('poi'))
+		})
+	}}
+/>
+```
+
 #### Status and errors
 
 `bind:status` says whether the map shows the current `mapStyle`: `'loading'` until the first style is shown and again while a new `mapStyle` loads, `'ready'` once it is shown, and `'error'` when the map could not be created or the current `mapStyle` failed to load. `bind:error` holds the `Error` behind an `'error'` status, and `null` otherwise. `bind:ready` keeps its earlier meaning: it turns `true` at the map's first `load` event, in the same update in which `status` first becomes `'ready'`, and stays `true` while a later style loads or after one fails.

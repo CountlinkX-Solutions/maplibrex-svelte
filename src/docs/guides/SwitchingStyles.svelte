@@ -28,6 +28,16 @@ ${CLOSE_SCRIPT}
     </GeoJSONSource>
   </MapLibre>
 </div>`;
+
+	const transformExample = `<MapLibre
+  {mapStyle}
+  options={{
+    transformStyle: (previous, next) => ({
+      ...next,
+      layers: next.layers.filter((layer) => !layer.id.startsWith('poi'))
+    })
+  }}
+/>`;
 </script>
 
 <p>
@@ -124,3 +134,26 @@ ${CLOSE_SCRIPT}
 		MapLibre also rebuilds on its own when it cannot express the change as a diff.
 	</li>
 </ul>
+
+<h2 id="transform-style">Changing the new style before it is shown</h2>
+<p>
+	To change something in every style the map shows, such as hiding the basemap's points of interest,
+	pass <code>transformStyle</code> through <code>options</code>. It receives the style shown before
+	and the incoming one, and returns the style to show. It runs for the first style and for every
+	switch after it, before MapLibre validates the result. The previous style is
+	<code>undefined</code> for the first style and for a switch made after a style failed to load.
+</p>
+<CodeBlock code={transformExample} />
+<p>
+	Leave out what your components add. The library puts it back after the switch, as on any other
+	style, and a source or layer the transform carries over from the previous style is reported as
+	already there when MapLibre rebuilds the style instead of diffing it.
+</p>
+<p>
+	With a <code>transformStyle</code>, MapLibre transforms the incoming style against the one it
+	replaces, so a switch made while a style is still loading waits for that style to load. When that
+	style fails instead, or failed already, the new one loads all the same: it is loaded as it is and
+	transformed once it has loaded, which for a style URL can show it untransformed for a moment.
+	Before maplibre-gl 6.16, which takes <code>transformStyle</code> as a map option, the first style is
+	loaded the same way.
+</p>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ErrorEvent, Map as MapLibreMap } from 'maplibre-gl';
+	import { ErrorEvent, getVersion, Map as MapLibreMap } from 'maplibre-gl';
 	import type {
 		CameraOptions,
 		LngLatBoundsLike,
@@ -21,6 +21,7 @@
 	} from '../internal/camera.js';
 	import { bindEvents } from '../internal/bind-events.svelte.js';
 	import { deepEqual } from '../internal/deep-equal.js';
+	import { maplibreAtLeast } from '../internal/fit.js';
 	import { createPointerHub } from '../internal/pointer.js';
 	import { createStyleRegistry } from '../internal/registry.js';
 	import { trackStyle, type StyleTracker } from '../internal/style-status.js';
@@ -261,7 +262,8 @@
 					error = nextError;
 				},
 				isOwnError: (candidate) => ownErrors.has(candidate as object),
-				transformStyle: options?.transformStyle
+				transformStyle: options?.transformStyle,
+				firstStyleTransformed: maplibreAtLeast(getVersion(), 6, 16)
 			});
 			tracker = styles;
 			map = instance;
