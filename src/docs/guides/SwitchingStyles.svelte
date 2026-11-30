@@ -84,6 +84,11 @@ ${CLOSE_SCRIPT}
 	<code>getMapContext()</code>. That number goes up each time a style finishes loading, including
 	after a switch, so the effect runs again on the new style.
 </p>
+<p>
+	A source instance you kept from <code>bind:source</code> belonged to the old style too. The
+	binding is <code>null</code> while the source is off the map and holds the new instance once it is back,
+	so read the bound variable when you make a call rather than keeping the instance.
+</p>
 
 <h2 id="status">While the new style loads</h2>
 <p>
