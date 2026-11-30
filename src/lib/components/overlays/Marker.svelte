@@ -107,6 +107,19 @@
 		}
 	});
 
+	/**
+	 * Whether the blocks below that render once the marker exists read it yet.
+	 * From Svelte 5.58.1, a block that reads state an effect writes re-runs at
+	 * once, and copies every write the effects before it made in the same
+	 * flush, so markers mounting together cost the square of their number
+	 * (#103). Until the first marker is built the blocks read this alone, and
+	 * it turns true in a microtask, after the flush, where the writes of every
+	 * marker mounted with this one go in one update. From then on the blocks
+	 * read `marker` and follow it at once, as before.
+	 */
+	let revealed = $state(false);
+	let revealing = false;
+
 	// The element holding `content` is the marker element, and MapLibre keeps
 	// classes of its own on it, which its stylesheet positions the marker by.
 	// Written as `class`, a change would replace them, so the app's classes
@@ -149,6 +162,10 @@
 		});
 
 		marker = instance;
+		if (!revealing) {
+			revealing = true;
+			queueMicrotask(() => (revealed = true));
+		}
 
 		return () => {
 			marker = null;
@@ -296,13 +313,13 @@
 	<!-- `hidden`, not an inline style: a strict CSP blocks style attributes. -->
 	<div hidden aria-hidden="true">
 		<div bind:this={contentNode}>
-			{#if marker}
+			{#if revealed && marker}
 				{@render content?.({ marker })}
 			{/if}
 		</div>
 	</div>
 {/if}
 
-{#if marker}
+{#if revealed && marker}
 	{@render children?.()}
 {/if}
