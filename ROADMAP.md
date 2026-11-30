@@ -4,9 +4,10 @@ Written on 2026-11-25 from an audit of the code at `430dcc2` (two commits after 
 
 ## Where the library stands
 
-- `0.1.0` is on npm. All 41 components have a reference page and a live demo. CI is green on MapLibre GL JS 6.6.0.
-- The happy path is well tested. The paths that break are the ones with no tests: switching styles, layer order, recreating a source, and failure handling.
-- The published docs site has no sidebar and never mentions the mandatory worker step.
+- `0.4.0` is the current release, after `0.1.1`, `0.2.0` and `0.3.0`, each the milestone of that name below, and `0.5.0` is next. Still open from them: #10, the HTML labels row of #12, and demo data hosted where it will not disappear (#26). Releases are published by hand, as `RELEASING.md` says, not from CI: #27 was closed with that smaller scope.
+- At the audit, `0.1.0` was on npm, all 41 components had a reference page and a live demo, and CI was green on MapLibre GL JS 6.6.0.
+- At the audit, the happy path was well tested. The paths that broke were the ones with no tests: switching styles, layer order, recreating a source, and failure handling.
+- At the audit, the published docs site had no sidebar and never mentioned the mandatory worker step.
 - Upstream moved: MapLibre GL JS is at 6.19.0, SvelteKit 3 is the current major, and deck.gl has a dedicated MapLibre package.
 
 The audit read the code and did not run it. Every defect below starts with a failing test (#28) before its fix.
