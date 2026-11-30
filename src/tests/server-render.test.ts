@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'svelte/server';
-import ServerStack from './fixtures/ServerStack.svelte';
+import { svelteOlderThan } from './fixtures/lifecycle.js';
 
 /**
  * What a map puts in server-rendered HTML, for the SSR guide: its container
@@ -8,9 +8,17 @@ import ServerStack from './fixtures/ServerStack.svelte';
  * everything nested in `<MapLibre>` renders once the map exists, so sources,
  * layers, controls, markers and popups add nothing, not even the hidden
  * elements they keep in the browser.
+ *
+ * Skipped before Svelte 5.30: on the 5.16 floor, the toolchain this
+ * repository tests with, Vite 8 and vite-plugin-svelte 7, turns the server
+ * output of a component that binds a child's prop into code that throws
+ * "$$render_inner is not defined". Svelte 5.16 compiles it correctly on its
+ * own; 5.30, 5.35, 5.40 and 5.59 pass here.
  */
 
-const { body } = render(ServerStack);
+const skip = svelteOlderThan('5.30.0');
+// Imported only when it runs, so that a skipped release does not compile it.
+const body = skip ? '' : render((await import('./fixtures/ServerStack.svelte')).default).body;
 
 /** The opening tags in the HTML, without Svelte's hydration comments. */
 const tags = [...body.matchAll(/<([a-z]+)\b([^>]*)>/g)].map(([, name, attributes]) => ({
@@ -18,7 +26,7 @@ const tags = [...body.matchAll(/<([a-z]+)\b([^>]*)>/g)].map(([, name, attributes
 	attributes
 }));
 
-describe('a map rendered on the server', () => {
+describe.skipIf(skip)('a map rendered on the server', () => {
 	it('renders its container, with the class and style passed to it', () => {
 		const containers = tags.filter(({ attributes }) => attributes.includes('data-maplibrex="map"'));
 
