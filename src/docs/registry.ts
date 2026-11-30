@@ -2512,6 +2512,117 @@ export const COMPONENTS: ComponentDoc[] = [
 			'The demo draws points generated on the page, and arcs between the cities of the other demos, over the MapLibre demo tiles.'
 		],
 		demo: 'deck-overlay'
+	},
+
+	{
+		slug: 'terra-draw',
+		name: 'TerraDraw',
+		category: 'integrations',
+		entry: {
+			path: 'maplibrex-svelte/terra-draw',
+			install: 'npm install terra-draw terra-draw-maplibre-gl-adapter'
+		},
+		summary:
+			"Drawing and editing on the map with Terra Draw and its MapLibre adapter: the modes the app makes, a bound mode and bound features, Terra Draw's events, and drawings that stay through a style swap.",
+		usage: `<script lang="ts">
+  import { MapLibre } from 'maplibrex-svelte';
+  import { TerraDraw } from 'maplibrex-svelte/terra-draw';
+  import {
+    TerraDrawPolygonMode,
+    TerraDrawSelectMode,
+    type GeoJSONStoreFeatures
+  } from 'terra-draw';
+
+  // Made here, the modes are new for each mount: Terra Draw takes one once.
+  const modes = [
+    new TerraDrawSelectMode({ flags: { polygon: { feature: { draggable: true } } } }),
+    new TerraDrawPolygonMode()
+  ];
+
+  let mode = $state('polygon');
+  let features = $state<GeoJSONStoreFeatures[]>([]);
+</script>
+
+<MapLibre mapStyle={style}>
+  <TerraDraw {modes} bind:mode bind:features onfinish={(id) => console.log('drawn', id)} />
+</MapLibre>
+<p>{features.length} drawings</p>`,
+		props: [
+			{
+				name: 'modes',
+				type: 'TerraDrawBaseDrawMode[]',
+				required: true,
+				description:
+					"Terra Draw's modes, made by the app, such as new TerraDrawPolygonMode(), so its bundle holds only the modes it uses. Terra Draw takes a mode instance once: a new list of instances makes a new Terra Draw, with the drawings and the mode carried over, and a mode an earlier Terra Draw took is reported."
+			},
+			{
+				name: 'mode',
+				type: 'string',
+				default: "'static'",
+				description:
+					"The mode Terra Draw is in, by its name, such as 'polygon' or 'select'. Bound, it follows the changes Terra Draw makes itself, as selecting a feature does. In 'static', the mode Terra Draw starts in, nothing is drawn. A name not among the modes is reported, and the mode does not change."
+			},
+			{
+				name: 'features',
+				type: 'GeoJSONStoreFeatures[]',
+				description:
+					"The drawings: the features in Terra Draw's store, without the points a mode shows while drawing or editing and without a drawing in progress. Bound, it holds a new array after every change. A new value, or one changed in place, replaces the drawings by id: one whose id is gone is removed, one that changed is replaced, one without an id or with a new id is added and gets an id. A feature needs a mode property naming one of the modes; one Terra Draw refuses is reported and left out."
+			},
+			{
+				name: 'renderBelowLayerId',
+				type: 'string',
+				description:
+					"Draws Terra Draw's layers directly below this layer. Without it, the place of <TerraDraw> among the layer components in the markup decides, as for a layer component. Changing it moves them; one not in the style is reported once, and they are drawn on top until that layer is added."
+			},
+			{
+				name: 'adapterOptions',
+				type: 'object',
+				description:
+					"The options of Terra Draw's MapLibre adapter: prefixId, which names its layers and sources, coordinatePrecision, the minPixelDragDistance options and ignoreMismatchedPointerEvents. Read when Terra Draw is created."
+			},
+			{
+				name: 'options',
+				type: 'object',
+				description:
+					'The other options of the TerraDraw constructor, such as idStrategy, tracked and undoRedo. Read when Terra Draw is created.'
+			},
+			{
+				name: 'onchange',
+				type: '(ids, type, context) => void',
+				description:
+					"Terra Draw's change event: features created, updated or deleted, by drawing or by a new value of features (with origin 'api' in the context), and 'styling'."
+			},
+			{
+				name: 'onfinish',
+				type: '(id, context) => void',
+				description: "Terra Draw's finish event: a feature drawn, or edited, to the end."
+			},
+			{
+				name: 'onselect, ondeselect',
+				type: '(id) => void',
+				description: "Terra Draw's select and deselect events, in a select mode."
+			},
+			{
+				name: 'draw',
+				type: 'TerraDraw | null',
+				description:
+					'Read-only binding to the TerraDraw instance, for the rest of its API, such as undo, getFeaturesAtLngLat or updateModeOptions. null until the map has loaded, and once the component unmounts; new modes make a new one.'
+			}
+		],
+		bindings: ['mode', 'features', 'draw'],
+		notes: [
+			"Terra Draw starts once the map has loaded. Its five layers are placed as one through the library's layer order: above the layer components before <TerraDraw> in the markup and below the ones after it, or directly below renderBelowLayerId.",
+			"A style swap, diffed or rebuilt, drops Terra Draw's sources and layers from the style. The component puts them back where they were and draws every feature again, without stopping Terra Draw: the drawings, the selection, the mode and a drawing in progress stay, no change or ready event fires, and a change made while the new style loads is drawn once it has loaded.",
+			'features is kept in step both ways. What Terra Draw changes is written to it after each change; a value the app writes goes into the store and is then written back as the store holds it, with ids, without what was refused. The default ids are UUIDs: features with ids of another kind need options.idStrategy. Terra Draw also refuses coordinates more precise than coordinatePrecision, 9 decimals by default.',
+			'Make the modes where <TerraDraw> is rendered, as in the example, so they are new each time it mounts. Mounting it again with modes it already took is reported, and nothing is drawn.',
+			'adapterOptions and options are read when Terra Draw is created, which happens again only with new modes. Two <TerraDraw> on one map need different prefixId values.',
+			"When the component unmounts, Terra Draw is stopped: its layers, sources and canvas listeners go, its store is emptied without a change event, so features keeps the drawings, and the map's double-click zoom, which its drawing modes turn off, is put back as it was.",
+			"Terra Draw is imported statically from this entry, which the app imports only where it uses it. To keep it out of the app's first download, import the entry and the modes with import() in the component that shows the map, as the demo does.",
+			'Requires terra-draw 1.25.0 or later, whose deselect event names the feature, and terra-draw-maplibre-gl-adapter 1.2.0 or later, the first with prefixId, by which the component finds its layers.',
+			'On the server it renders nothing and creates no Terra Draw.',
+			'The demo draws over the MapLibre demo tiles and switches to OpenStreetMap and to a blank style; a polygon around Brussels is there from the start.'
+		],
+		demo: 'terra-draw'
 	}
 ];
 
