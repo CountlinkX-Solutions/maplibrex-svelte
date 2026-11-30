@@ -34,7 +34,8 @@
 		"lint": "prettier --check . && eslint .",
 		"format": "prettier --write .",
 		"test:unit": "vitest",
-		"test": "npm run test:unit -- --run"
+		"test": "npm run test:unit -- --run",
+		"measure:markers": "vitest --run --config vitest.measure.config.ts"
 	},
 	"files": [
 		"dist",

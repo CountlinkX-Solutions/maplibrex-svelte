@@ -4,7 +4,7 @@ Component-oriented [MapLibre GL JS](https://maplibre.org/) bindings for Svelte 5
 
 **[Documentation and live demos →](https://countlinkx-solutions.github.io/maplibrex-svelte/)** — every component on its own page, with a working map you can drive.
 
-Guides cover what goes beyond one component: [setup](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/setup/), [server rendering](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/server-rendering/), [switching styles](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/switching-styles/), [layer order](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/layer-order/), [errors and fallback](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/errors-and-fallback/), [GeoJSON data](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/geojson-data/), [selecting features](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/selecting-features/), [accessibility](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/accessibility/), [Content-Security-Policy](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/content-security-policy/), and [migrating](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/migrating/) from the two libraries below.
+Guides cover what goes beyond one component: [setup](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/setup/), [server rendering](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/server-rendering/), [switching styles](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/switching-styles/), [layer order](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/layer-order/), [errors and fallback](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/errors-and-fallback/), [GeoJSON data](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/geojson-data/), [selecting features](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/selecting-features/), [many markers](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/many-markers/), [accessibility](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/accessibility/), [Content-Security-Policy](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/content-security-policy/), and [migrating](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/migrating/) from the two libraries below.
 
 You describe the map as a component tree. The library keeps that tree and the imperative MapLibre instance in sync — adding, updating in place, and tearing down in the right order.
 
@@ -534,7 +534,7 @@ MapLibre gives a `content` snippet no role, no name and no tab stop. `aria-label
 </GeoJSONSource>
 ```
 
-Markers follow the features in view as the map moves: one that stays in view is moved, not built anew, which needs feature ids (or `promoteId`, or a `key` function), and one that leaves is unmounted. At most `limit` markers are shown, 500 by default, those closest to the centre of the map. A feature that is not a point gets none. The source needs no layer of yours: the component adds one that draws nothing, since MapLibre loads no tile of a source no layer draws. `label`, `tabindex` and `onclick` give every marker what they give a `<Marker>`.
+Markers follow the features in view as the map moves: one that stays in view is moved, not built anew, which needs feature ids (or `promoteId`, or a `key` function), and one that leaves is unmounted. At most `limit` markers are shown, 500 by default, those closest to the centre of the map. A feature that is not a point gets none. The source needs no layer of yours: the component adds one that draws nothing, since MapLibre loads no tile of a source no layer draws. `label`, `tabindex` and `onclick` give every marker what they give a `<Marker>`. The [Many markers guide](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/many-markers/) says when to use it rather than a `<Marker>` per point or a layer, with numbers measured on one machine.
 
 ### Style state
 
@@ -863,6 +863,7 @@ npm run check        # svelte-check
 npm run test         # unit tests plus real-WebGL component tests
 npm run lint
 npm run prepack      # build the distributable and validate it with publint
+npm run measure:markers  # the Many markers guide's measurement: slow and heavy, run it alone
 ```
 
 Component tests run in headless Chromium against a real map with an inline, empty style — no mocks and no network.
