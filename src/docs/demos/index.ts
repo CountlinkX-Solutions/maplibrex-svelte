@@ -3,6 +3,7 @@ import BasicMap from './BasicMap.svelte';
 import AttributionControlDemo from './AttributionControlDemo.svelte';
 import BackgroundLayerDemo from './BackgroundLayerDemo.svelte';
 import CanvasSourceDemo from './CanvasSourceDemo.svelte';
+import ClusterDemo from './ClusterDemo.svelte';
 import ColorReliefLayerDemo from './ColorReliefLayerDemo.svelte';
 import ControlDemo from './ControlDemo.svelte';
 import CustomControlDemo from './CustomControlDemo.svelte';
@@ -48,6 +49,7 @@ export const DEMOS: Record<string, Component> = {
 	'fit-bounds': FitBoundsDemo,
 	controls: ControlsDemo,
 	geojson: GeoJsonDemo,
+	clusters: ClusterDemo,
 	hover: HoverDemo,
 	image: ImageDemo,
 	'layer-style': LayerStyleDemo,

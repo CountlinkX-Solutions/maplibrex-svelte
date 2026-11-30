@@ -31,7 +31,7 @@ async function mountCamera(options: Options = {}) {
 	let map: MapLibreMap | null = null;
 	let controls: CameraControls | null = null;
 
-	await render(CameraStack, {
+	let props = {
 		initial: START,
 		...options,
 		oncontrols: (value: CameraControls) => {
@@ -40,7 +40,8 @@ async function mountCamera(options: Options = {}) {
 		onmapready: (instance: MapLibreMap) => {
 			map = instance;
 		}
-	});
+	};
+	const screen = await render(CameraStack, props);
 	await vi.waitFor(() => expect(map).not.toBeNull(), WAIT);
 	await settle();
 
@@ -50,8 +51,18 @@ async function mountCamera(options: Options = {}) {
 		camera.set(next);
 		await tick();
 	};
+	/**
+	 * Renders the fixture again with `next` merged into its props. The test
+	 * renderer replaces the whole props object, so every prop is read again,
+	 * as with a spread props object.
+	 */
+	const rerender = async (next: Partial<Options>) => {
+		props = { ...props, ...next };
+		await screen.rerender(props);
+		await tick();
+	};
 
-	return { map: map as unknown as MapLibreMap, camera, set };
+	return { map: map as unknown as MapLibreMap, camera, set, rerender };
 }
 
 function nextEvent(map: MapLibreMap, type: keyof MapEventType): Promise<void> {
@@ -238,5 +249,43 @@ describe('camera targets (#18)', () => {
 		await set({ zoom: 3 });
 		await atRest(map);
 		expect(map.getZoom()).toBeCloseTo(3, 6);
+	});
+});
+
+/**
+ * Issue #73: `setPadding` stops a camera move in flight, so `padding` read
+ * again with the same value, as a spread props object makes every prop be
+ * read again, must not call it.
+ */
+describe('padding during a camera move (#73)', () => {
+	const PADDING: PaddingOptions = { top: 40, bottom: 0, left: 20, right: 0 };
+
+	it.each([
+		{ label: 'the same object', again: () => PADDING },
+		{ label: 'an equal copy', again: () => ({ ...PADDING }) }
+	])('lets the move reach its target when padding is read again as $label', async ({ again }) => {
+		const { map, set, rerender } = await mountCamera({ padding: PADDING });
+		const setPadding = vi.spyOn(map, 'setPadding');
+
+		const moving = nextEvent(map, 'move');
+		await set({ zoom: 6 });
+		await moving;
+		await rerender({ padding: again() });
+		await atRest(map);
+
+		expect(setPadding).not.toHaveBeenCalled();
+		expect(map.getZoom()).toBeCloseTo(6, 6);
+		expect(map.getPadding()).toEqual(PADDING);
+	});
+
+	it('still sets a padding that changed by value', async () => {
+		const { map, rerender } = await mountCamera({ padding: PADDING });
+		const setPadding = vi.spyOn(map, 'setPadding');
+
+		await rerender({ padding: { ...PADDING, top: 60 } });
+		await atRest(map);
+
+		expect(setPadding).toHaveBeenCalledTimes(1);
+		expect(map.getPadding()).toEqual({ ...PADDING, top: 60 });
 	});
 });

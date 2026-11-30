@@ -1,5 +1,6 @@
 import type { Component } from 'svelte';
 import ErrorsAndFallback from './ErrorsAndFallback.svelte';
+import GeoJSONData from './GeoJSONData.svelte';
 import LayerOrder from './LayerOrder.svelte';
 import SwitchingStyles from './SwitchingStyles.svelte';
 
@@ -7,5 +8,6 @@ import SwitchingStyles from './SwitchingStyles.svelte';
 export const GUIDE_PAGES: Record<string, Component> = {
 	'switching-styles': SwitchingStyles,
 	'layer-order': LayerOrder,
-	'errors-and-fallback': ErrorsAndFallback
+	'errors-and-fallback': ErrorsAndFallback,
+	'geojson-data': GeoJSONData
 };

@@ -1,9 +1,10 @@
-<script lang="ts">
+<script lang="ts" generics="TSource extends MapLibreSource = MapLibreSource">
 	import type {
 		GeoJSONSource,
 		ImageSource,
 		Map as MapLibreMap,
 		RasterTileSource,
+		Source as MapLibreSource,
 		VectorTileSource
 	} from 'maplibre-gl';
 	import { untrack, type Snippet } from 'svelte';
@@ -22,9 +23,15 @@
 		spec: AnySourceSpecification;
 		/** Layers nested here inherit this source id automatically. */
 		children?: Snippet<[{ id: string }]>;
+		/**
+		 * Read-only binding to MapLibre's source instance, for the calls this
+		 * component does not cover. `null` until the source is in the style and
+		 * whenever it is out of it; a recreate and a style swap make a new one.
+		 */
+		source?: TSource | null;
 	};
 
-	let { id, spec, children }: Props = $props();
+	let { id, spec, children, source = $bindable(null) }: Props = $props();
 
 	const context = getMapContext();
 	const registry = getStyleRegistry();
@@ -45,6 +52,15 @@
 	let applied: AnySourceSpecification | undefined;
 	let registration: SourceRegistration | undefined;
 
+	/**
+	 * Passes on the instance in the style, or `null`. Written only when it
+	 * changes: the setters keep the instance, and an app may run an effect on
+	 * the binding.
+	 */
+	function bind(next: TSource | null): void {
+		if (source !== next) source = next;
+	}
+
 	setSourceContext({
 		get id() {
 			return id;
@@ -64,14 +80,17 @@
 			id: sourceId,
 			add: (map) => {
 				map.addSource(sourceId, spec);
-				if (!map.getSource(sourceId)) return false;
+				const instance = map.getSource<TSource>(sourceId);
+				if (!instance) return false;
 				applied = spec;
 				inStyle = true;
 				added = true;
+				bind(instance);
 			},
 			remove: (map) => {
 				inStyle = false;
 				applied = undefined;
+				bind(null);
 				// Layers the app added by hand would make MapLibre refuse the removal
 				// and leave the source behind, which a remount then trips over.
 				removeLayersUsingSource(map, sourceId);
@@ -80,6 +99,7 @@
 			reset: () => {
 				inStyle = false;
 				applied = undefined;
+				bind(null);
 			}
 		});
 		registration = current;

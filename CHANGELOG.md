@@ -10,12 +10,14 @@
 - `bind:hovered` on the same layer components holds the layer's top-most feature under the pointer, or `null`, and is written only when that feature changes (#37).
 - `<FitBounds>` fits the camera to `bounds` when it mounts with them and whenever their corners change, so the map follows data that arrives after it, without `bind:map`. A new array with the same corners does not fit again, and changing `refit` fits again on demand. It takes the options of MapLibre's `fitBounds` as props, `absolutePadding` included, which frames the bounds the same way on maplibre-gl before 6.12. Bound camera props end at the fitted camera. A fit made before the map has loaded goes straight to the bounds, one asked for while the container has no size waits until it has one, and a container shown in the same update is measured first, with no `map.resize()`. The `FitBoundsOptions` type is exported from `maplibre-gl` (#5).
 - `bind:visibleBounds` on `<MapLibre>` holds the bounds of what the map shows, `[[west, south], [east, north]]`, for loading the data in view without `bind:map`. It is written once the map has loaded and again each time a move ends somewhere else, not on every frame. The `LngLatBoundsTuple` type is exported (#35).
+- `bind:source` on `<GeoJSONSource>`, `<VectorSource>`, `<RasterSource>`, `<RasterDEMSource>`, `<ImageSource>`, `<VideoSource>`, `<CanvasSource>` and `<Source>` holds MapLibre's source instance, typed for each component, for calls such as `getClusterExpansionZoom` without `bind:map` and `map.getSource`. It is `null` until the source is in the style and whenever it is out of it, follows a recreate and a style swap to the new instance, and is written only when the instance changes (#34).
 
 ### Fixed
 
 - A prop dropped from `<Light>` or `<Sky>`, or set to `undefined`, while the component stays mounted goes back to what the style declares, or to MapLibre's default, instead of staying on the map. Setting one to `undefined` no longer makes MapLibre reject the whole update, and unmounting afterwards puts back the style's light or sky in full (#67).
 - A layer whose `beforeId` names a layer written after it is no longer reported as naming no layer when both mount in the same update after the map has loaded. A missing `beforeId` target is now reported once that update is over (#70).
 - `bounds` on `<MapLibre>`, or in `options`, is no longer undone by the `center` and `zoom` given with it, which the map used to move back to once created. Bound camera props hold the fitted camera, and `bearing` is kept instead of being reset to 0 (#5).
+- `padding` on `<MapLibre>` is compared by value, so an equal padding passed again, as a spread props object does whenever it is replaced, no longer calls `setPadding`, which stopped a camera move or a `<FitBounds>` fit in flight (#73).
 
 ### Changed
 
@@ -26,6 +28,8 @@
 - The hover demo keeps hover state with `manageHoverState`, selects with `<FeatureEvents>` and clears the selection on a click on empty map, with no `bind:map`. The `<FeatureState>` examples show a selection beside that hover state instead of a hover written by hand, and the errors guide lists the new report (#37).
 - The README and the reference say that the map follows a container shown after `display: none`, resized while hidden or resized with its parent, with no `map.resize()`, which maplibre-gl 6.10 and 6.19 both do, and that `bounds` given to a map created in a hidden container is fitted for 400 by 300 pixels (#35).
 - The README and the reference no longer say that a `beforeId` naming no layer is always reported: it is not while a layer component with that id is mounted and waiting. The `fallback` description says it is shown for any error the MapLibre `Map` constructor throws, not only a missing WebGL2 context.
+- A cluster recipe in the README and on the `<GeoJSONSource>` page zooms into a clicked cluster with `<FeatureEvents>`, `bind:source` and the bound camera props. The page's live demo does that and lists the points of the clicked cluster with `getClusterLeaves`, with no `bind:map` (#34).
+- A new guide, GeoJSON data, and the README and the `<GeoJSONSource>` page say that `data` is compared by reference, so a change made in place, on `$state` data too, never reaches the map, and how to send a diff with `updateData` from `bind:source`: it needs feature ids or `promoteId`, it works on a clustered source, and it is gone when the library sends `data` again, after a new `data`, a recreate or a style swap, unless the same change is applied to `data` in place once `updateData` has resolved. The guide also has the cluster recipe and its demo (#19).
 
 ## 0.3.0
 

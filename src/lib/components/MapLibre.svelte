@@ -20,6 +20,7 @@
 		type CameraValues
 	} from '../internal/camera.js';
 	import { bindEvents } from '../internal/bind-events.svelte.js';
+	import { deepEqual } from '../internal/deep-equal.js';
 	import { createPointerHub } from '../internal/pointer.js';
 	import { createStyleRegistry } from '../internal/registry.js';
 	import { trackStyle, type StyleTracker } from '../internal/style-status.js';
@@ -53,7 +54,9 @@
 		bounds?: LngLatBoundsLike;
 		/**
 		 * Insets the viewport, which moves the vanishing point off centre.
-		 * Unsetting it goes back to no padding.
+		 * Compared by value: setting the map's padding stops a camera move in
+		 * flight, so an equal padding passed again is not set. Unsetting it
+		 * goes back to no padding.
 		 */
 		padding?: PaddingOptions;
 		/** Enables or disables gesture handlers at runtime. Omitted keys are left alone. */
@@ -463,20 +466,28 @@
 		});
 	});
 
-	/** This component has set the map's padding, which unsetting the prop takes back. */
-	let padded = false;
+	/**
+	 * The padding this component set on the map, which unsetting the prop
+	 * takes back. A copy, so that an object changed in place and passed again
+	 * still differs from it.
+	 */
+	let padded: { instance: MapLibreMap; padding: PaddingOptions } | null = null;
 
+	// Compared by value: `setPadding` stops a camera move in flight, and an
+	// equal padding is read again whenever a spread props object is replaced.
 	$effect(() => {
 		const instance = map;
 		const next = padding;
 		if (!instance) return;
 
 		untrack(() => {
+			const current = padded?.instance === instance ? padded.padding : undefined;
 			if (next !== undefined) {
-				padded = true;
+				if (current !== undefined && deepEqual(current, next)) return;
+				padded = { instance, padding: { ...next } };
 				instance.setPadding(next);
-			} else if (padded) {
-				padded = false;
+			} else if (current !== undefined) {
+				padded = null;
 				instance.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
 			}
 		});
