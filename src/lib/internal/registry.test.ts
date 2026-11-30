@@ -456,6 +456,51 @@ describe('style registry: draw order', () => {
 		expect(map.log).toEqual(['add a', 'add b']);
 	});
 
+	// `<TerraDraw>` puts five layers in the style as one entry, placed by its
+	// bottom layer, and must keep them together wherever the registry moves it.
+	it('moves an entry of several layers through its own move, as one', () => {
+		const { map, registry, layer } = setup({ layers: ['basemap'] });
+		registry.start(map);
+		const group = ['g-fill', 'g-line', 'g-point'];
+		const anchor = { position: 2 };
+		const moveGroup = (target: FakeMap, beforeId?: string) => {
+			for (const id of group) target.moveLayer(id, beforeId);
+		};
+
+		registry.addDependent(layer('a', 1));
+		const entry = registry.addDependent({
+			source: undefined,
+			layer: { id: 'g-fill', anchor },
+			apply: (target, beforeId) => {
+				for (const id of group) target.addLayer(id, undefined, beforeId);
+			},
+			move: moveGroup,
+			unapply: (target) => {
+				for (const id of group) target.removeLayer(id);
+			}
+		});
+		const top = registry.addDependent(layer('top', 3));
+		expect(map.order).toEqual(['basemap', 'a', ...group, 'top']);
+
+		entry.setBeforeId('a');
+		expect(map.order).toEqual(['basemap', ...group, 'a', 'top']);
+		entry.setBeforeId(undefined);
+		expect(map.order).toEqual(['basemap', 'a', ...group, 'top']);
+
+		// A layer placed below another follows it there, all of its layers.
+		entry.setBeforeId('top');
+		top.setBeforeId('a');
+		expect(map.order).toEqual(['basemap', ...group, 'top', 'a']);
+		top.setBeforeId(undefined);
+		entry.setBeforeId(undefined);
+		expect(map.order).toEqual(['basemap', 'a', ...group, 'top']);
+
+		// A keyed `{#each}` moved the entry's anchor above `a`.
+		anchor.position = 0;
+		registry.reorder();
+		expect(map.order).toEqual(['basemap', ...group, 'a', 'top']);
+	});
+
 	it('puts layers back in markup order when their anchors move', () => {
 		const { map, registry } = setup();
 		registry.start(map);

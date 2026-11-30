@@ -169,15 +169,16 @@ The library requires maplibre-gl 6.11.1 or later because 6.10.0 and 6.11.0 sanit
 
 ## Requirements
 
-|                  |                                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------------ |
-| Svelte           | 5.16 or later (runes)                                                                            |
-| MapLibre GL JS   | 6.11.1 or later                                                                                  |
-| TypeScript       | optional, but every component is fully typed                                                     |
-| Vite             | 5 to 8, only for `maplibrex-svelte/vite`                                                         |
-| pmtiles          | 4, only for `maplibrex-svelte/pmtiles`                                                           |
-| maplibre-contour | 0.1.1 or later, only for `maplibrex-svelte/contour`                                              |
-| deck.gl          | `@deck.gl/core` and `@deck.gl/maplibre` 9.4.2 or a later 9.x, only for `maplibrex-svelte/deckgl` |
+|                  |                                                                                                                     |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Svelte           | 5.16 or later (runes)                                                                                               |
+| MapLibre GL JS   | 6.11.1 or later                                                                                                     |
+| TypeScript       | optional, but every component is fully typed                                                                        |
+| Vite             | 5 to 8, only for `maplibrex-svelte/vite`                                                                            |
+| pmtiles          | 4, only for `maplibrex-svelte/pmtiles`                                                                              |
+| maplibre-contour | 0.1.1 or later, only for `maplibrex-svelte/contour`                                                                 |
+| deck.gl          | `@deck.gl/core` and `@deck.gl/maplibre` 9.4.2 or a later 9.x, only for `maplibrex-svelte/deckgl`                    |
+| Terra Draw       | `terra-draw` 1.25.0 and `terra-draw-maplibre-gl-adapter` 1.2.0 or later 1.x, only for `maplibrex-svelte/terra-draw` |
 
 ## Design
 
@@ -770,6 +771,35 @@ npm install @deck.gl/core @deck.gl/maplibre @deck.gl/layers
 ```
 
 `<DeckOverlay>` adds the `MapLibreOverlay` of `@deck.gl/maplibre` to the map once it has loaded, and removes it when it unmounts. `@deck.gl/core` and `@deck.gl/maplibre` are the peers, from 9.4.2; `@deck.gl/layers`, or any other layer package, is what the app draws with. Install deck.gl's packages at one version: `@deck.gl/layers` 9.4.2 does not compile its shaders on `@deck.gl/core` 9.4.0. `layers` and every other prop of `MapLibreOverlay`, under deck.gl's own names (`onClick`, `onHover`, `getTooltip`, `pickingRadius`…), are handed to the same overlay when they change; one unset goes back to deck.gl's default. `bind:overlay` holds the overlay, for `pickObject` and `pickObjects`. Overlaid, the default, deck.gl draws on a canvas of its own over the map. `interleaved` draws in MapLibre's WebGL2 context, between the style's layers: a deck layer's `beforeId` puts it directly below a layer of the style or one a layer component adds, the others stay above every layer, and both modes draw through a style swap. A `beforeId` not in the style is reported once and the deck layer is drawn on top until that layer is added. deck.gl fixes `interleaved` when the overlay is created, so changing it makes a new one. deck.gl's layer types leave `beforeId` out, hence the second type parameter above. Its [reference page](https://countlinkx-solutions.github.io/maplibrex-svelte/docs/deck-overlay/) has a live demo that switches between the two modes.
+
+### Terra Draw
+
+```sh
+npm install terra-draw terra-draw-maplibre-gl-adapter
+```
+
+```svelte
+<script lang="ts">
+	import { MapLibre } from 'maplibrex-svelte';
+	import { TerraDraw } from 'maplibrex-svelte/terra-draw';
+	import { TerraDrawPolygonMode, TerraDrawSelectMode, type GeoJSONStoreFeatures } from 'terra-draw';
+
+	// Made here, the modes are new for each mount: Terra Draw takes one once.
+	const modes = [
+		new TerraDrawSelectMode({ flags: { polygon: { feature: { draggable: true } } } }),
+		new TerraDrawPolygonMode()
+	];
+
+	let mode = $state('polygon');
+	let features = $state<GeoJSONStoreFeatures[]>([]);
+</script>
+
+<MapLibre mapStyle={style}>
+	<TerraDraw {modes} bind:mode bind:features onfinish={(id) => console.log('drawn', id)} />
+</MapLibre>
+```
+
+`<TerraDraw>` starts [Terra Draw](https://github.com/JamesLMilner/terra-draw) with its MapLibre adapter once the map has loaded, with the modes the app makes, so the app bundles only those. `mode` and `features` bind both ways: `features` holds the drawings, without guidance points or a drawing in progress, after every change, and a value the app writes replaces them by id, with what Terra Draw refuses reported through `onerror`. `onchange`, `onfinish`, `onselect` and `ondeselect` are Terra Draw's events, and `bind:draw` holds the instance for the rest of its API. Drawings survive a style swap, diffed or rebuilt, with the selection, the mode and a drawing in progress: the component puts Terra Draw's sources and layers back and draws everything again, without stopping it. Its layers take their place among the layer components by the markup, or below `renderBelowLayerId`. Terra Draw takes a mode instance once, so make the modes where `<TerraDraw>` is rendered. The peers are `terra-draw` 1.25.0 or later and `terra-draw-maplibre-gl-adapter` 1.2.0 or later. Its [reference page](https://countlinkx-solutions.github.io/maplibrex-svelte/docs/terra-draw/) has a live demo with a style switch.
 
 ## Provenance
 

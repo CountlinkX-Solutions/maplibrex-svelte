@@ -47,6 +47,37 @@ export function clickMouse(map: MapLibreMap, lngLat: LngLatLike): void {
 	dispatch(map, mouse('click', at, { button: 0 }));
 }
 
+/**
+ * The primary mouse pointer moving to `lngLat`, as pointer events alone with
+ * `isPrimary` set, as a browser fires them: Terra Draw reads pointer events
+ * on the canvas and ignores one that is not primary, which `moveMouse` and
+ * `clickMouse` dispatch.
+ */
+export function movePointer(map: MapLibreMap, lngLat: LngLatLike): void {
+	const at = clientPoint(map, lngLat);
+	dispatch(map, primary('pointermove', at, { button: -1, buttons: 0 }));
+}
+
+/** The primary mouse pointer moving to `lngLat`, pressed and released there. */
+export function clickPointer(map: MapLibreMap, lngLat: LngLatLike): void {
+	const at = clientPoint(map, lngLat);
+	dispatch(map, primary('pointermove', at, { button: -1, buttons: 0 }));
+	dispatch(map, primary('pointerdown', at, { button: 0, buttons: 1 }));
+	dispatch(map, primary('pointerup', at, { button: 0, buttons: 0 }));
+}
+
+function primary(type: string, at: { clientX: number; clientY: number }, init: PointerEventInit) {
+	return new PointerEvent(type, {
+		bubbles: true,
+		cancelable: true,
+		pointerId: 1,
+		pointerType: 'mouse',
+		isPrimary: true,
+		...at,
+		...init
+	});
+}
+
 /** The mouse leaving the map for the page around it. */
 export function leaveMap(map: MapLibreMap): void {
 	dispatch(map, mouse('mouseout', { clientX: 0, clientY: 0 }, { relatedTarget: document.body }));

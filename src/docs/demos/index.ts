@@ -38,6 +38,7 @@ import RasterSourceDemo from './RasterSourceDemo.svelte';
 import ScaleControlDemo from './ScaleControlDemo.svelte';
 import SourceDemo from './SourceDemo.svelte';
 import TerrainControlDemo from './TerrainControlDemo.svelte';
+import TerraDrawDemo from './TerraDrawDemo.svelte';
 import TerrainDemo from './TerrainDemo.svelte';
 import VectorSourceDemo from './VectorSourceDemo.svelte';
 import VideoSourceDemo from './VideoSourceDemo.svelte';
@@ -88,5 +89,6 @@ export const DEMOS: Record<string, Component> = {
 	'data-protocol': ProtocolDemo,
 	pmtiles: PMTilesDemo,
 	contour: ContourDemo,
-	'deck-overlay': DeckOverlayDemo
+	'deck-overlay': DeckOverlayDemo,
+	'terra-draw': TerraDrawDemo
 };

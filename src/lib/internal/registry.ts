@@ -70,6 +70,13 @@ export interface DependentEntry<M, A> {
 	 * `false` means the map refused it, which MapLibre reports on its own.
 	 */
 	apply(map: M, beforeId: string | undefined): boolean | void;
+	/**
+	 * For a layer entry that puts several layers in the style, such as
+	 * `<TerraDraw>`: moves them all directly below `beforeId`, or on top, in
+	 * their order. `layer.id` is then the bottom one, which places the others.
+	 * Without it the registry moves `layer.id` alone.
+	 */
+	move?(map: M, beforeId: string | undefined): void;
 	/** Takes it out of a style that is still usable, before its source goes. */
 	unapply(map: M): void;
 	/** The style no longer holds it: forget it without touching the map. */
@@ -266,6 +273,16 @@ export function createStyleRegistry<M extends RegistryMap = MapLibreMap, A = Nod
 		return next?.entry.layer.id;
 	}
 
+	/** Moves the layer of `record`, or all of its layers, directly below `beforeId` or on top. */
+	function moveRecord(current: M, record: LayerRecord<M, A>, beforeId: string | undefined): void {
+		const { entry } = record;
+		run(
+			() =>
+				entry.move ? entry.move(current, beforeId) : current.moveLayer(entry.layer.id, beforeId),
+			undefined
+		);
+	}
+
 	/** Layers placed explicitly before `id` follow it wherever it went. */
 	function followTarget(id: string): void {
 		if (!map) return;
@@ -273,7 +290,7 @@ export function createStyleRegistry<M extends RegistryMap = MapLibreMap, A = Nod
 
 		for (const other of dependents) {
 			if (!isLayer(other) || other.beforeId !== id || !inStyle(other)) continue;
-			run(() => current.moveLayer(other.entry.layer.id, id), undefined);
+			moveRecord(current, other, id);
 		}
 	}
 
@@ -476,8 +493,7 @@ export function createStyleRegistry<M extends RegistryMap = MapLibreMap, A = Nod
 					if (!map || !inStyle(record)) return;
 
 					const current = map;
-					const target = placement(record);
-					run(() => current.moveLayer(record.entry.layer.id, target), undefined);
+					moveRecord(current, record, placement(record));
 					followTarget(record.entry.layer.id);
 				},
 				unregister() {
@@ -563,11 +579,12 @@ export function createStyleRegistry<M extends RegistryMap = MapLibreMap, A = Nod
 			// above it. Layers already in order stay where they are.
 			let order = current.getLayersOrder();
 			for (let index = placed.length - 2; index >= 0; index -= 1) {
-				const { id } = placed[index].entry.layer;
+				const record = placed[index];
+				const { id } = record.entry.layer;
 				const successor = placed[index + 1].entry.layer.id;
 				if (order.indexOf(id) < order.indexOf(successor)) continue;
 
-				run(() => current.moveLayer(id, successor), undefined);
+				moveRecord(current, record, successor);
 				order = current.getLayersOrder();
 				followTarget(id);
 			}

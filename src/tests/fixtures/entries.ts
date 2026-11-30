@@ -14,7 +14,8 @@
 export const INTEGRATIONS: ReadonlyArray<{ name: string; peers: readonly string[] }> = [
 	{ name: 'pmtiles', peers: ['pmtiles'] },
 	{ name: 'contour', peers: ['maplibre-contour'] },
-	{ name: 'deckgl', peers: ['@deck.gl/core', '@deck.gl/maplibre'] }
+	{ name: 'deckgl', peers: ['@deck.gl/core', '@deck.gl/maplibre'] },
+	{ name: 'terra-draw', peers: ['terra-draw', 'terra-draw-maplibre-gl-adapter'] }
 ];
 
 /** The import path of an entry: `maplibrex-svelte`, or `maplibrex-svelte/<name>`. */
