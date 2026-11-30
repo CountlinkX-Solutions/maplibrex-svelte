@@ -264,7 +264,7 @@ function layerDoc(
 			'Layers are drawn in markup order: each goes below the next layer component after it, or on top of the style when there is none, also when it mounts later inside an {#if} or {#each}. beforeId overrides this for one layer.',
 			'A beforeId that names no layer is reported through onerror once, unless a layer component with that id is mounted and waiting to be added. The layer is added on top, and moves below that layer if a layer component adds it later.',
 			'Paint and layout changes are pushed property by property. Recreating a layer to change one colour would drop its tiles and restart every transition.',
-			"paint and layout are typed with MapLibre's own layer specifications, so a property MapLibre adds, such as the *-layer-blend properties of 6.18, is accepted as soon as the installed types know it. A maplibre-gl release that does not know a property refuses the layer and reports it through onerror.",
+			"paint and layout are typed with MapLibre's own layer specifications, so a property MapLibre adds, such as the *-layer-blend properties of 6.18, or a value, such as the blend modes 6.20 adds to them, is accepted as soon as the installed types know it. A maplibre-gl release that does not know the property or the value refuses the layer and reports it through onerror.",
 			...(extra.props === HOVERABLE_LAYER_PROPS ? [HOVER_NOTE] : [])
 		],
 		...(extra.props === HOVERABLE_LAYER_PROPS ? { bindings: ['hovered'] } : {}),

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+
+Developed and tested against maplibre-gl 6.20.
+
+### Documentation
+
+- The README and the layer pages say what maplibre-gl 6.20 adds that needs nothing new from the library: ten more blend modes for `fill-layer-blend`, `line-layer-blend` and `raster-layer-blend`, from `difference` to `saturation`, and a `fill-extrusion-opacity` read from the feature. A release before 6.20 refuses a layer with either and reports it through `onerror`. Specs pin both sides (#85).
+
 ## 0.4.0
 
 Clicks and hover with the features under the pointer, fitting the camera to data, the visible bounds, cluster expansion and GeoJSON diffs no longer need the raw map, and a control without a position now goes where MapLibre puts it.
