@@ -242,7 +242,8 @@ export const COMPONENTS: ComponentDoc[] = [
 			{
 				name: 'bounds',
 				type: 'LngLatBoundsLike',
-				description: 'Applied once on creation. Use map.fitBounds afterwards.'
+				description:
+					'Fitted once, on creation, in place of center and zoom, which then hold the fitted camera when bound. bearing and pitch still apply. Use map.fitBounds afterwards.'
 			},
 			{
 				name: 'cameraMode',

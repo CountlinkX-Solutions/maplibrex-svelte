@@ -44,7 +44,11 @@
 		bearing?: number;
 		/** Two-way. */
 		pitch?: number;
-		/** Applied once on creation; use `map.fitBounds` afterwards. */
+		/**
+		 * Fitted once, on creation, in place of `center` and `zoom`, which then
+		 * hold the fitted camera when bound; `bearing` and `pitch` still apply.
+		 * Use `map.fitBounds` afterwards.
+		 */
 		bounds?: LngLatBoundsLike;
 		/**
 		 * Insets the viewport, which moves the vanishing point off centre.
@@ -207,6 +211,7 @@
 			error = null;
 			failure = null;
 
+			const fitsBounds = (bounds ?? options?.bounds) !== undefined;
 			let instance: MapLibreMap;
 			try {
 				instance = new MapLibreMap({
@@ -217,7 +222,13 @@
 					...(zoom !== undefined && { zoom }),
 					...(bearing !== undefined && { bearing }),
 					...(pitch !== undefined && { pitch }),
-					...(bounds !== undefined && { bounds })
+					...(bounds !== undefined && { bounds }),
+					// MapLibre fits `bounds` at bearing 0 unless told otherwise, while
+					// `bounds` stands in for `center` and `zoom` alone.
+					...(fitsBounds &&
+						bearing !== undefined && {
+							fitBoundsOptions: { bearing, ...options?.fitBoundsOptions }
+						})
 				});
 			} catch (thrown) {
 				// From maplibre-gl 6.7 a missing WebGL context always ends here, as a
@@ -242,6 +253,10 @@
 			tracker = styles;
 			map = instance;
 			pointer.start(instance);
+			// MapLibre fits `bounds` after applying the camera props, so the map is
+			// not where they say. Unless they say so too, the camera props would
+			// take it back there.
+			if (fitsBounds) writeBack(instance);
 
 			const subscriptions = [
 				instance.on('load', () => {
@@ -326,25 +341,31 @@
 	/** A camera call of this component is running, which ends the move it replaces. */
 	let commanding = false;
 
+	/**
+	 * Writes where the map is to each camera prop that disagrees with it. What
+	 * was written is kept so that the props -> map effect can tell these
+	 * writes from a value the parent assigned.
+	 */
+	function writeBack(instance: MapLibreMap): void {
+		const nextCenter = instance.getCenter();
+		if (!sameLngLat(center, nextCenter)) {
+			center = written.center = [nextCenter.lng, nextCenter.lat];
+		}
+		if (!sameNumber(zoom, instance.getZoom())) zoom = written.zoom = instance.getZoom();
+		if (!sameNumber(bearing, instance.getBearing())) {
+			bearing = written.bearing = instance.getBearing();
+		}
+		if (!sameNumber(pitch, instance.getPitch())) pitch = written.pitch = instance.getPitch();
+	}
+
 	// Map -> props. Every frame of a move is written back, including the frames
 	// of an animation this component started, so a bound prop shows where the
-	// map is. What was written is kept so that the opposite effect can tell
-	// these writes from a value the parent assigned.
+	// map is.
 	$effect(() => {
 		const instance = map;
 		if (!instance) return;
 
-		const sync = () => {
-			const nextCenter = instance.getCenter();
-			if (!sameLngLat(center, nextCenter)) {
-				center = written.center = [nextCenter.lng, nextCenter.lat];
-			}
-			if (!sameNumber(zoom, instance.getZoom())) zoom = written.zoom = instance.getZoom();
-			if (!sameNumber(bearing, instance.getBearing())) {
-				bearing = written.bearing = instance.getBearing();
-			}
-			if (!sameNumber(pitch, instance.getPitch())) pitch = written.pitch = instance.getPitch();
-		};
+		const sync = () => writeBack(instance);
 
 		// A move ends at its targets, or where a gesture or a call on the map that
 		// interrupted it left the camera. Either way the targets are spent; the

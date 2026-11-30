@@ -1,0 +1,116 @@
+<script lang="ts" module>
+	import type { Map as MapLibreMap } from 'maplibre-gl';
+	import type { Camera } from './CameraStack.svelte';
+
+	/** What the test drives the fixture's own camera state with, and reads back. */
+	export type FitControls = {
+		set(next: Camera): void;
+		readonly values: Camera;
+	};
+</script>
+
+<script lang="ts">
+	import type {
+		LngLatBoundsLike,
+		MapOptions,
+		PaddingOptions,
+		StyleSpecification
+	} from 'maplibre-gl';
+	import { untrack } from 'svelte';
+	import MapLibre from '#lib/components/MapLibre.svelte';
+	import type { CameraMode } from '#lib/types.js';
+
+	/**
+	 * A map whose camera props come from the fixture's own state, bound
+	 * (`twoWay`) or passed one way, with `bounds` for the map's creation. The
+	 * map is inside a wrapper that `hidden` takes out of the layout, as a
+	 * closed tab does. `onmap` receives the map as soon as it exists, before
+	 * it has loaded.
+	 */
+	type Props = {
+		initial?: Camera;
+		twoWay?: boolean;
+		bounds?: LngLatBoundsLike;
+		mapStyle?: StyleSpecification;
+		cameraMode?: CameraMode;
+		padding?: PaddingOptions;
+		options?: Partial<Omit<MapOptions, 'container' | 'style'>>;
+		width?: number;
+		height?: number;
+		hidden?: boolean;
+		oncontrols?: (controls: FitControls) => void;
+		onmap?: (map: MapLibreMap) => void;
+	};
+
+	let {
+		initial = {},
+		twoWay = true,
+		bounds,
+		mapStyle = { version: 8, sources: {}, layers: [] },
+		cameraMode,
+		padding,
+		options,
+		width = 320,
+		height = 240,
+		hidden = false,
+		oncontrols,
+		onmap
+	}: Props = $props();
+
+	// Seeded once from the props, as an app seeds its own state.
+	const seed = untrack(() => initial);
+	let center = $state(seed.center);
+	let zoom = $state(seed.zoom);
+	let bearing = $state(seed.bearing);
+	let pitch = $state(seed.pitch);
+
+	let map = $state<MapLibreMap | null>(null);
+
+	untrack(() => oncontrols)?.({
+		set(next) {
+			if ('center' in next) center = next.center;
+			if ('zoom' in next) zoom = next.zoom;
+			if ('bearing' in next) bearing = next.bearing;
+			if ('pitch' in next) pitch = next.pitch;
+		},
+		get values() {
+			return { center, zoom, bearing, pitch };
+		}
+	});
+
+	$effect(() => {
+		if (map) untrack(() => onmap)?.(map);
+	});
+</script>
+
+<div style:display={hidden ? 'none' : undefined}>
+	{#if twoWay}
+		<MapLibre
+			{mapStyle}
+			bind:center
+			bind:zoom
+			bind:bearing
+			bind:pitch
+			{bounds}
+			{cameraMode}
+			{padding}
+			{options}
+			bind:map
+			style="width: {width}px; height: {height}px"
+		/>
+	{:else}
+		<MapLibre
+			{mapStyle}
+			{center}
+			{zoom}
+			{bearing}
+			{pitch}
+			{bounds}
+			{cameraMode}
+			{padding}
+			{options}
+			bind:map
+			style="width: {width}px; height: {height}px"
+		/>
+	{/if}
+</div>
