@@ -707,7 +707,7 @@ export const COMPONENTS: ComponentDoc[] = [
 				type: 'boolean',
 				default: 'true',
 				description:
-					'While trackUserLocation is on, lets a position update change the zoom to fit its accuracy. From maplibre-gl 6.12; earlier releases ignore it.'
+					'While trackUserLocation is on, lets a position update change the zoom to fit its accuracy.'
 			},
 			{
 				name: 'on<event>',
@@ -1059,7 +1059,7 @@ export const COMPONENTS: ComponentDoc[] = [
 				type: 'boolean',
 				default: 'false',
 				description:
-					'Experimental. Draws a tile the tileset does not have from a tile of a lower zoom. From maplibre-gl 6.17.'
+					'Experimental. Draws a tile the tileset does not have from a tile of a lower zoom.'
 			},
 			VOLATILE_PROP,
 			SOURCE_CHILDREN_PROP,
@@ -2131,7 +2131,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			'Values are pushed by diff, so changing one property does not touch the others.',
 			'Unmounting, or dropping a prop, puts back the value the style shown at that moment holds, also after a style swap.',
 			'Waits for a style that can take it: mounted while a new style loads, or after one failed, it is applied once a style has loaded, and again after every style swap.',
-			"Its values are set before a layer component that reads them is first drawn. The style's own layers are drawn before the map has loaded, with the defaults the style declares; to start them from other values, pass those as options.globalState on MapLibre, which maplibre-gl takes from 6.14 for every style. Letting go of a property then goes back to that value.",
+			"Its values are set before a layer component that reads them is first drawn. The style's own layers are drawn before the map has loaded, with the defaults the style declares; to start them from other values, pass those as options.globalState on MapLibre, which maplibre-gl takes for every style. Letting go of a property then goes back to that value.",
 			'A style may declare a state block giving each name a default, so expressions resolve before any value is pushed. It is optional — the expression works without it, you just start from undefined.',
 			'This is what saves threading one value through every layer that needs it: set it once, and every expression mentioning the name sees it.'
 		],

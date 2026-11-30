@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import {
-	getVersion,
-	type GeolocateControl as MapLibreGeolocateControl,
-	type Map as MapLibreMap,
-	type StyleSpecification
+import type {
+	GeolocateControl as MapLibreGeolocateControl,
+	Map as MapLibreMap,
+	StyleSpecification
 } from 'maplibre-gl';
 import type { ComponentProps } from 'svelte';
 import AdditionsStack from './fixtures/AdditionsStack.svelte';
@@ -22,7 +21,6 @@ import {
 	pngUrl,
 	settle
 } from './fixtures/lifecycle.js';
-import { maplibreAtLeast } from '#lib/internal/fit.js';
 
 /**
  * Issues #32 and #85: what MapLibre added between 6.6 and 6.20 that reaches
@@ -30,8 +28,8 @@ import { maplibreAtLeast } from '#lib/internal/fit.js';
  *
  * The typed layer and control props are MapLibre's own types, so the
  * declarations below are checked by `npm run check` against the installed
- * maplibre-gl; the specs check that the values reach the map at runtime on
- * the releases that know them.
+ * maplibre-gl; the specs check that the values reach the map at runtime, on
+ * every release in the peer range.
  */
 
 type Paint<T extends { paint?: unknown }> = NonNullable<T['paint']>;
@@ -122,10 +120,8 @@ async function mount(props: Partial<StackProps>) {
 	};
 }
 
-const at = (minor: number) => maplibreAtLeast(getVersion(), 6, minor);
-
 describe('MapLibre 6.6 to 6.20 through the existing components (#32, #85)', () => {
-	it.runIf(at(18))('passes the layer blend modes of 6.18 to the map', async () => {
+	it('passes the layer blend modes of 6.18 to the map', async () => {
 		const { map, errors, uncaught } = await mount({
 			line: { paint: { 'line-layer-blend': linePaint['line-layer-blend'] } },
 			fill: { paint: { 'fill-layer-blend': fillPaint['fill-layer-blend'] } },
@@ -141,7 +137,7 @@ describe('MapLibre 6.6 to 6.20 through the existing components (#32, #85)', () =
 		expect(uncaught.messages()).toEqual([]);
 	});
 
-	it.runIf(at(19))('passes oklab() and oklch() colours of 6.19 to the map', async () => {
+	it('passes oklab() and oklch() colours of 6.19 to the map', async () => {
 		const { map, errors, uncaught } = await mount({
 			line: { paint: { 'line-color': linePaint['line-color'] } },
 			fill: { paint: { 'fill-color': fillPaint['fill-color'] } },
@@ -157,7 +153,7 @@ describe('MapLibre 6.6 to 6.20 through the existing components (#32, #85)', () =
 		expect(uncaught.messages()).toEqual([]);
 	});
 
-	it.runIf(at(20))('passes the layer blend modes added in 6.20 to the map', async () => {
+	it('passes the layer blend modes added in 6.20 to the map', async () => {
 		const { map, errors, uncaught } = await mount({
 			line: { paint: blends620.line },
 			fill: { paint: blends620.fill },
@@ -173,7 +169,7 @@ describe('MapLibre 6.6 to 6.20 through the existing components (#32, #85)', () =
 		expect(uncaught.messages()).toEqual([]);
 	});
 
-	it.runIf(at(20))('passes a fill-extrusion-opacity read from the feature to the map', async () => {
+	it('passes a fill-extrusion-opacity read from the feature to the map', async () => {
 		const { map, errors, uncaught } = await mount({ extrusion: { paint: extrusionPaint } });
 
 		expect(map.getLayer('shapes-extrusion')).toBeDefined();
@@ -182,35 +178,6 @@ describe('MapLibre 6.6 to 6.20 through the existing components (#32, #85)', () =
 			'opacity'
 		]);
 		expect(errors.messages()).toEqual([]);
-		expect(uncaught.messages()).toEqual([]);
-	});
-
-	// The style-spec types come from a package of their own, which npm may
-	// resolve to a newer release than the maplibre-gl that draws the map.
-	it.skipIf(at(20))('leaves to MapLibre a value its release does not take', async () => {
-		const { map, errors, uncaught } = await mount({
-			line: { paint: blends620.line },
-			extrusion: { paint: extrusionPaint }
-		});
-
-		expect(errors.messages()).toEqual(
-			expect.arrayContaining([
-				expect.stringContaining('line-layer-blend'),
-				expect.stringContaining('fill-extrusion-opacity')
-			])
-		);
-		expect(map.getLayer('shapes-line')).toBeUndefined();
-		expect(map.getLayer('shapes-extrusion')).toBeUndefined();
-		expect(uncaught.messages()).toEqual([]);
-	});
-
-	it.skipIf(at(18))('leaves to MapLibre a property its release does not know', async () => {
-		const { map, errors, uncaught } = await mount({
-			line: { paint: { 'line-layer-blend': linePaint['line-layer-blend'] } }
-		});
-
-		expect(errors.messages()).toEqual([expect.stringContaining('line-layer-blend')]);
-		expect(map.getLayer('shapes-line')).toBeUndefined();
 		expect(uncaught.messages()).toEqual([]);
 	});
 
@@ -272,46 +239,40 @@ describe('MapLibre 6.6 to 6.20 through the existing components (#32, #85)', () =
 		expect(map.getGlobalState().show).toBe(true);
 	});
 
-	it.runIf(at(14))(
-		'draws a layer of the style with options.globalState from the first frame',
-		async () => {
-			const seen: unknown[] = [];
-			const mapStyle: StyleSpecification = {
-				version: 8,
-				state: { show: { default: false } },
-				sources: {},
-				layers: []
-			};
-			await mount({
-				mapStyle,
-				options: { globalState: { show: true } },
-				onrender: ({ target }) => seen.push(target.getGlobalState().show)
-			});
+	it('draws a layer of the style with options.globalState from the first frame', async () => {
+		const seen: unknown[] = [];
+		const mapStyle: StyleSpecification = {
+			version: 8,
+			state: { show: { default: false } },
+			sources: {},
+			layers: []
+		};
+		await mount({
+			mapStyle,
+			options: { globalState: { show: true } },
+			onrender: ({ target }) => seen.push(target.getGlobalState().show)
+		});
 
-			expect(seen.length).toBeGreaterThan(0);
-			expect(new Set(seen)).toEqual(new Set([true]));
-		}
-	);
+		expect(seen.length).toBeGreaterThan(0);
+		expect(new Set(seen)).toEqual(new Set([true]));
+	});
 
-	it.runIf(at(14))(
-		'goes back to the globalState map option, not the style default, when <GlobalState> unmounts',
-		async () => {
-			const mapStyle: StyleSpecification = {
-				version: 8,
-				state: { radius: { default: 1 } },
-				sources: {},
-				layers: []
-			};
-			const { map, rerender } = await mount({
-				mapStyle,
-				options: { globalState: { radius: 3 } },
-				globalState: { radius: 12 }
-			});
-			expect(map.getGlobalState().radius).toBe(12);
+	it('goes back to the globalState map option, not the style default, when <GlobalState> unmounts', async () => {
+		const mapStyle: StyleSpecification = {
+			version: 8,
+			state: { radius: { default: 1 } },
+			sources: {},
+			layers: []
+		};
+		const { map, rerender } = await mount({
+			mapStyle,
+			options: { globalState: { radius: 3 } },
+			globalState: { radius: 12 }
+		});
+		expect(map.getGlobalState().radius).toBe(12);
 
-			await rerender({ globalState: undefined });
+		await rerender({ globalState: undefined });
 
-			expect(map.getGlobalState().radius).toBe(3);
-		}
-	);
+		expect(map.getGlobalState().radius).toBe(3);
+	});
 });
