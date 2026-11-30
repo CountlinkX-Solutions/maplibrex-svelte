@@ -9,19 +9,16 @@
 		/** Called once per mount. Kept as a factory so nothing is built on the server. */
 		factory: (options: TOptions) => TControl;
 		options: TOptions;
-		/** @defaultValue 'top-right' */
+		/**
+		 * Unset, MapLibre asks the control for its `getDefaultPosition()`, and
+		 * puts one that has none top-right.
+		 */
 		position?: ControlPosition;
 		/** Read-only binding to the underlying control, for imperative calls. */
 		control?: TControl | null;
 	} & Record<string, unknown>;
 
-	let {
-		factory,
-		options,
-		position = 'top-right',
-		control = $bindable(null),
-		...events
-	}: Props = $props();
+	let { factory, options, position, control = $bindable(null), ...events }: Props = $props();
 
 	const context = getMapContext();
 	const optionsKey = $derived(stableKey(options));

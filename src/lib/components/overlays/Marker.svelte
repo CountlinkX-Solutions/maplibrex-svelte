@@ -2,7 +2,9 @@
 	import { Marker as MapLibreMarker } from 'maplibre-gl';
 	import type { LngLatLike, MarkerOptions } from 'maplibre-gl';
 	import { untrack, type Snippet } from 'svelte';
+	import type { AriaRole } from 'svelte/elements';
 	import { getMapContext, setMarkerContext } from '../../context.js';
+	import { applyAttributes, restoreAttributes } from '../../internal/attributes.js';
 	import { bindEvents } from '../../internal/bind-events.svelte.js';
 	import { sameLngLat, sameNumber } from '../../internal/camera.js';
 	import { stableKey } from '../../internal/stable-key.js';
@@ -26,6 +28,25 @@
 			 * They render no marker DOM, so the default pin survives.
 			 */
 			children?: Snippet;
+			/**
+			 * The marker's accessible name, on the marker element. Unset, a
+			 * default pin keeps MapLibre's own, "Map marker" or
+			 * `options.locale['Marker.Title']`, and custom content has none.
+			 */
+			'aria-label'?: string;
+			/**
+			 * On the marker element. Unset, a default pin keeps the role MapLibre
+			 * gives it, `button` while draggable or with a popup and `img`
+			 * otherwise, and custom content has none.
+			 */
+			role?: AriaRole;
+			/**
+			 * Makes the marker element focusable, which MapLibre does itself only
+			 * for a marker with a popup and a draggable default pin. While it is
+			 * set, Enter and Space pressed on the marker do what a click on it
+			 * does: they call `onclick` and open or close a nested `<Popup>`.
+			 */
+			tabindex?: number;
 		};
 
 	let {
@@ -34,6 +55,9 @@
 		marker = $bindable(null),
 		content,
 		children,
+		'aria-label': ariaLabel,
+		role,
+		tabindex,
 		offset,
 		draggable,
 		rotation,
@@ -58,6 +82,18 @@
 	});
 	const recreateKey = $derived(stableKey(constructorOnly));
 
+	const accessibility = $derived({ 'aria-label': ariaLabel, role, tabindex });
+	// MapLibre leaves an attribute alone only when the element has it before
+	// `addTo`; one it set itself it sets again whenever dragging or the popup
+	// changes. So which of them the app gives decides when the marker is
+	// built, and only their values change in place, which keeps focus.
+	const givenAttributes = $derived(
+		Object.entries(accessibility)
+			.filter(([, value]) => value !== undefined)
+			.map(([name]) => name)
+			.join(' ')
+	);
+
 	let contentNode = $state<HTMLDivElement | null>(null);
 
 	// Decided by the `content` snippet alone. Keying this on `children` made a
@@ -75,6 +111,7 @@
 		const map = context.map;
 		const element = contentNode;
 		void recreateKey;
+		void givenAttributes;
 
 		if (!map) return;
 		if (usesCustomElement && !element) return;
@@ -92,6 +129,7 @@
 				...(opacityWhenCovered !== undefined ? { opacityWhenCovered } : {}),
 				...(subpixelPositioning !== undefined ? { subpixelPositioning } : {})
 			});
+			applyAttributes(created.getElement(), accessibility);
 
 			return created.setLngLat(lngLat).addTo(map);
 		});
@@ -101,7 +139,44 @@
 		return () => {
 			marker = null;
 			instance.remove();
+			// Custom content is the same element for the marker built next.
+			restoreAttributes(instance.getElement());
 		};
+	});
+
+	$effect(() => {
+		const instance = marker;
+		const next = accessibility;
+		if (!instance) return;
+		untrack(() => applyAttributes(instance.getElement(), next));
+	});
+
+	// MapLibre gives Enter and Space to a marker only to toggle its popup, and
+	// none to a click handler, so a marker made focusable for one would do
+	// nothing from the keyboard.
+	$effect(() => {
+		const instance = marker;
+		const focusable = tabindex !== undefined;
+		if (!instance || !focusable) return;
+
+		const element = instance.getElement();
+		const activate = (event: KeyboardEvent) => {
+			// A key pressed on focusable content inside the marker is its own.
+			if (event.target !== element) return;
+			if (event.key !== 'Enter' && event.key !== ' ') return;
+			if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+
+			// Keeps Space from scrolling the page, and MapLibre's keypress
+			// handler from toggling the popup a second time.
+			event.preventDefault();
+			// The click MapLibre turns into the marker's `click`. It does not
+			// bubble: it is no click on the map, which would have no point to be at.
+			element.dispatchEvent(new MouseEvent('click', { cancelable: true, view: window }));
+			instance.togglePopup();
+		};
+
+		element.addEventListener('keydown', activate);
+		return () => element.removeEventListener('keydown', activate);
 	});
 
 	// Position: props to marker, guarded so the drag write-back below cannot
