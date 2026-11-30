@@ -3,15 +3,13 @@ import {
 	constraintsOf,
 	planConstraintChanges,
 	sameConstraint,
+	type ConstraintKey,
 	type ConstraintState
 } from './constraints.js';
 
 const WIDE = { maxZoom: 22, maxPitch: 60 };
 
-function state(
-	held: ConstraintState['held'],
-	owned: ConstraintState['owned'] = []
-): ConstraintState {
+function state(held: ConstraintState['held'], owned: ConstraintKey[] = []): ConstraintState {
 	return { held, owned: new Set(owned) };
 }
 
