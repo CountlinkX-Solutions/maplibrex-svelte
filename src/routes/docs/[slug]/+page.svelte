@@ -5,12 +5,19 @@
 	import PropsTable from '../../../docs/ui/PropsTable.svelte';
 	import { DEMOS } from '../../../docs/demos/index.js';
 	import { CATEGORIES } from '../../../docs/registry.js';
+	import { findGuide } from '../../../docs/guides.js';
 
 	let { data } = $props();
 
 	const component = $derived(data.component);
 	const category = $derived(CATEGORIES.find((entry) => entry.id === component.category));
 	const Demo = $derived(component.demo ? DEMOS[component.demo] : undefined);
+	const guides = $derived(
+		(component.guides ?? []).flatMap((slug) => {
+			const guide = findGuide(slug);
+			return guide ? [guide] : [];
+		})
+	);
 </script>
 
 <svelte:head>
@@ -73,6 +80,18 @@
 				<p>{note}</p>
 			</Callout>
 		{/each}
+	{/if}
+
+	{#if guides.length}
+		<h2 id="guides">Guides</h2>
+		<ul class="guides">
+			{#each guides as guide (guide.slug)}
+				<li>
+					<a href={resolve('/guides/[slug]', { slug: guide.slug })}>{guide.title}</a>
+					<span>{guide.summary}</span>
+				</li>
+			{/each}
+		</ul>
 	{/if}
 
 	{#if component.examples?.length}
@@ -179,6 +198,21 @@
 	.methods dd {
 		margin: 0.35rem 0 1rem;
 		color: var(--text-muted);
+	}
+
+	.guides {
+		margin: 0;
+		padding-left: 1.15rem;
+	}
+
+	.guides li {
+		margin-bottom: 0.5rem;
+	}
+
+	.guides span {
+		display: block;
+		color: var(--text-muted);
+		font-size: 0.95rem;
 	}
 
 	.examples {

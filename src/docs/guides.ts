@@ -59,6 +59,12 @@ export const GUIDES: GuideDoc[] = [
 			'Select a feature with a click and clear the selection on empty map without the raw map, and select every feature in a box dragged with Shift with one MapLibre call.'
 	},
 	{
+		slug: 'many-markers',
+		title: 'Many markers',
+		summary:
+			'When a Marker per point stops being enough, when FeatureMarkers takes over, and when to draw the points with a layer instead, with numbers measured on one machine.'
+	},
+	{
 		slug: 'accessibility',
 		title: 'Accessibility',
 		summary:

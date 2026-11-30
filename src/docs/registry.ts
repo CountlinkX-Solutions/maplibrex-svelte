@@ -62,6 +62,8 @@ export type ComponentDoc = {
 	notes?: string[];
 	/** Official MapLibre examples this component covers. */
 	examples?: string[];
+	/** Slugs of the guides that say more about it, linked from its page. */
+	guides?: string[];
 	/** Key into the live demo registry. */
 	demo?: string;
 };
@@ -1694,7 +1696,7 @@ export const COMPONENTS: ComponentDoc[] = [
 		notes: [
 			'Only the content snippet replaces the pin. Nesting a Popup leaves the default pin intact — deciding this from children instead once produced an invisible 0x0 marker for exactly the documented pattern.',
 			'With draggable, bind:lngLat reflects the drag as it happens.',
-			'Markers are DOM, not WebGL. Hundreds are fine; thousands are not — use a CircleLayer or SymbolLayer instead.',
+			'Markers are DOM, not WebGL. Hundreds are fine; for thousands, FeatureMarkers renders those in view of a GeoJSON source, and a CircleLayer or SymbolLayer draws any number. The Many markers guide has measured numbers.',
 			'offset, draggable, rotation, rotationAlignment, pitchAlignment, opacity, opacityWhenCovered and subpixelPositioning change in place, and unsetting one goes back to the default MapLibre uses without it. color, scale, anchor, className and clickTolerance have no setter upstream, so changing or unsetting one builds a new marker.',
 			"aria-label, role and tabindex change in place, so a focused marker keeps focus. Setting one that was unset, or unsetting one, builds a new marker: MapLibre leaves an attribute alone only when the element has it before the marker is added, and unset, a default pin gets MapLibre's own back.",
 			"Enter and Space from tabindex are not a click on the map: the map's onclick and FeatureEvents do not see them. A key pressed on something focusable inside the content is left to it. With a nested Popup, make the marker focusable with tabindex rather than putting a button in the content: MapLibre opens the popup on the key and closes it on the button's click. See the Accessibility guide."
@@ -1704,6 +1706,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			'Add custom icons with Markers',
 			'Create a draggable Marker'
 		],
+		guides: ['many-markers', 'accessibility'],
 		demo: 'marker-popup'
 	},
 	{
@@ -1893,10 +1896,11 @@ export const COMPONENTS: ComponentDoc[] = [
 			'A marker that stays in view is moved, not built anew, which needs a key: the feature id, promoteId on the source, or the key prop. A feature with none gets no marker, and the first is reported through onerror. A cluster is told by its cluster_id, which changes with the zoom.',
 			'MapLibre loads no tile of a source that no shown layer draws, and querySourceFeatures then finds nothing, so the component adds a circle layer whose filter takes no feature, maplibrex-feature-markers-<n>. Your own layers on the source are not needed.',
 			'While the source has tiles loading, including while a new style loads, the markers stay as they are; they follow once the tiles have loaded. Through a style swap they are the same elements.',
-			'limit keeps the DOM small when many points are in view: past it, the points closest to the centre of the map get a marker and the rest none. A circle or symbol layer draws any number.',
+			'limit keeps the DOM small when many points are in view: past it, the points closest to the centre of the map get a marker and the rest none. A circle or symbol layer draws any number. The Many markers guide says when to use which, with measured numbers.',
 			'expand asks the source for getClusterExpansionZoom and eases the camera there, as the cluster recipe of the GeoJSON data guide does; with reduced motion MapLibre jumps. A failure goes to onerror and the promise resolves.',
 			"A marker gets what a Marker gets from label, tabindex and onclick: its accessible name on the marker element, a tab stop, and Enter and Space calling onclick. A marker's position is the point as the tile holds it, rounded to the tile grid, well under a pixel at the zoom the tile is drawn at."
 		],
+		guides: ['many-markers', 'geojson-data'],
 		demo: 'feature-markers'
 	},
 

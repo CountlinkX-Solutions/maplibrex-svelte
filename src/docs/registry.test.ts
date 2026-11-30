@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { COMPONENT_ENTRIES } from '../tests/fixtures/entries.js';
+import { GUIDES } from './guides.js';
 import { COMPONENTS } from './registry.js';
 
 /**
@@ -63,5 +64,23 @@ describe('component registry', () => {
 		).map((component) => component.name);
 
 		expect(missing).toEqual([]);
+	});
+
+	it('links pages only to guides that exist', () => {
+		const slugs = GUIDES.map((guide) => guide.slug);
+		const broken = COMPONENTS.flatMap((component) =>
+			(component.guides ?? [])
+				.filter((slug) => !slugs.includes(slug))
+				.map((slug) => `${component.name} -> ${slug}`)
+		);
+
+		expect(broken).toEqual([]);
+	});
+
+	it('links the Marker and FeatureMarkers pages to the Many markers guide', () => {
+		for (const name of ['Marker', 'FeatureMarkers']) {
+			const component = COMPONENTS.find((entry) => entry.name === name);
+			expect(component?.guides).toContain('many-markers');
+		}
 	});
 });

@@ -4,6 +4,7 @@ import ContentSecurityPolicy from './ContentSecurityPolicy.svelte';
 import ErrorsAndFallback from './ErrorsAndFallback.svelte';
 import GeoJSONData from './GeoJSONData.svelte';
 import LayerOrder from './LayerOrder.svelte';
+import ManyMarkers from './ManyMarkers.svelte';
 import Migrating from './Migrating.svelte';
 import SelectingFeatures from './SelectingFeatures.svelte';
 import ServerRendering from './ServerRendering.svelte';
@@ -19,6 +20,7 @@ export const GUIDE_PAGES: Record<string, Component> = {
 	'errors-and-fallback': ErrorsAndFallback,
 	'geojson-data': GeoJSONData,
 	'selecting-features': SelectingFeatures,
+	'many-markers': ManyMarkers,
 	accessibility: Accessibility,
 	'content-security-policy': ContentSecurityPolicy,
 	migrating: Migrating
