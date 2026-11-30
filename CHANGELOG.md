@@ -11,6 +11,7 @@ Developed and tested against maplibre-gl 6.20.
 ### Documentation
 
 - The README and the layer pages say what maplibre-gl 6.20 adds that needs nothing new from the library: ten more blend modes for `fill-layer-blend`, `line-layer-blend` and `raster-layer-blend`, from `difference` to `saturation`, and a `fill-extrusion-opacity` read from the feature. A release before 6.20 refuses a layer with either and reports it through `onerror`. Specs pin both sides (#85).
+- The README, the `<AttributionControl>` page and the Content-Security-Policy guide say what maplibre-gl 6.20 changes in attribution sanitising: it closes a way around the allow list, a form named `body`, through which 6.11.1 and 6.19 write markup unsanitised, and can run its script, in a browser where a form can hide the `body` of the document MapLibre parses the HTML into. Chromium is not one: there hostile attributions give the same result on 6.11.1, 6.19.0 and 6.20.0, and a spec pins it. Other browsers were not checked. What MapLibre needs from a Content-Security-Policy is unchanged in 6.20 (#85).
 
 ## 0.4.0
 

@@ -126,4 +126,30 @@ describe('attribution as MapLibre writes it', () => {
 		expect(content.querySelector('span')!.hasAttribute('style')).toBe(false);
 		expect(content.querySelector('form')).toBeNull();
 	});
+
+	// A form named `body`, and form controls named `childNodes` tied to it,
+	// would pick what the sanitiser walks where they hide the parsed
+	// document's own properties. 6.20 reads those off the DOM prototypes; in
+	// Chromium a parsed document's named elements do not hide its `body`, so
+	// 6.11.1 to 6.19 remove such markup too (#85).
+	it('removes markup named after the properties the sanitiser reads', async () => {
+		const clobbering = (form: string, credit: string) =>
+			`<form id="${form}" name="body"></form>` +
+			`<fieldset form="${form}" name="childNodes"><img src="x:" onerror="window.__attributionRan = true"></fieldset>` +
+			`<fieldset form="${form}" name="childNodes"></fieldset><b>${credit}</b>`;
+		const { map } = await mount({
+			customAttribution: clobbering('custom', 'Custom credit'),
+			sourceAttribution: clobbering('source', 'Source credit')
+		});
+
+		await vi.waitFor(() => {
+			expect(inner(map).textContent).toContain('Custom credit');
+			expect(inner(map).textContent).toContain('Source credit');
+		}, WAIT);
+		const content = inner(map);
+		expect(content.querySelectorAll('b')).toHaveLength(2);
+		expect(content.querySelector('form, fieldset, img')).toBeNull();
+		await settle();
+		expect(window.__attributionRan).toBeUndefined();
+	});
 });
