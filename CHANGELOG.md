@@ -6,6 +6,10 @@
 
 - A prop dropped from `<Light>` or `<Sky>`, or set to `undefined`, while the component stays mounted goes back to what the style declares, or to MapLibre's default, instead of staying on the map. Setting one to `undefined` no longer makes MapLibre reject the whole update, and unmounting afterwards puts back the style's light or sky in full (#67).
 
+### Changed
+
+- Taking a layer or a source out of the style no longer serialises the whole style each time, which unmounting many layers at once did once per layer (#56).
+
 ## 0.3.0
 
 Sources, layers and style-level state now follow the component tree reliably, and the map reports its status and its failures.
