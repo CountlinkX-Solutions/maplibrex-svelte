@@ -109,6 +109,9 @@
 		border-bottom: 1px solid var(--border);
 		text-align: left;
 		vertical-align: top;
+		/* Long code in a cell, such as a property path, breaks rather than
+		   widening the table past a phone's screen. */
+		overflow-wrap: anywhere;
 	}
 
 	.prose :global(th) {
