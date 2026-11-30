@@ -1,46 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import CodeBlock from '../ui/CodeBlock.svelte';
-
-	// Split so the literals never contain a real closing script tag or a style
-	// tag, which the Svelte parser and its preprocessors would act on.
-	const CLOSE_SCRIPT = '<' + '/script>';
-	const OPEN_STYLE = '<' + 'style>';
-	const CLOSE_STYLE = '<' + '/style>';
-
-	const serverHtml = `<!-- <MapLibre mapStyle={style} class="shop-map" style="height: 300px">, on the server -->
-<div class="maplibrex-map shop-map svelte-…" style="height: 300px" data-maplibrex="map"></div>`;
-
-	const placeholder = `<script lang="ts">
-  import { MapLibre, type MapStatus } from 'maplibrex-svelte';
-
-  let status = $state<MapStatus>('loading');
-  let ready = $state(false);
-${CLOSE_SCRIPT}
-
-<div class="map">
-  <MapLibre mapStyle="https://example.com/style.json" bind:status bind:ready />
-
-  <!-- In the server's HTML, and until the first style shows or the map fails. -->
-  {#if !ready && status !== 'error'}
-    <p class="placeholder">Loading the map…</p>
-  {/if}
-</div>
-
-${OPEN_STYLE}
-  .map {
-    position: relative;
-    height: 400px;
-  }
-
-  .placeholder {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    margin: 0;
-  }
-${CLOSE_STYLE}`;
+	import { serverHtml, placeholder } from '../samples/server-rendering.js';
 </script>
 
 <p>

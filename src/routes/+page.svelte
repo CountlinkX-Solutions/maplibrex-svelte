@@ -3,74 +3,13 @@
 	import CodeBlock from '../docs/ui/CodeBlock.svelte';
 	import BasicMap from '../docs/demos/BasicMap.svelte';
 	import { COMPONENTS, COMPONENTS_BY_CATEGORY } from '../docs/registry.js';
-
-	const install = `npm install maplibrex-svelte maplibre-gl`;
-
-	// Split so the literal never contains a real closing script tag, which the
-	// Svelte parser would treat as the end of this block.
-	const CLOSE_SCRIPT = '<' + '/script>';
-
-	const quickStart = `<script lang="ts">
-  import 'maplibre-gl/dist/maplibre-gl.css';
-  import { MapLibre, NavigationControl, GeoJSONSource, CircleLayer } from 'maplibrex-svelte';
-
-  let zoom = $state(4);
-
-  const cities: GeoJSON.FeatureCollection = {
-    type: 'FeatureCollection',
-    features: [
-      {
-        type: 'Feature',
-        properties: { name: 'Barcelona' },
-        geometry: { type: 'Point', coordinates: [2.17, 41.38] }
-      },
-      {
-        type: 'Feature',
-        properties: { name: 'Madrid' },
-        geometry: { type: 'Point', coordinates: [-3.7, 40.42] }
-      }
-    ]
-  };
-${CLOSE_SCRIPT}
-
-<div style="height: 400px">
-  <MapLibre
-    mapStyle="https://demotiles.maplibre.org/style.json"
-    center={[2.17, 41.38]}
-    bind:zoom
-  >
-    <NavigationControl />
-
-    <GeoJSONSource id="cities" data={cities}>
-      <CircleLayer id="cities-dots" paint={{ 'circle-radius': 6 }} />
-    </GeoJSONSource>
-  </MapLibre>
-</div>`;
-
-	const workerConfig = `// vite.config.ts
-import { sveltekit } from '@sveltejs/kit/vite';
-import { maplibreWorker } from 'maplibrex-svelte/vite';
-import { defineConfig } from 'vite';
-
-export default defineConfig({
-  plugins: [maplibreWorker(), sveltekit()]
-});`;
-
-	const workerLayout = `<!-- src/routes/+layout.svelte -->
-<script lang="ts">
-  import { setWorkerUrl } from 'maplibre-gl';
-  import { workerUrl } from 'virtual:maplibrex-svelte/worker';
-
-  // Before the first map is created.
-  setWorkerUrl(workerUrl);
-
-  let { children } = $props();
-${CLOSE_SCRIPT}
-
-{@render children()}`;
-
-	const workerTypes = `// src/app.d.ts, first line
-/// <reference types="maplibrex-svelte/vite/client" />`;
+	import {
+		install,
+		quickStart,
+		workerConfig,
+		workerLayout,
+		workerTypes
+	} from '../docs/samples/home.js';
 
 	const principles = [
 		{
