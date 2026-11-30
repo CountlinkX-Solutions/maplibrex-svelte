@@ -9,6 +9,10 @@ import { maplibreWorker } from './src/lib/vite/index.js';
  * its largest, so `npm run test` leaves it out; run it alone, with nothing
  * else busy on the machine. Compiled like the `peers` config, without
  * SvelteKit, which nothing measured imports.
+ *
+ * `MEASURE_COUNTS` and `MEASURE_WAYS`, lists separated by commas, measure
+ * some rows alone: `MEASURE_COUNTS=2000,10000 MEASURE_WAYS=markers
+ * npm run measure:markers`. Unset, every row is measured.
  */
 export default defineConfig({
 	optimizeDeps: {
@@ -28,6 +32,10 @@ export default defineConfig({
 				extends: true,
 				test: {
 					name: 'measure',
+					provide: {
+						measureCounts: process.env.MEASURE_COUNTS ?? '',
+						measureWays: process.env.MEASURE_WAYS ?? ''
+					},
 					browser: {
 						enabled: true,
 						provider: playwright(),

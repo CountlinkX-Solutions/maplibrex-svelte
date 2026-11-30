@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { expect, inject, it, vi } from 'vitest';
 import { commands } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import type { Map as MapLibreMap } from 'maplibre-gl';
@@ -30,16 +30,47 @@ import ManyMarkersBench, { type Variant } from './ManyMarkersBench.svelte';
  * thread, which the long frames show. The numbers compare the ways with
  * one another on one machine, not how fast any of them is for a visitor.
  * Each cell is the median of three runs.
+ *
+ * `MEASURE_COUNTS` and `MEASURE_WAYS` in the environment, lists separated by
+ * commas, measure only those numbers of points and those ways, such as
+ * `MEASURE_COUNTS=2000,10000 MEASURE_WAYS=markers,feature-markers`.
  */
 
-const COUNTS = [100, 500, 2_000, 10_000];
-const VARIANTS: Variant[] = [
+declare module 'vitest' {
+	export interface ProvidedContext {
+		/** `MEASURE_COUNTS`, read by `vitest.measure.config.ts`. */
+		measureCounts: string;
+		/** `MEASURE_WAYS`, read by `vitest.measure.config.ts`. */
+		measureWays: string;
+	}
+}
+
+const ALL_COUNTS = [100, 500, 2_000, 10_000];
+const ALL_VARIANTS: Variant[] = [
 	'markers',
 	'feature-markers',
 	'feature-markers-all',
 	'feature-markers-clustered',
 	'circle-layer'
 ];
+
+/** The items of `all` that the comma-separated `selection` names, or all of them when it is empty. */
+function selected<T>(all: T[], selection: string): T[] {
+	const names = selection
+		.split(',')
+		.map((name) => name.trim())
+		.filter(Boolean);
+	if (names.length === 0) return all;
+
+	const unknown = names.filter((name) => !all.some((item) => String(item) === name));
+	if (unknown.length > 0) {
+		throw new Error(`Unknown: ${unknown.join(', ')}. Choose from: ${all.join(', ')}.`);
+	}
+	return all.filter((item) => names.includes(String(item)));
+}
+
+const COUNTS = selected(ALL_COUNTS, inject('measureCounts'));
+const VARIANTS = selected(ALL_VARIANTS, inject('measureWays'));
 const RUNS = 3;
 const LONG = { timeout: 300_000, interval: 5 };
 

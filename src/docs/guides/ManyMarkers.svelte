@@ -13,37 +13,37 @@
 		{
 			points: '100',
 			cells: [
-				[411, 1000, 0, 17],
-				[445, 1068, 0, 17],
-				[412, 1067, 0, 17],
-				[429, 1067, 0, 17]
+				[406, 1001, 0, 17],
+				[439, 1068, 0, 17],
+				[422, 1067, 0, 17],
+				[430, 1066, 0, 17]
 			]
 		},
 		{
 			points: '500',
 			cells: [
-				[597, 1000, 0, 17],
-				[593, 1516, 4, 133],
-				[494, 1417, 2, 83],
-				[596, 1100, 0, 33]
+				[477, 1001, 0, 17],
+				[499, 1299, 2, 83],
+				[428, 1067, 0, 17],
+				[426, 1068, 0, 17]
 			]
 		},
 		{
 			points: '2,000',
 			cells: [
-				[5457, 1909, 2, 67],
-				[667, 1883, 11, 84],
-				[445, 1083, 0, 33],
-				[447, 1067, 0, 17]
+				[1582, 2161, 6, 67],
+				[500, 1633, 3, 67],
+				[444, 1068, 0, 17],
+				[458, 1067, 0, 17]
 			]
 		},
 		{
 			points: '10,000',
 			cells: [
-				[433685, 11201, 59, 417],
-				[864, 3787, 19, 233],
-				[527, 1168, 0, 33],
-				[544, 1083, 0, 17]
+				[26917, 10704, 60, 367],
+				[594, 2425, 18, 100],
+				[492, 1117, 0, 33],
+				[510, 1083, 0, 17]
 			]
 		}
 	];
@@ -119,34 +119,34 @@
 
 <p>
 	Measured on an AMD Ryzen 7 8700F (8 cores, 16 threads), Linux under WSL2, in headless Chromium 151
-	with Svelte 5.59.2 and maplibre-gl 6.20.0, the median of three runs. Headless Chromium draws WebGL
-	in software, so every frame there takes longer than on a machine with a graphics card, whatever is
-	drawn: read the table as the ways compared with one another, not as what a visitor will see.
-	Richer marker markup than a dot costs more for both DOM ways. Not measured: Firefox, Safari,
-	phones, a basemap, and markers that hold popups.
+	with Svelte 5.59.2 and maplibre-gl 6.20.0, the median of three runs, with other work running on
+	the machine. Headless Chromium draws WebGL in software, so every frame there takes longer than on
+	a machine with a graphics card, whatever is drawn: read the table as the ways compared with one
+	another, not as what a visitor will see. Richer marker markup than a dot costs more for both DOM
+	ways. Not measured: Firefox, Safari, phones, a basemap, and markers that hold popups.
 </p>
 
 <p>
-	<code>&lt;FeatureMarkers&gt;</code> with no limit was measured too: 2,000 points took 4.3 s to
-	mount and 10 s for the 20 moves, with a frame of 2.2 s; 10,000 took 4.6 minutes to mount and 15
-	minutes for the moves. Leave <code>limit</code> alone, or keep it in the hundreds.
+	<code>&lt;FeatureMarkers&gt;</code> with no limit was measured too: 2,000 points took 1.4 s to
+	mount and 4.3 s for the 20 moves, with a frame of 0.3 s; 10,000 took 18 s to mount and 69 s for
+	the moves, with a frame of 11 s. Leave <code>limit</code> alone, or keep it in the hundreds.
 </p>
 
 <h2 id="when">When to switch</h2>
 <ul>
 	<li>
 		<strong>Up to a few hundred points</strong>, a <code>&lt;Marker&gt;</code> per point is fine: at
-		500 it mounted in 0.6 s and moved without a long frame.
+		500 it mounted in 0.5 s and moved without a long frame.
 		<code>&lt;FeatureMarkers&gt;</code> gains nothing at this size, and moves less smoothly, since it
 		mounts the markers of the points that come into view as the map moves.
 	</li>
 	<li>
-		<strong>From about a thousand points</strong>, a <code>&lt;Marker&gt;</code> per point takes
-		longer to mount than the count suggests: 5.5 s for 2,000 and seven minutes for 10,000 here. Put
-		the points in a <code>&lt;GeoJSONSource&gt;</code> and use
-		<code>&lt;FeatureMarkers&gt;</code>. Clustered, it stayed as quick as a layer, with about 70
+		<strong>From about a thousand points</strong>, a <code>&lt;Marker&gt;</code> per point gets
+		heavy: 2,000 mounted in 1.6 s and moving them had 6 long frames, and 10,000 took 27 s to mount
+		and had 60 long frames, up to 367 ms. Put the points in a <code>&lt;GeoJSONSource&gt;</code> and
+		use <code>&lt;FeatureMarkers&gt;</code>. Clustered, it stayed as quick as a layer, with about 70
 		markers in view; unclustered, <code>limit</code> kept the page at 500 markers, but moving the map
-		stuttered (19 long frames, up to 233 ms, at 10,000 points).
+		stuttered (18 long frames, up to 100 ms, at 10,000 points).
 	</li>
 	<li>
 		<strong>When every point must show, or the map must move smoothly</strong>, draw the points with
@@ -159,10 +159,12 @@
 </ul>
 
 <p>
-	Why a <code>&lt;Marker&gt;</code> per point grows faster than the count: a CPU profile of 2,000 of them
-	spends most of its time in Svelte's runtime, which copies the changes made so far in an update for each
-	marker's block that the update reruns. MapLibre's markers made directly mount 5,000 in a quarter of
-	a second on the same machine. The table holds for these releases.
+	Until this release, a <code>&lt;Marker&gt;</code> per point mounted in a time that grew with the square
+	of the count on Svelte 5.58.1 and later: 5.5 s for 2,000 and seven minutes for 10,000 on the same machine.
+	Svelte's runtime copied the changes made so far in an update for each marker whose blocks the update
+	re-ran; a marker now renders its content once the update that built it is over. What remains grows with
+	the count: each marker is an element the browser draws and moves with the map. MapLibre's markers made
+	directly mount 5,000 in a quarter of a second on the same machine. The table holds for these releases.
 </p>
 
 <h2 id="markers">A Marker per point</h2>
@@ -186,8 +188,10 @@
 <p>
 	The measurement is in the repository: <code>npm run measure:markers</code> writes the table to
 	<code>src/tests/measure/many-markers.results.md</code>. It is not part of
-	<code>npm run test</code>: it took about 80 minutes here, most of it the two rows of 10,000
-	markers in the DOM, and needed close to 4 GB of memory at its peak. Run it alone.
+	<code>npm run test</code>: it took about 8 minutes here, most of it the two rows of 10,000 markers
+	in the DOM, which need a few gigabytes of memory. Run it alone.
+	<code>MEASURE_COUNTS</code> and <code>MEASURE_WAYS</code> measure some rows alone, such as
+	<code>MEASURE_COUNTS=2000,10000 MEASURE_WAYS=markers npm run measure:markers</code>.
 </p>
 
 <style>
