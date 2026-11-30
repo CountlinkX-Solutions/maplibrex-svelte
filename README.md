@@ -4,7 +4,7 @@ Component-oriented [MapLibre GL JS](https://maplibre.org/) bindings for Svelte 5
 
 **[Documentation and live demos →](https://countlinkx-solutions.github.io/maplibrex-svelte/)** — every component on its own page, with a working map you can drive.
 
-Guides cover what goes beyond one component: [setup](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/setup/), [server rendering](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/server-rendering/), [switching styles](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/switching-styles/), [layer order](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/layer-order/), [errors and fallback](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/errors-and-fallback/), [GeoJSON data](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/geojson-data/), [selecting features](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/selecting-features/), [many markers](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/many-markers/), [accessibility](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/accessibility/), [Content-Security-Policy](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/content-security-policy/), and [migrating](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/migrating/) from the two libraries below.
+Guides cover what goes beyond one component: [setup](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/setup/), [server rendering](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/server-rendering/), [switching styles](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/switching-styles/), [layer order](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/layer-order/), [errors and fallback](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/errors-and-fallback/), [GeoJSON data](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/geojson-data/), [selecting features](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/selecting-features/), [many markers](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/many-markers/), [integrations](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/integrations/), [accessibility](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/accessibility/), [Content-Security-Policy](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/content-security-policy/), and [migrating](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/migrating/) from the two libraries below.
 
 You describe the map as a component tree. The library keeps that tree and the imperative MapLibre instance in sync — adding, updating in place, and tearing down in the right order.
 
@@ -693,7 +693,7 @@ Nothing here is a wall. `bind:map` gives you the raw `Map`; `getMapContext()` gi
 
 ## Integrations
 
-Other libraries come in entries of their own. Each has its own import path and needs its library, which the app installs; the main entry never imports them, so an app that uses none downloads none.
+Other libraries come in entries of their own. Each has its own import path and needs its library, which the app installs; the main entry never imports them, so an app that uses none downloads none. The [Integrations guide](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/integrations/) lists, for each, the import path, the install line, the versions, and what it does on a style swap, on the server and under a Content-Security-Policy.
 
 ### PMTiles
 
@@ -714,7 +714,7 @@ npm install pmtiles
 </MapLibre>
 ```
 
-`<PMTilesProtocol>` registers the `pmtiles://` scheme once for every map on the page, and removes it when the last instance unmounts. An archive read through a source of its own, such as a file the user picked, goes in `archives`, as `new PMTiles(new FileSource(file))`, and a source reads it as `pmtiles://<file name>`. Its [reference page](https://countlinkx-solutions.github.io/maplibrex-svelte/docs/pmtiles-protocol/) has a live demo.
+`<PMTilesProtocol>` registers the `pmtiles://` scheme once for every map on the page, and removes it when the last instance unmounts. The peer is `pmtiles` 4.0.0 or a later 4.x; the archive's host goes in `connect-src` under a Content-Security-Policy. An archive read through a source of its own, such as a file the user picked, goes in `archives`, as `new PMTiles(new FileSource(file))`, and a source reads it as `pmtiles://<file name>`. Its [reference page](https://countlinkx-solutions.github.io/maplibrex-svelte/docs/pmtiles-protocol/) has a live demo.
 
 ### Contour lines
 

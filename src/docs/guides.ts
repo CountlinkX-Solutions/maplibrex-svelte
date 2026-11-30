@@ -65,6 +65,12 @@ export const GUIDES: GuideDoc[] = [
 			'When a Marker per point stops being enough, when FeatureMarkers takes over, and when to draw the points with a layer instead, with numbers measured on one machine.'
 	},
 	{
+		slug: 'integrations',
+		title: 'Integrations',
+		summary:
+			'PMTiles, contour lines, deck.gl and Terra Draw, each from an entry of its own: the import path, the install line, the versions, and what each does on a style swap, on the server and under a Content-Security-Policy.'
+	},
+	{
 		slug: 'accessibility',
 		title: 'Accessibility',
 		summary:
@@ -80,7 +86,7 @@ export const GUIDES: GuideDoc[] = [
 		slug: 'migrating',
 		title: 'Migrating',
 		summary:
-			'Most of a move from svelte-maplibre or svelte-maplibre-gl is renaming: the props and components each maps to, and what has no equivalent. Also what this library deprecates.'
+			'Most of a move from svelte-maplibre or svelte-maplibre-gl is renaming: the props, components and integrations each maps to, what behaves differently, and what has no equivalent. Also what this library deprecates.'
 	}
 ];
 
