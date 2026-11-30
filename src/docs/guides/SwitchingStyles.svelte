@@ -2,42 +2,7 @@
 	import { resolve } from '$app/paths';
 	import CodeBlock from '../ui/CodeBlock.svelte';
 	import StyleSwitchDemo from '../demos/StyleSwitchDemo.svelte';
-
-	// Split so the literal never contains a real closing script tag, which the
-	// Svelte parser would treat as the end of this block.
-	const CLOSE_SCRIPT = '<' + '/script>';
-
-	const switchExample = `<script lang="ts">
-  import 'maplibre-gl/dist/maplibre-gl.css';
-  import { MapLibre, GeoJSONSource, CircleLayer } from 'maplibrex-svelte';
-
-  const lightStyle = 'https://example.com/light-style.json';
-  const darkStyle = 'https://example.com/dark-style.json';
-
-  let mapStyle = $state(lightStyle);
-${CLOSE_SCRIPT}
-
-<button onclick={() => (mapStyle = mapStyle === lightStyle ? darkStyle : lightStyle)}>
-  Switch style
-</button>
-
-<div style="height: 400px">
-  <MapLibre {mapStyle} center={[2.17, 41.38]} zoom={4}>
-    <GeoJSONSource id="stops" data="https://example.com/stops.geojson">
-      <CircleLayer id="stops-dots" paint={{ 'circle-radius': 6, 'circle-color': '#0f766e' }} />
-    </GeoJSONSource>
-  </MapLibre>
-</div>`;
-
-	const transformExample = `<MapLibre
-  {mapStyle}
-  options={{
-    transformStyle: (previous, next) => ({
-      ...next,
-      layers: next.layers.filter((layer) => !layer.id.startsWith('poi'))
-    })
-  }}
-/>`;
+	import { switchExample, transformExample } from '../samples/switching-styles.js';
 </script>
 
 <p>
