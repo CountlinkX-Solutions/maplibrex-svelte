@@ -9,19 +9,30 @@
 		type MapGeoJSONFeature
 	} from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
-	import { DEMO_STYLE, grid } from './data.js';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
+	import { WORLD_STYLE, grid } from './data.js';
 
 	const cells = grid();
 
 	let hovered = $state<MapGeoJSONFeature | null>(null);
 	let selectedId = $state<string | number | null>(null);
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Hover and selection, without the raw map"
 	caption="The fill keeps a hover state and a pointer cursor by itself. A click selects the cell under it through FeatureEvents, and a click beside the grid clears the selection, since the features are then an empty list. The selection is a FeatureState beside the hover state on the same feature."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[0, 46]} zoom={3}>
+	<MapLibre
+		mapStyle={WORLD_STYLE}
+		center={[0, 46]}
+		zoom={3}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<GeoJSONSource id="hover-cells" data={cells}>
 			{#if selectedId !== null}
 				<FeatureState id={selectedId} state={{ selected: true }} />

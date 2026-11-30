@@ -1,13 +1,8 @@
 <script lang="ts">
 	import type { StyleSpecification } from 'maplibre-gl';
-	import {
-		CircleLayer,
-		GeoJSONSource,
-		MapLibre,
-		NavigationControl,
-		type MapStatus
-	} from '#lib/index.js';
+	import { CircleLayer, GeoJSONSource, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { BLANK_STYLE, CITIES, DEMO_STYLE, OSM_STYLE } from './data.js';
 
 	const STYLES: Record<string, StyleSpecification | string> = {
@@ -17,14 +12,22 @@
 	};
 
 	let choice = $state('Demo tiles');
-	let status = $state<MapStatus>('loading');
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Switching styles"
 	caption="The circles are a GeoJSON source and a layer declared as components. Pick another style: the circles come back, drawn above the new style's own layers."
 >
-	<MapLibre mapStyle={STYLES[choice]} center={[6, 46]} zoom={3.4} bind:status>
+	<MapLibre
+		mapStyle={STYLES[choice]}
+		center={[6, 46]}
+		zoom={3.4}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl />
 
 		<GeoJSONSource id="cities" data={CITIES}>
@@ -50,9 +53,9 @@
 				{/each}
 			</select>
 		</label>
-		<span class="status" data-status={status} aria-live="polite">
+		<span class="status" data-status={mapState.status} aria-live="polite">
 			<strong>status</strong>
-			{status}
+			{mapState.status}
 		</span>
 	{/snippet}
 </DemoFrame>

@@ -1,15 +1,19 @@
 <script lang="ts">
 	import { FillExtrusionLayer, GeoJSONSource, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { OSM_STYLE, blocks } from './data.js';
 
 	const buildings = blocks();
 
 	let scale = $state(1);
 	let opacity = $state(0.95);
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Polygons with height"
 	caption="Height is in metres and read per feature, so one layer draws blocks of different sizes. Extrusions only exist when the camera is pitched — flat on, this is an ordinary fill."
 >
@@ -20,6 +24,9 @@
 		pitch={58}
 		bearing={-22}
 		options={{ maxPitch: 85 }}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
 	>
 		<NavigationControl visualizePitch />
 

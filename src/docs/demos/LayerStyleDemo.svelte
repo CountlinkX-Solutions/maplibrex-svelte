@@ -1,20 +1,31 @@
 <script lang="ts">
 	import { FillLayer, GeoJSONSource, LineLayer, MapLibre } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
-	import { DEMO_STYLE, grid } from './data.js';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
+	import { WORLD_STYLE, grid } from './data.js';
 
 	const cells = grid();
 
 	let color = $state('#0d9488');
 	let opacity = $state(0.55);
 	let visible = $state(true);
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Paint updates in place"
 	caption="Moving these controls calls setPaintProperty for the one key that changed. The layer is never recreated, so its tiles and transitions survive."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[0, 46]} zoom={3}>
+	<MapLibre
+		mapStyle={WORLD_STYLE}
+		center={[0, 46]}
+		zoom={3}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<GeoJSONSource id="cells" data={cells}>
 			<FillLayer
 				id="cells-fill"

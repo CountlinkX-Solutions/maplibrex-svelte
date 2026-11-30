@@ -64,6 +64,27 @@
 	SvelteKit adds the nonces or hashes its own inline script and styles need.
 </p>
 
+<h2 id="integrations">With an integration</h2>
+<ul>
+	<li>
+		<a href={resolve('/docs/[slug]', { slug: 'contour-protocol' })}
+			><code>&lt;ContourProtocol&gt;</code></a
+		>: maplibre-contour starts a worker of its own from a <code>blob:</code> URL, which needs
+		<code>worker-src blob:</code>. Without it in the policy, pass
+		<code>worker=&#123;false&#125;</code>: the contour lines are then made on the page instead.
+	</li>
+	<li>
+		<a href={resolve('/docs/[slug]', { slug: 'pmtiles-protocol' })}
+			><code>&lt;PMTilesProtocol&gt;</code></a
+		>: pmtiles fetches the archive itself, so its host goes in <code>connect-src</code>, as a tile
+		host does.
+	</li>
+	<li>
+		<code>&lt;DeckOverlay&gt;</code> and <code>&lt;TerraDraw&gt;</code> have not been tried under a strict
+		policy.
+	</li>
+</ul>
+
 <h2 id="your-markup">In your own markup</h2>
 <ul>
 	<li>

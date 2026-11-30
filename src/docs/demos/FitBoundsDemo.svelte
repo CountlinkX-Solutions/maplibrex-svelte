@@ -9,7 +9,8 @@
 		type LngLatBoundsTuple
 	} from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
-	import { DEMO_STYLE } from './data.js';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
+	import { WORLD_STYLE } from './data.js';
 
 	const REGIONS: Record<string, Array<[string, number, number]>> = {
 		Europe: [
@@ -76,13 +77,24 @@
 			loading = null;
 		}, 600);
 	}
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Fit to results that arrive later"
 	caption="Each search answers after the map is up, and FitBounds fits the camera to the results with 40 pixels of padding, without the raw map. Pan away, then fit again: refit fits to the same bounds, which a new array with the same corners would not. visibleBounds, south-west to north-east, changes once each move ends, which is when an app would load what is in view."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[0, 20]} zoom={1} bind:visibleBounds>
+	<MapLibre
+		mapStyle={WORLD_STYLE}
+		center={[0, 20]}
+		zoom={1}
+		bind:visibleBounds
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<GeoJSONSource id="fit-results" data={results}>
 			<CircleLayer
 				id="fit-results-dots"

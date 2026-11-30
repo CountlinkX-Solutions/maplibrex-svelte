@@ -8,16 +8,27 @@
 		ScaleControl
 	} from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
-	import { DEMO_STYLE } from './data.js';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
+	import { WORLD_STYLE } from './data.js';
 
 	let zoom = $state(3);
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Controls in every corner"
 	caption="CustomControl is the button on the left: your own markup, docked and styled like a native control."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[10, 45]} bind:zoom>
+	<MapLibre
+		mapStyle={WORLD_STYLE}
+		center={[10, 45]}
+		bind:zoom
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl position="top-right" visualizePitch />
 		<GlobeControl position="top-right" />
 		<FullscreenControl position="top-right" />

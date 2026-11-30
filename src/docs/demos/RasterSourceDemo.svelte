@@ -1,25 +1,36 @@
 <script lang="ts">
 	import { MapLibre, NavigationControl, RasterLayer, RasterSource } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
-	import { BLANK_STYLE } from './data.js';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
+	import { BLANK_STYLE, OSM_ATTRIBUTION, OSM_TILES } from './data.js';
 
 	let opacity = $state(1);
 	let saturation = $state(0);
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Raster tiles with live paint"
 	caption="Image tiles need no styling to appear, but a raster layer still has paint properties. Both sliders update in place — the source is never touched."
 >
-	<MapLibre mapStyle={BLANK_STYLE} center={[2.3522, 48.8566]} zoom={5}>
+	<MapLibre
+		mapStyle={BLANK_STYLE}
+		center={[2.3522, 48.8566]}
+		zoom={5}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl />
 
 		<RasterSource
 			id="osm"
-			tiles={['https://a.tile.openstreetmap.org/{z}/{x}/{y}.png']}
+			tiles={[OSM_TILES]}
 			tileSize={256}
 			maxzoom={19}
-			attribution="© OpenStreetMap contributors"
+			attribution={OSM_ATTRIBUTION}
 		>
 			<RasterLayer
 				id="osm-layer"

@@ -243,10 +243,13 @@ function registerScheme(handler: AddProtocolAction): string {
 	return scheme;
 }
 
-/** A style URL whose request fails with `message`, without touching the network. */
-export function failingStyleUrl(message = 'style unavailable'): string {
+/**
+ * A style URL whose request fails with `reason`, an `Error` with that message
+ * unless it is one, without touching the network.
+ */
+export function failingStyleUrl(reason: string | Error = 'style unavailable'): string {
 	const scheme = registerScheme(async () => {
-		throw new Error(message);
+		throw typeof reason === 'string' ? new Error(reason) : reason;
 	});
 	return `${scheme}://style.json`;
 }
@@ -257,12 +260,16 @@ export function styleUrl(style: StyleSpecification): string {
 	return `${scheme}://style.json`;
 }
 
-/** Tile URLs whose every request fails with `message`. */
-export function failingTileUrls(message = 'tile unavailable'): string[] {
+/**
+ * Tile URLs whose every request fails with `reason`, an `Error` with that
+ * message unless it is one. `path` goes between the scheme and the tile
+ * coordinates, as the URL of an archive does in `pmtiles://<url>/{z}/{x}/{y}`.
+ */
+export function failingTileUrls(reason: string | Error = 'tile unavailable', path = ''): string[] {
 	const scheme = registerScheme(async () => {
-		throw new Error(message);
+		throw typeof reason === 'string' ? new Error(reason) : reason;
 	});
-	return [`${scheme}://{z}/{x}/{y}`];
+	return [`${scheme}://${path}{z}/{x}/{y}`];
 }
 
 /**

@@ -5,6 +5,7 @@
 	import type { TerraDraw } from '#lib/terra-draw/index.js';
 	import { MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { BLANK_STYLE, DEMO_STYLE, OSM_STYLE } from './data.js';
 
 	const STYLES: Array<{ name: string; style: StyleSpecification | string }> = [
@@ -74,13 +75,23 @@
 	]);
 
 	const geojson = $derived(JSON.stringify({ type: 'FeatureCollection', features }, null, 2));
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Drawing with Terra Draw, through a style switch"
 	caption="Pick a mode and draw: a click adds a point or a corner, and a click on the first corner closes a polygon. In select, drag a drawing or its corners. Then switch the style, even in the middle of a drawing: the drawings, the mode and the drawing in progress stay, and Terra Draw's layers come back above the basemap. Clear empties features, which Terra Draw follows. The basemaps are the MapLibre demo tiles, OpenStreetMap and a blank style."
 >
-	<MapLibre mapStyle={STYLES[styleIndex].style} center={[5, 48]} zoom={4}>
+	<MapLibre
+		mapStyle={STYLES[styleIndex].style}
+		center={[5, 48]}
+		zoom={4}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl />
 
 		{#if loaded}

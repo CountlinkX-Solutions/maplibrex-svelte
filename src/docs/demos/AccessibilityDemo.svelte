@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { MapLibre, Marker } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
-	import { DEMO_STYLE } from './data.js';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
+	import { WORLD_STYLE } from './data.js';
 
 	type Store = { name: string; at: [number, number] };
 
@@ -12,13 +13,24 @@
 	];
 
 	let selected = $state<string | null>(null);
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Markers you reach with Tab"
 	caption="Tab into the map, where the arrow keys pan it, and on to each store: Enter or Space selects it, as a click does. Each marker has an aria-label, role and tabindex."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[5.5, 44]} zoom={4} aria-label="Stores">
+	<MapLibre
+		mapStyle={WORLD_STYLE}
+		center={[5.5, 44]}
+		zoom={4}
+		aria-label="Stores"
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		{#each stores as store (store.name)}
 			<Marker
 				lngLat={store.at}

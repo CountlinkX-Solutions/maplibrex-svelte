@@ -2,19 +2,30 @@
 	import type { LngLatLike } from 'maplibre-gl';
 	import { MapLibre, Marker, Popup } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
-	import { DEMO_STYLE } from './data.js';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
+	import { WORLD_STYLE } from './data.js';
 
 	let pin = $state<LngLatLike>([2.1734, 41.3851]);
 	let noteOpen = $state(true);
 
 	const readout = $derived(Array.isArray(pin) ? `${pin[0].toFixed(3)}, ${pin[1].toFixed(3)}` : '—');
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Draggable marker, attached popup, standalone popup"
 	caption="Drag the red pin: bind:lngLat reflects the drag as it happens. Its popup is nested inside the marker, so the marker owns opening and closing."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[6, 44]} zoom={4}>
+	<MapLibre
+		mapStyle={WORLD_STYLE}
+		center={[6, 44]}
+		zoom={4}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<Marker bind:lngLat={pin} draggable color="#b91c1c">
 			<Popup>
 				<strong>Drag me</strong>

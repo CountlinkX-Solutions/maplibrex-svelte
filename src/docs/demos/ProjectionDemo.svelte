@@ -1,16 +1,27 @@
 <script lang="ts">
 	import { MapLibre, NavigationControl, Projection } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
-	import { DEMO_STYLE } from './data.js';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
+	import { WORLD_STYLE } from './data.js';
 
 	let globe = $state(true);
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Projection as a mountable component"
 	caption="Unchecking removes the component, and the map goes back to whatever the style declared — not to a hardcoded mercator."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[10, 30]} zoom={1.6}>
+	<MapLibre
+		mapStyle={WORLD_STYLE}
+		center={[10, 30]}
+		zoom={1.6}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl />
 		{#if globe}
 			<Projection type="globe" />

@@ -1,13 +1,17 @@
 <script lang="ts">
 	import { MapLibre, NavigationControl, RasterDEMSource, Sky, Terrain } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { OSM_STYLE, TERRAIN_TILEJSON } from './data.js';
 
 	let exaggeration = $state(1.4);
 	let on = $state(true);
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Terrain and sky"
 	caption="Both need pitch to be visible: straight down there is no relief to shade and no horizon to paint. Uncheck to see the same view flatten."
 >
@@ -17,6 +21,9 @@
 		zoom={11.2}
 		pitch={78}
 		options={{ maxPitch: 85, maxZoom: 18 }}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
 	>
 		<NavigationControl visualizePitch />
 

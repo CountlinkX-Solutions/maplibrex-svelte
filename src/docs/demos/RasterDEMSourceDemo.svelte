@@ -7,6 +7,7 @@
 		Terrain
 	} from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { OSM_STYLE, TERRAIN_TILEJSON } from './data.js';
 
 	// Height. Drives Terrain, so moving this actually raises the ground.
@@ -17,9 +18,12 @@
 	let shading = $state(0.5);
 
 	let hillshade = $state(true);
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="One elevation source, two consumers"
 	caption="Both controls read the same raster-dem source. The first changes the ground; the second only changes how it is shaded — which is why MapLibre's own name for it, hillshade-exaggeration, misleads almost everyone the first time."
 >
@@ -30,6 +34,9 @@
 		pitch={72}
 		bearing={-18}
 		options={{ maxPitch: 85, maxZoom: 18 }}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
 	>
 		<NavigationControl visualizePitch />
 

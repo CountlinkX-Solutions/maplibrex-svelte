@@ -2,7 +2,8 @@
 	import type { ExpressionSpecification } from 'maplibre-gl';
 	import { GeoJSONSource, LineLayer, MapLibre, NavigationControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
-	import { DEMO_STYLE, route } from './data.js';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
+	import { WORLD_STYLE, route } from './data.js';
 
 	const path = route();
 
@@ -31,13 +32,23 @@
 		...(dashed ? { 'line-dasharray': [2, 1.5] } : {}),
 		...(gradient ? { 'line-gradient': GRADIENT } : { 'line-color': '#0d9488' })
 	});
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="One line, three ways to style it"
 	caption="A gradient runs along the line's own length, which is why the source needs lineMetrics. Dashes and gradients cannot be combined — MapLibre draws the dash pattern without the gradient."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[6, 42]} zoom={3.6}>
+	<MapLibre
+		mapStyle={WORLD_STYLE}
+		center={[6, 42]}
+		zoom={3.6}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl />
 
 		<GeoJSONSource id="path" data={path} lineMetrics>

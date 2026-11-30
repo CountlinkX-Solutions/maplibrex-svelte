@@ -1,18 +1,29 @@
 <script lang="ts">
 	import { MapLibre, NavigationControl, ScaleControl } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
-	import { DEMO_STYLE } from './data.js';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
+	import { WORLD_STYLE } from './data.js';
 
 	let unit = $state<'metric' | 'imperial' | 'nautical'>('metric');
 	let maxWidth = $state(120);
 	let zoom = $state(4);
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="A bar that means something different at every zoom"
 	caption="The bar keeps a round number and changes its length, rather than keeping its length and showing an awkward number. Zoom in and watch the label fall to the next step."
 >
-	<MapLibre mapStyle={DEMO_STYLE} center={[8, 46]} bind:zoom>
+	<MapLibre
+		mapStyle={WORLD_STYLE}
+		center={[8, 46]}
+		bind:zoom
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl />
 		<ScaleControl position="bottom-left" {unit} {maxWidth} />
 	</MapLibre>

@@ -2,6 +2,7 @@
 	import type { ExpressionSpecification } from 'maplibre-gl';
 	import { ColorReliefLayer, MapLibre, NavigationControl, RasterDEMSource } from '#lib/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 	import { BLANK_STYLE, TERRAIN_TILEJSON } from './data.js';
 
 	let opacity = $state(1);
@@ -46,13 +47,23 @@
 		'color-relief-opacity': opacity,
 		'color-relief-color': ramps[scheme]
 	});
+
+	const mapState = new DemoMapState();
 </script>
 
 <DemoFrame
+	map={mapState}
 	title="Elevation as colour"
 	caption="Same raster-dem source as hillshade, read a different way: instead of shading slopes, every pixel is coloured by how high it is."
 >
-	<MapLibre mapStyle={BLANK_STYLE} center={[7.75, 46.02]} zoom={8.6}>
+	<MapLibre
+		mapStyle={BLANK_STYLE}
+		center={[7.75, 46.02]}
+		zoom={8.6}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
+	>
 		<NavigationControl />
 
 		<RasterDEMSource id="relief-dem" url={TERRAIN_TILEJSON}>

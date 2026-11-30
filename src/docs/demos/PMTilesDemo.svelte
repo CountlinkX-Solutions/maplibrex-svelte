@@ -8,11 +8,15 @@
 	import { FillLayer, LineLayer, MapLibre, NavigationControl, VectorSource } from '#lib/index.js';
 	import { PMTilesProtocol } from '#lib/pmtiles/index.js';
 	import DemoFrame from '../ui/DemoFrame.svelte';
+	import { DemoMapState } from '../ui/demo-map.svelte.js';
 
 	/**
 	 * An OpenStreetMap extract of Florence in the Protomaps basemap schema,
-	 * which the PMTiles project serves from pmtiles.io for its own examples.
-	 * The host answers range requests from any origin.
+	 * which the PMTiles project serves from pmtiles.io for its own examples,
+	 * as does MapLibre's PMTiles example. The host answers range requests from
+	 * any origin, and a CORS preflight with 405, which no browser sends here:
+	 * pmtiles asks for one byte range at a time, a `Range` header browsers let
+	 * through without one from Chrome 99, Firefox 117 and Safari 16.
 	 */
 	const FLORENCE = 'https://pmtiles.io/protomaps(vector)ODbL_firenze.pmtiles';
 
@@ -56,11 +60,14 @@
 		17,
 		high
 	];
+
+	const mapState = new DemoMapState();
 </script>
 
 <PMTilesProtocol {archives} />
 
 <DemoFrame
+	map={mapState}
 	title="A city from one file, read by range"
 	caption="Every street, park and building here comes from one PMTiles archive: an OpenStreetMap extract of Florence that the PMTiles project serves from pmtiles.io for its own examples, so the demo depends on that host. There is no tile server. For each tile the map asks for, pmtiles reads the byte range that holds it, and the counters show how little of the file that is."
 >
@@ -73,6 +80,9 @@
 			[11.19, 43.73],
 			[11.32, 43.81]
 		]}
+		bind:status={mapState.status}
+		bind:error={mapState.error}
+		onerror={mapState.onerror}
 	>
 		<NavigationControl />
 
