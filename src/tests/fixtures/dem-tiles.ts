@@ -63,7 +63,13 @@ export async function rampTileDataUrl(encoding: DemEncoding = 'terrarium'): Prom
 	});
 }
 
-type Host = { encoding: DemEncoding; missingAbove: number | undefined; requests: string[] };
+type Host = {
+	encoding: DemEncoding;
+	missingAbove: number | undefined;
+	requests: string[];
+	/** Settles once the test lets the answers go, while they are held. */
+	held: Promise<void> | undefined;
+};
 
 const hosts = new Map<string, Host>();
 
@@ -71,14 +77,17 @@ const hosts = new Map<string, Host>();
  * Serves the ramp tile for every `https://<host>/{z}/{x}/{y}.png` until the
  * test finishes, through a stub of `fetch` on the page: what maplibre-contour
  * calls when its `worker` is off. Above `missingAbove`, a tile is answered
- * with a 404, as a sparse tileset does. Returns the URL template, and every
- * URL requested, in order.
+ * with a 404, as a sparse tileset does. With `held`, every request waits to
+ * be answered until `release()` is called, so a test can act while tiles
+ * load. Returns the URL template, every URL requested, in order, as it is
+ * requested, and `release`.
  */
 export function serveDemTiles({
 	host = 'dem.test',
 	encoding = 'terrarium',
-	missingAbove
-}: { host?: string; encoding?: DemEncoding; missingAbove?: number } = {}) {
+	missingAbove,
+	held = false
+}: { host?: string; encoding?: DemEncoding; missingAbove?: number; held?: boolean } = {}) {
 	if (hosts.size === 0) {
 		const original = globalThis.fetch;
 		const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
@@ -88,6 +97,7 @@ export function serveDemTiles({
 			if (!match || !served) return original(input, init);
 
 			served.requests.push(url);
+			await served.held;
 			if (served.missingAbove !== undefined && Number(match[2]) > served.missingAbove) {
 				return new Response(null, { status: 404 });
 			}
@@ -102,8 +112,14 @@ export function serveDemTiles({
 		});
 	}
 
-	const served: Host = { encoding, missingAbove, requests: [] };
+	let release = () => {};
+	const served: Host = {
+		encoding,
+		missingAbove,
+		requests: [],
+		held: held ? new Promise<void>((resolve) => (release = resolve)) : undefined
+	};
 	hosts.set(host, served);
 
-	return { url: `https://${host}/{z}/{x}/{y}.png`, requests: served.requests };
+	return { url: `https://${host}/{z}/{x}/{y}.png`, requests: served.requests, release };
 }
