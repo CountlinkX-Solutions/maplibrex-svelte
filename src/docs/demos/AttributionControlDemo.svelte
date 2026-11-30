@@ -9,20 +9,19 @@
 
 <DemoFrame
 	title="Credit where the tiles came from"
-	caption="Most tile providers require this, and the map adds one by default — so pass attributionControl: false in options before adding your own, or you get two."
+	caption="Most tile providers require this, and the map adds one by default — so pass attributionControl: false in options before adding your own, or you get two. customAttributionText shows a credit as plain text, angle brackets and all."
 >
 	<MapLibre mapStyle={DEMO_STYLE} center={[6, 46]} zoom={3} options={{ attributionControl: false }}>
 		<NavigationControl />
 		<AttributionControl
-			position="bottom-right"
 			{compact}
-			customAttribution={credit ? 'Survey data © Your organisation' : undefined}
+			customAttributionText={credit ? 'Survey data © <Your organisation>' : undefined}
 		/>
 	</MapLibre>
 
 	{#snippet controls()}
 		<label><input type="checkbox" bind:checked={compact} /> compact</label>
-		<label><input type="checkbox" bind:checked={credit} /> custom attribution</label>
+		<label><input type="checkbox" bind:checked={credit} /> text credit</label>
 	{/snippet}
 </DemoFrame>
 

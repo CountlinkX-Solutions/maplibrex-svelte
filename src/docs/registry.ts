@@ -659,20 +659,29 @@ export const COMPONENTS: ComponentDoc[] = [
 		name: 'AttributionControl',
 		category: 'controls',
 		summary: 'Shows data attribution, which most tile providers require.',
-		usage: `<AttributionControl compact customAttribution="© Your data" />`,
+		usage: `<AttributionControl compact customAttributionText={creditsFromData} />`,
 		props: [
 			{ name: 'compact', type: 'boolean', description: 'Collapses into an expandable button.' },
 			{
 				name: 'customAttribution',
 				type: 'string | string[]',
-				description: 'Added alongside what the sources declare.'
+				description:
+					'Added alongside what the sources declare, and written as HTML, as that is. See the notes for what MapLibre removes first.'
+			},
+			{
+				name: 'customAttributionText',
+				type: 'string | string[]',
+				description:
+					'Credits shown as plain text, beside customAttribution. Markup in them is escaped and shows as the characters it is made of, on every maplibre-gl release. For credits you do not control.'
 			},
 			...controlProps("'bottom-right'", 'the corner MapLibre gives the attribution')
 		],
 		notes: [
 			CONTROL_NOTE,
 			'The map adds one by default. Pass attributionControl: false through options before adding your own, or you get two.',
-			'customAttribution and the attribution of every source in the style are written as HTML. MapLibre first removes script elements, on… attributes and href or src values containing javascript: or data:, and keeps everything else, including links, remote images and iframes. With a style you do not trust, turn the default control off, leave this one out, and show the required credits as plain text in your own markup.'
+			'customAttribution and the attribution of every source the map draws are written as HTML, after MapLibre sanitises them. From maplibre-gl 6.11.1 it keeps an allow list: the elements a, abbr, b, bdi, bdo, br, cite, code, del, div, em, i, img, ins, kbd, li, mark, ol, p, q, s, samp, small, span, strong, sub, sup, time, u, ul, var and wbr, the attributes alt, class, datetime, dir, height, href, hreflang, lang, referrerpolicy, rel, role, src, target, title, translate, type, width and aria-*, and href and src only with http:, https: or mailto:. On 6.10.0 and 6.11.0 it removes script and iframe elements, on… and srcdoc attributes, and href, src and xlink:href values containing javascript: or data:, and keeps everything else, forms, style attributes and style elements included. On every release, links to any address and images from any address reach the page.',
+			'On maplibre-gl 6.10.0 an attribution can run script: markup built for the second parse its sanitiser causes ran script as soon as the control showed it, from customAttribution and from a source in the style, and a button formaction or an SVG animate setting a javascript: link ran script on a click, which 6.11.0 also lets through. With a style you did not write, use 6.11.1 or later, or keep its attributions off the page.',
+			"The library cannot show the sources' attributions as text or leave them out: MapLibre's control collects them from the style's internal state, and only for the sources in use, which no public API reports. With a style you do not trust, turn the default control off, leave this one out, and show the required credits as plain text in your own markup, or through customAttributionText."
 		],
 		examples: ['Change the default position for attribution'],
 		demo: 'control-attribution'

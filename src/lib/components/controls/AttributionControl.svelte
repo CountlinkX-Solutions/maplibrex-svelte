@@ -1,9 +1,27 @@
 <script lang="ts">
 	import { AttributionControl as MapLibreAttributionControl } from 'maplibre-gl';
 	import type { ControlPosition, AttributionControlOptions } from 'maplibre-gl';
+	import { escapeHtml } from '../../internal/html.js';
 	import Control from './Control.svelte';
 
 	type Props = AttributionControlOptions & {
+		/**
+		 * Credits shown beside the attribution of each source the map draws,
+		 * and written as HTML, as those are. MapLibre sanitises both first:
+		 * from maplibre-gl 6.11.1 with an allow list of tags and attributes,
+		 * links and images limited to http, https and mailto; before it, by
+		 * removing scripts, iframes, `on…` attributes and `javascript:` or
+		 * `data:` links alone, which lets through markup that runs script.
+		 * For credits you do not control, use `customAttributionText`.
+		 */
+		customAttribution?: string | string[];
+		/**
+		 * Credits shown as plain text beside `customAttribution`. Markup in
+		 * them is escaped, so it shows as the characters it is made of on
+		 * every maplibre-gl release. For credits that come from data you do
+		 * not control.
+		 */
+		customAttributionText?: string | string[];
 		/**
 		 * Unset, the corner MapLibre gives this control.
 		 * @defaultValue 'bottom-right'
@@ -13,12 +31,31 @@
 		control?: MapLibreAttributionControl | null;
 	};
 
-	let { position, control = $bindable(null), ...options }: Props = $props();
+	let { position, control = $bindable(null), customAttributionText, ...options }: Props = $props();
+
+	function asList(value: string | string[] | undefined): string[] {
+		if (value === undefined) return [];
+		return Array.isArray(value) ? value : [value];
+	}
+
+	// MapLibre has no text option, so the text is escaped and handed over as
+	// one more custom attribution, which its sanitiser parses into text alone.
+	const resolved = $derived<AttributionControlOptions>(
+		customAttributionText === undefined
+			? options
+			: {
+					...options,
+					customAttribution: [
+						...asList(options.customAttribution),
+						...asList(customAttributionText).map(escapeHtml)
+					]
+				}
+	);
 </script>
 
 <Control
 	factory={(resolved: AttributionControlOptions) => new MapLibreAttributionControl(resolved)}
-	{options}
+	options={resolved}
 	{position}
 	bind:control
 />

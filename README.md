@@ -153,6 +153,19 @@ Three things to check in your own app:
 - `vite dev` injects CSS through `<style>` elements, so test a strict policy against a production build.
 - MapLibre assigns `innerHTML` in its attribution control, its scale control and the popup close button. Enforcing Trusted Types (`require-trusted-types-for 'script'`) breaks them unless you provide a default policy.
 
+### Attribution HTML
+
+MapLibre writes the `customAttribution` of `<AttributionControl>`, and the `attribution` of each source the map draws, as HTML. What its sanitiser lets through, from hostile strings run through the control on maplibre-gl 6.10.0 and 6.19.0 in Chromium:
+
+| maplibre-gl       | Removed                                                                                                                                                       | Let through                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 6.11.1 and later  | Every element not on the allow list, with everything inside it, and every attribute not on it. An `href` or `src` that is not `http:`, `https:` or `mailto:`. | The elements `a`, `abbr`, `b`, `bdi`, `bdo`, `br`, `cite`, `code`, `del`, `div`, `em`, `i`, `img`, `ins`, `kbd`, `li`, `mark`, `ol`, `p`, `q`, `s`, `samp`, `small`, `span`, `strong`, `sub`, `sup`, `time`, `u`, `ul`, `var` and `wbr`, and the attributes `alt`, `class`, `datetime`, `dir`, `height`, `href`, `hreflang`, `lang`, `referrerpolicy`, `rel`, `role`, `src`, `target`, `title`, `translate`, `type`, `width` and `aria-*`. |
+| 6.10.0 and 6.11.0 | `<script>` and `<iframe>` elements, `on…` and `srcdoc` attributes, and `href`, `src` and `xlink:href` values that contain `javascript:` or `data:`.           | Everything else: forms and their fields, `style` attributes, `<style>` and `<link>` elements after other content, which restyle the whole page, SVG, MathML, `<object>`, `srcset` and `ping`.                                                                                                                                                                                                                                              |
+
+On every release, links to any address and images from any address reach the page, and the viewer's browser requests those images, which tells their server who looked at the map.
+
+**On maplibre-gl 6.10.0, an attribution can run script.** Its sanitiser turns the cleaned markup back into a string, which the browser parses again, and markup built for that second parse ran script as soon as the control showed it, from `customAttribution` and from the `attribution` of a source in the style. A `formaction="javascript:…"` on a button, and an SVG `<animate>` that sets a link's `href` to `javascript:`, ran script on a click. 6.11.0 no longer parses twice but keeps the same list, so the two that need a click are let through there too (read from its source, not run). With a style you did not write, use maplibre-gl 6.11.1 or later, or keep its attributions off the page as shown under [Controls](#controls). A `script-src` without `'unsafe-inline'` also stops inline event handlers and `javascript:` URLs from running.
+
 ## Requirements
 
 |                |                                              |
@@ -290,9 +303,15 @@ Each takes its native options as props plus `position`, and exposes `bind:contro
 
 `<Control>` is the generic escape hatch for any third-party `IControl`. Without `position`, it goes to the corner the control's `getDefaultPosition()` names, or top-right when it has none.
 
-**Attribution is written as HTML.** MapLibre puts the `customAttribution` you give `<AttributionControl>`, and the `attribution` of every source in the style, into the page as HTML. Before it does, it removes `<script>` elements, `on…` event-handler attributes, and `href` or `src` values that contain `javascript:` or `data:`. Nothing else is removed: links to any address, remote images (which can track whoever views the map), iframes, forms and `style` attributes all reach the page. Treat a style you did not write as untrusted HTML.
+**Attribution is written as HTML.** MapLibre puts the `customAttribution` you give `<AttributionControl>`, and the `attribution` of every source the map draws, into the page as HTML, after sanitising it. **On maplibre-gl 6.10.0 and 6.11.0 that sanitising lets through markup that runs script**; [Attribution HTML](#attribution-html) lists what each release lets through. Treat a style you did not write as untrusted HTML.
 
-MapLibre also adds an attribution control of its own to every map, whether or not you render `<AttributionControl>`. Pass `options={{ attributionControl: false }}` to turn it off, and render `<AttributionControl>` only after doing so, or the map shows two. There is no option yet to show attributions as plain text: with a style from a source you do not trust, turn the default off, leave `<AttributionControl>` out, and show the credits the data requires as ordinary Svelte text, which is escaped:
+`customAttributionText` takes credits you do not control and shows them as plain text, on every release: markup in them is escaped, and shows as the characters it is made of. It goes beside `customAttribution`, which stays HTML.
+
+```svelte
+<AttributionControl customAttribution={ourLink} customAttributionText={creditsFromData} />
+```
+
+MapLibre also adds an attribution control of its own to every map, whether or not you render `<AttributionControl>`. Pass `options={{ attributionControl: false }}` to turn it off, and render `<AttributionControl>` only after doing so, or the map shows two. The attribution of the style's sources has no text option: MapLibre's control collects it from the style's internal state, and only for the sources in use, which no public API reports, so the library cannot escape it or leave it out. With a style from a source you do not trust, turn the default off, leave `<AttributionControl>` out, and show the credits the data requires as ordinary Svelte text, which is escaped:
 
 ```svelte
 <MapLibre mapStyle={untrustedStyle} options={{ attributionControl: false }}>
