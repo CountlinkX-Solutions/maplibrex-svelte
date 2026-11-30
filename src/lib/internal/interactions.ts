@@ -23,7 +23,7 @@ export type InteractionName = (typeof INTERACTION_NAMES)[number];
 /**
  * The options a handler's `enable` takes, read from the installed MapLibre:
  * `{ around: 'center' }` for the zoom handlers, inertia for `dragPan`, and
- * from maplibre-gl 6.15 `{ around, movement }` for `dragRotate`. `never` for
+ * `{ around, movement }` for `dragRotate`. `never` for
  * a handler whose `enable` takes none.
  */
 export type InteractionOptions<K extends InteractionName> = Exclude<

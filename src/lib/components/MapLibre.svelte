@@ -105,7 +105,7 @@
 		/**
 		 * Enables or disables gesture handlers at runtime. Omitted keys are left
 		 * alone. A handler whose `enable` takes options also takes them here,
-		 * such as `scrollZoom: { around: 'center' }` or, from maplibre-gl 6.15,
+		 * such as `scrollZoom: { around: 'center' }` or
 		 * `dragRotate: { around: 'pointer' }`; they are compared by value.
 		 * `true` stands for the options the map was created with in `options`,
 		 * or MapLibre's defaults, which its own `enable` would drop.
@@ -630,10 +630,6 @@
 		});
 	});
 
-	// Before 6.15 MapLibre's `dragRotate.enable` takes no options and drops
-	// them: the handler turns on with its defaults.
-	const dragRotateTakesOptions = maplibreAtLeast(getVersion(), 6, 15);
-
 	// Gesture handlers are imperative objects rather than style state, so they
 	// are compared against their live enabled flag; only the options they were
 	// last turned on with are kept, which MapLibre does not hand back.
@@ -660,14 +656,6 @@
 				if (!change.enabled) {
 					handler.disable();
 					continue;
-				}
-				if (change.name === 'dragRotate' && change.options && !dragRotateTakesOptions) {
-					report(
-						new Error(
-							`[maplibrex] interactions.dragRotate takes options from maplibre-gl 6.15; ` +
-								`${getVersion()} turns it on with its defaults.`
-						)
-					);
 				}
 				if (change.restart) handler.disable();
 				handler.enable(change.options);

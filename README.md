@@ -207,7 +207,7 @@ Changing `mapStyle` swaps the style in place rather than recreating the map. A s
 <MapLibre mapStyle={style} interactions={{ scrollZoom: false, dragRotate: allowRotation }} />
 ```
 
-A handler whose MapLibre `enable` takes options takes them in place of `true`: `scrollZoom`, `touchZoomRotate` and `touchPitch` take `{ around: 'center' }`, `dragPan` its inertia, and from maplibre-gl 6.15 `dragRotate` takes `{ around: 'pointer' }`, which turns and tilts the map around the point under the pointer, or `{ around: 'center', movement }`, which replaces the deprecated `aroundCenter` option. Options are compared by value, and new ones apply to a handler that is on. `true` stands for the options the map was created with in `options`, or MapLibre's defaults, so turning a handler off and on again keeps them, where MapLibre's own `enable` drops them. Before 6.15 `dragRotate` options are reported through `onerror` and the handler turns on with its defaults.
+A handler whose MapLibre `enable` takes options takes them in place of `true`: `scrollZoom`, `touchZoomRotate` and `touchPitch` take `{ around: 'center' }`, `dragPan` its inertia, and `dragRotate` takes `{ around: 'pointer' }`, which turns and tilts the map around the point under the pointer, or `{ around: 'center', movement }`, which replaces the deprecated `aroundCenter` option. Options are compared by value, and new ones apply to a handler that is on. `true` stands for the options the map was created with in `options`, or MapLibre's defaults, so turning a handler off and on again keeps them, where MapLibre's own `enable` drops them.
 
 ```svelte
 <MapLibre mapStyle={style} interactions={{ dragRotate: { around: 'pointer' } }} />

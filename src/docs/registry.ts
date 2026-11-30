@@ -397,7 +397,7 @@ export const COMPONENTS: ComponentDoc[] = [
 				name: 'interactions',
 				type: 'InteractionRequest',
 				description:
-					"Enables or disables gesture handlers at runtime. Omitted keys are left alone. A handler whose enable takes options takes them in place of true, compared by value: { around: 'center' } for scrollZoom, touchZoomRotate and touchPitch, inertia for dragPan, and from maplibre-gl 6.15 { around: 'pointer' } or { around: 'center', movement } for dragRotate. true stands for the options the map was created with in options, or the defaults, so turning a handler off and on keeps them."
+					"Enables or disables gesture handlers at runtime. Omitted keys are left alone. A handler whose enable takes options takes them in place of true, compared by value: { around: 'center' } for scrollZoom, touchZoomRotate and touchPitch, inertia for dragPan, and { around: 'pointer' } or { around: 'center', movement } for dragRotate. true stands for the options the map was created with in options, or the defaults, so turning a handler off and on keeps them."
 			},
 			{
 				name: 'options',
