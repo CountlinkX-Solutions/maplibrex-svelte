@@ -24,6 +24,15 @@
 	<h1>&lt;{component.name}&gt;</h1>
 	<p class="summary">{component.summary}</p>
 
+	{#if component.entry}
+		<Callout title="Optional entry">
+			<p>
+				Import it from <code>{component.entry.path}</code>, and install the library it needs:
+				<code>{component.entry.install}</code>. The main entry never imports it.
+			</p>
+		</Callout>
+	{/if}
+
 	{#if Demo}
 		<Demo />
 	{/if}

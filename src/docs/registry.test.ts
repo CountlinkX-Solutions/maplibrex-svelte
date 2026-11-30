@@ -1,17 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { COMPONENT_ENTRIES } from '../tests/fixtures/entries.js';
 import { COMPONENTS } from './registry.js';
 
 /**
  * The registry is written by hand, so these tests check what can be checked
  * without reading component types: the README promises a page with a live
- * demo for every component the package exports.
+ * demo for every component the package exports, from the main entry or an
+ * integration's, and a page names the entry its component comes from.
  */
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-const exported = [...read('../lib/index.ts').matchAll(/export \{ default as (\w+) \}/g)].map(
-	(match) => match[1]
+/** Each exported component, with the path of the entry that exports it. */
+const exported = COMPONENT_ENTRIES.flatMap(({ path, index }) =>
+	[...read(`../lib/${index}`).matchAll(/export \{ default as (\w+) \}/g)].map((match) => ({
+		name: match[1],
+		path
+	}))
 );
 
 // Keys of the `DEMOS` map, read as text so the test needs no Svelte compiler.
@@ -28,7 +34,27 @@ describe('component registry', () => {
 	it('has exactly one page for every exported component', () => {
 		const documented = COMPONENTS.map((component) => component.name);
 
-		expect([...documented].sort()).toEqual([...exported].sort());
+		expect([...documented].sort()).toEqual(exported.map(({ name }) => name).sort());
+	});
+
+	it('names the entry each component comes from, and imports it from there in the usage', () => {
+		expect(exported.some(({ path }) => path !== 'maplibrex-svelte')).toBe(true);
+
+		const wrong = COMPONENTS.flatMap((component) => {
+			const named = component.entry?.path ?? 'maplibrex-svelte';
+			const actual = exported.find(({ name }) => name === component.name)?.path;
+			const found: string[] = [];
+
+			if (named !== actual)
+				found.push(`${component.name}: names ${named}, exported from ${actual}`);
+			// The main entry is the default a reader assumes; another must be shown.
+			if (component.entry && !component.usage.includes(`from '${named}'`)) {
+				found.push(`${component.name}: the usage does not import from ${named}`);
+			}
+			return found;
+		});
+
+		expect(wrong).toEqual([]);
 	});
 
 	it('gives every page a demo that exists', () => {

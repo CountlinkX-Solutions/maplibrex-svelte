@@ -29,6 +29,7 @@ import NavigationControlDemo from './NavigationControlDemo.svelte';
 import LayerStyleDemo from './LayerStyleDemo.svelte';
 import MarkerPopupDemo from './MarkerPopupDemo.svelte';
 import ProjectionDemo from './ProjectionDemo.svelte';
+import PMTilesDemo from './PMTilesDemo.svelte';
 import ProtocolDemo from './ProtocolDemo.svelte';
 import RasterDEMSourceDemo from './RasterDEMSourceDemo.svelte';
 import RasterSourceDemo from './RasterSourceDemo.svelte';
@@ -82,5 +83,6 @@ export const DEMOS: Record<string, Component> = {
 	'control-generic': ControlDemo,
 	'style-light': LightDemo,
 	'style-global-state': GlobalStateDemo,
-	'data-protocol': ProtocolDemo
+	'data-protocol': ProtocolDemo,
+	pmtiles: PMTilesDemo
 };
