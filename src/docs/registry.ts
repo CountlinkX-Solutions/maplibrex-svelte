@@ -2350,6 +2350,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			'The demo reads an extract of Florence that the PMTiles project serves from pmtiles.io for its own examples, so it depends on that host.'
 		],
 		examples: ['PMTiles source and protocol'],
+		guides: ['integrations'],
 		demo: 'pmtiles'
 	},
 
@@ -2508,6 +2509,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			'The demo reads the public terrain tiles of Mapterhorn, as the terrain demos do, so it depends on that host.'
 		],
 		examples: ['Add Contour Lines'],
+		guides: ['integrations', 'content-security-policy'],
 		demo: 'contour'
 	},
 
@@ -2607,6 +2609,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			'On the server it renders nothing and creates no overlay.',
 			'The demo draws points generated on the page, and arcs between the cities of the other demos, over the world map served with the site.'
 		],
+		guides: ['integrations'],
 		demo: 'deck-overlay'
 	},
 
@@ -2718,6 +2721,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			'On the server it renders nothing and creates no Terra Draw.',
 			'The demo draws over the MapLibre demo tiles and switches to OpenStreetMap and to a blank style; a polygon around Brussels is there from the start.'
 		],
+		guides: ['integrations'],
 		demo: 'terra-draw'
 	}
 ];
