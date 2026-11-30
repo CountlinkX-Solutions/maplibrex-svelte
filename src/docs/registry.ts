@@ -333,6 +333,29 @@ export const COMPONENTS: ComponentDoc[] = [
 				description:
 					'Any other MapOptions, passed to the Map constructor. Read once, when the map is created: later changes have no effect. A camera limit given as a prop wins over the same key here. transformStyle given here shapes every style the map shows, also on maplibre-gl before 6.16, where MapLibre does not take it as a map option.'
 			},
+			{
+				name: 'aria-label',
+				type: 'string',
+				description:
+					"The map's accessible name. Like the other ARIA props it goes to MapLibre's canvas, the element that takes keyboard focus, not to the container. Unset, the canvas keeps the name MapLibre gives it: \"Map\", or options.locale['Map.Title']. Follows changes."
+			},
+			{
+				name: 'aria-labelledby',
+				type: 'string',
+				description: 'Names the canvas after the element with this id, such as a visible heading.'
+			},
+			{
+				name: 'aria-describedby',
+				type: 'string',
+				description:
+					'Describes the canvas with the element with this id, such as a note on the keys the map takes.'
+			},
+			{
+				name: 'role',
+				type: 'AriaRole',
+				default: "'region'",
+				description: 'Replaces the role MapLibre gives the canvas.'
+			},
 			{ name: 'class', type: 'string', description: 'Applied to the map container element.' },
 			{
 				name: 'style',
@@ -396,7 +419,8 @@ export const COMPONENTS: ComponentDoc[] = [
 			'onmoveend, onmove and the other camera events fire for moves made from code too, and some arrive during setup, before anyone touches the map: MapLibre jumps to the style camera when the style loads if you gave no center, zoom or bounds, and moves when the container changes size. This component also moves the map when padding changes and when center, zoom, bearing or pitch disagree with it. To react only to the person, check event.originalEvent: gestures carry the DOM event that started them, moves from code carry none.',
 			'onerror receives errors MapLibre reports while the map runs, such as a failed style, tile, sprite or glyph request, with the Error in event.error, and what the library finds wrong in the tree: a beforeId naming no layer, a layer, terrain or feature state waiting for a source that no component provides once the style has loaded, or a layer with manageHoverState hovering a feature that has no id. It is also called once when the map cannot be created, with an event that has no target. Without a handler, these errors are written to the console.',
 			"status tells a style that is still loading from one that failed: a style URL that cannot be fetched or a style that does not validate sets it to 'error', with the reason in error. Assigning another mapStyle, for example a fallback from onerror, loads it as usual. Tile, sprite and glyph failures do not change status.",
-			'Set up the MapLibre worker before the first map is created. With Vite, add maplibreWorker() from maplibrex-svelte/vite to the Vite config and pass the workerUrl it provides through virtual:maplibrex-svelte/worker to setWorkerUrl; the home page shows the setup, and the steps without Vite. Without the worker the map and its controls appear in a production build, but every source renders as empty background.'
+			'Set up the MapLibre worker before the first map is created. With Vite, add maplibreWorker() from maplibrex-svelte/vite to the Vite config and pass the workerUrl it provides through virtual:maplibrex-svelte/worker to setWorkerUrl; the home page shows the setup, and the steps without Vite. Without the worker the map and its controls appear in a production build, but every source renders as empty background.',
+			'MapLibre makes its canvas the map\'s focusable element, with tabindex 0, or -1 with interactive: false, the role region and the name "Map", and leaves the container without a role or a name. aria-label, aria-labelledby, aria-describedby and role go to that canvas, and unsetting one gives back MapLibre\'s. options.locale translates the names MapLibre gives the map, its markers and its controls. See the Accessibility guide for the keys the map takes.'
 		],
 		examples: [
 			'Display a map',
@@ -1349,6 +1373,24 @@ export const COMPONENTS: ComponentDoc[] = [
 					'Components that attach to this marker, such as a nested Popup. They render no marker DOM.'
 			},
 			{
+				name: 'aria-label',
+				type: 'string',
+				description:
+					"The marker's accessible name, on the marker element. Unset, a default pin keeps MapLibre's own, \"Map marker\" or options.locale['Marker.Title'], and content has none."
+			},
+			{
+				name: 'role',
+				type: 'AriaRole',
+				description:
+					'On the marker element. Unset, a default pin keeps the role MapLibre gives it, button while draggable or with a popup and img otherwise, and content has none.'
+			},
+			{
+				name: 'tabindex',
+				type: 'number',
+				description:
+					'Makes the marker element focusable, which MapLibre does itself only for a marker with a popup and a draggable default pin. While it is set, Enter and Space pressed on the marker call onclick and open or close a nested Popup, as a click does.'
+			},
+			{
 				name: 'on<event>',
 				type: '(event) => void',
 				description: 'onclick, ondragstart, ondrag, ondragend.'
@@ -1359,7 +1401,9 @@ export const COMPONENTS: ComponentDoc[] = [
 			'Only the content snippet replaces the pin. Nesting a Popup leaves the default pin intact — deciding this from children instead once produced an invisible 0x0 marker for exactly the documented pattern.',
 			'With draggable, bind:lngLat reflects the drag as it happens.',
 			'Markers are DOM, not WebGL. Hundreds are fine; thousands are not — use a CircleLayer or SymbolLayer instead.',
-			'offset, draggable, rotation, rotationAlignment, pitchAlignment, opacity, opacityWhenCovered and subpixelPositioning change in place, and unsetting one goes back to the default MapLibre uses without it. color, scale, anchor, className and clickTolerance have no setter upstream, so changing or unsetting one builds a new marker.'
+			'offset, draggable, rotation, rotationAlignment, pitchAlignment, opacity, opacityWhenCovered and subpixelPositioning change in place, and unsetting one goes back to the default MapLibre uses without it. color, scale, anchor, className and clickTolerance have no setter upstream, so changing or unsetting one builds a new marker.',
+			"aria-label, role and tabindex change in place, so a focused marker keeps focus. Setting one that was unset, or unsetting one, builds a new marker: MapLibre leaves an attribute alone only when the element has it before the marker is added, and unset, a default pin gets MapLibre's own back.",
+			"Enter and Space from tabindex are not a click on the map: the map's onclick and FeatureEvents do not see them. A key pressed on something focusable inside the content is left to it. With a nested Popup, make the marker focusable with tabindex rather than putting a button in the content: MapLibre opens the popup on the key and closes it on the button's click. See the Accessibility guide."
 		],
 		examples: [
 			'Add a default marker',
@@ -1441,6 +1485,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			'bind:open stays truthful after a close button click or a closeOnClick, because the popup reports its own state back.',
 			'closeButton, closeOnClick, closeOnMove, focusAfterOpen, anchor and locationOccludedOpacity have no setter upstream, so changing one builds a new popup. An open popup stays open, bind:open does not change, and onclose is not called.',
 			'className changes in place, and the popup keeps it when it opens again.',
+			'The close button comes last in the popup and is labelled "Close popup", or options.locale[\'Popup.Close\']. MapLibre gives a popup no role, does not close it on Escape, and does not move focus when it closes.',
 			'maxWidth, offset, padding and subpixelPositioning change in place, and unsetting one goes back to the default MapLibre uses without it. Unsetting lngLat leaves a standalone popup where it was, as MapLibre has no default position.'
 		],
 		examples: [

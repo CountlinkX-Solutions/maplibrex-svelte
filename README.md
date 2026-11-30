@@ -4,7 +4,7 @@ Component-oriented [MapLibre GL JS](https://maplibre.org/) bindings for Svelte 5
 
 **[Documentation and live demos →](https://countlinkx-solutions.github.io/maplibrex-svelte/)** — every component on its own page, with a working map you can drive.
 
-Guides cover what goes beyond one component: [switching styles](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/switching-styles/), [layer order](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/layer-order/), [errors and fallback](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/errors-and-fallback/), and [GeoJSON data](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/geojson-data/).
+Guides cover what goes beyond one component: [switching styles](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/switching-styles/), [layer order](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/layer-order/), [errors and fallback](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/errors-and-fallback/), [GeoJSON data](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/geojson-data/), and [accessibility](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/accessibility/).
 
 You describe the map as a component tree. The library keeps that tree and the imperative MapLibre instance in sync — adding, updating in place, and tearing down in the right order.
 
@@ -214,6 +214,13 @@ The camera limits `minZoom`, `maxZoom`, `minPitch`, `maxPitch`, `maxBounds` and 
 
 ```svelte
 <MapLibre mapStyle={style} bind:zoom minZoom={3} maxZoom={16} maxBounds={region} />
+```
+
+`aria-label`, `aria-labelledby`, `aria-describedby` and `role` name and describe the map. They go to MapLibre's canvas, the element that takes keyboard focus, which MapLibre makes a `region` named "Map", and not to the container, which has no role. They follow changes, and unsetting one gives back MapLibre's. `options.locale` translates the names MapLibre gives the map, its markers and its controls. The [Accessibility guide](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/accessibility/) covers the keys the map takes, markers, popups and reduced motion.
+
+```svelte
+<h2 id="stores-heading">Stores near you</h2>
+<MapLibre mapStyle={style} aria-labelledby="stores-heading" />
 ```
 
 `options` passes any other `MapOptions` to the MapLibre `Map` constructor. It is read once, when the map is created, and later changes to it have no effect; a camera limit given as a prop wins over the same key in `options`. Use `bind:map` for anything else you need to change at runtime.
@@ -484,6 +491,16 @@ Hover follows a mouse or a pen: it ends when the pointer leaves the map or a fin
 <Marker lngLat={position}>
 	{#snippet content()}
 		<div class="chip">Custom</div>
+	{/snippet}
+</Marker>
+```
+
+MapLibre gives a `content` snippet no role, no name and no tab stop. `aria-label`, `role` and `tabindex` put them on the marker element, the default pin or your content, and on a default pin replace the ones MapLibre gives it. With `tabindex`, Enter and Space pressed on the marker do what a click does: they call `onclick`, and open or close a nested `<Popup>`. They are not a click on the map. A marker without `tabindex` stays out of the tab order.
+
+```svelte
+<Marker lngLat={store.at} aria-label={store.name} role="button" tabindex={0} onclick={select}>
+	{#snippet content()}
+		<span class="chip">{store.name}</span>
 	{/snippet}
 </Marker>
 ```

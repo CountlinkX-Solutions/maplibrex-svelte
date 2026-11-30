@@ -9,7 +9,9 @@
 		StyleSpecification
 	} from 'maplibre-gl';
 	import { tick, untrack, type Snippet } from 'svelte';
+	import type { AriaRole } from 'svelte/elements';
 	import { setMapContext, setPointerHub, setStyleRegistry } from '../context.js';
+	import { applyAttributes } from '../internal/attributes.js';
 	import {
 		CAMERA_KEYS,
 		sameBounds,
@@ -169,6 +171,19 @@
 		 * to the console.
 		 */
 		onerror?: (event: ErrorEvent) => void;
+		/**
+		 * The map's accessible name. Like the other ARIA props it goes to
+		 * MapLibre's canvas, the element that takes keyboard focus, and not to
+		 * the container. Unset, the canvas keeps the name MapLibre gives it:
+		 * "Map", or `options.locale['Map.Title']`. Follows changes.
+		 */
+		'aria-label'?: string;
+		/** Names the canvas after the element with this id, such as a visible heading. */
+		'aria-labelledby'?: string;
+		/** Describes the canvas with the element with this id, such as a note on the keys. */
+		'aria-describedby'?: string;
+		/** Replaces the role MapLibre gives the canvas. @defaultValue 'region' */
+		role?: AriaRole;
 		class?: string;
 		style?: string;
 		children?: Snippet<[{ map: MapLibreMap }]>;
@@ -200,6 +215,10 @@
 		error = $bindable(null),
 		/* eslint-enable no-useless-assignment */
 		fallback,
+		'aria-label': ariaLabel,
+		'aria-labelledby': ariaLabelledby,
+		'aria-describedby': ariaDescribedby,
+		role,
 		class: className,
 		style: containerStyle,
 		children,
@@ -649,6 +668,24 @@
 				state.applied = { ...state.applied, [change.name]: change.options };
 			}
 		});
+	});
+
+	// MapLibre makes its canvas the focusable element, a region it names from
+	// its locale, and leaves the container alone. A name on the container,
+	// which has no role, names nothing; with a role it is a second region
+	// around the first; and focus lands on the canvas either way. So the
+	// props replace what MapLibre put on the canvas.
+	$effect(() => {
+		const instance = map;
+		const next = {
+			'aria-label': ariaLabel,
+			'aria-labelledby': ariaLabelledby,
+			'aria-describedby': ariaDescribedby,
+			role
+		};
+		if (!instance) return;
+
+		untrack(() => applyAttributes(instance.getCanvas(), next));
 	});
 
 	bindEvents(
