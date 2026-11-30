@@ -700,6 +700,7 @@ The component surface is derived from the [official MapLibre GL JS examples](htt
 | `/guides`           | The guides, from setup to Content-Security-Policy                               |
 | `/guides/<guide>`   | One guide, with runnable samples                                                |
 | `/playground`       | One map wired to a source, layers, feature state, overlays and controls at once |
+| `/changelog`        | `CHANGELOG.md`, read when the site is built                                     |
 
 The site lives outside `src/lib`, so none of it reaches the published package.
 

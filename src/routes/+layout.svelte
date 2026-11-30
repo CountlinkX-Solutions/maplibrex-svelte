@@ -54,6 +54,7 @@
 		<a href={resolve('/docs')} class:active={nav.section === '/docs'}>Components</a>
 		<a href={resolve('/guides')} class:active={nav.section === '/guides'}>Guides</a>
 		<a href={resolve('/playground')} class:active={nav.section === '/playground'}>Playground</a>
+		<a href={resolve('/changelog')} class:active={nav.section === '/changelog'}>Changelog</a>
 	</nav>
 
 	<div class="actions">
