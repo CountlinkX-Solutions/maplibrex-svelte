@@ -688,6 +688,35 @@
 		untrack(() => applyAttributes(instance.getCanvas(), next));
 	});
 
+	// MapLibre keeps classes of its own on the container, `maplibregl-map`
+	// and others while a control or a handler needs them, which a `class`
+	// written by Svelte would replace on every change. So `class` is rendered
+	// once, with the markup, on the server too, where hydration finds it, and
+	// a change after that adds and removes the app's classes one by one.
+	function classNames(value: string | undefined): string[] {
+		return (value ?? '').split(/\s+/).filter(Boolean);
+	}
+	const initialClass = untrack(() => className);
+	let appliedClasses = classNames(initialClass);
+
+	$effect(() => {
+		const element = container;
+		const next = classNames(className);
+		if (!element) return;
+
+		untrack(() => {
+			for (const name of appliedClasses) {
+				if (!next.includes(name)) element.classList.remove(name);
+			}
+			// Only what is missing, so a container hydrated with these classes
+			// is not written to at all.
+			for (const name of next) {
+				if (!element.classList.contains(name)) element.classList.add(name);
+			}
+			appliedClasses = next;
+		});
+	});
+
 	bindEvents(
 		() => map,
 		() => events
@@ -696,7 +725,7 @@
 
 <div
 	bind:this={container}
-	class={['maplibrex-map', className]}
+	class={['maplibrex-map', initialClass]}
 	style={containerStyle}
 	data-maplibrex="map"
 >

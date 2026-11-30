@@ -136,6 +136,29 @@ describe('standalone popup', () => {
 		expect(open()).toBe(true);
 		expect(onclose).not.toHaveBeenCalled();
 	});
+
+	// Issue #78 for markers: a class change replaced MapLibre's classes. A
+	// popup's go through MapLibre's own add and remove, so they stay.
+	it("keeps MapLibre's classes when className changes", async () => {
+		const { map, rerender } = await mountPopup(PopupStack);
+		await vi.waitFor(() => expect(popupWithClass(map, 'first')).not.toBeNull(), WAIT);
+		const element = popupWithClass(map, 'first')!;
+		const maplibre = () => [...element.classList].filter((name) => name.startsWith('maplibregl-'));
+		const before = maplibre();
+		expect(before).toContain('maplibregl-popup');
+		expect(before.some((name) => name.startsWith('maplibregl-popup-anchor-'))).toBe(true);
+
+		await rerender({ className: 'second  third' });
+		await vi.waitFor(() => {
+			expect([...element.classList].sort()).toEqual([...before, 'second', 'third'].sort());
+		}, SETTLE);
+
+		await rerender({ className: '' });
+		await vi.waitFor(
+			() => expect([...element.classList].sort()).toEqual([...before].sort()),
+			SETTLE
+		);
+	});
 });
 
 describe('options left unset', () => {

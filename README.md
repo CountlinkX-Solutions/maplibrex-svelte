@@ -65,7 +65,7 @@ Two other libraries cover the same ground. Both are mature, and both had release
 | ------------------------------------------------------------------------ | ------------------------------------- | ----------------- | ------------------------------------- |
 | [`svelte-maplibre`](https://www.npmjs.com/package/svelte-maplibre)       | bundled as a direct dependency (`^6`) | 5                 | d3-geo, dequal, just-compare, pmtiles |
 | [`svelte-maplibre-gl`](https://www.npmjs.com/package/svelte-maplibre-gl) | peer (`^5.19 \|\| ^6`)                | ≥5                | —                                     |
-| this one                                                                 | peer (`^6.10`)                        | ≥5.16, runes only | none                                  |
+| this one                                                                 | peer (`^6.11.1`)                      | ≥5.16, runes only | none                                  |
 
 **If you want something proven, use one of those two.** They have real users, real issues filed, and a track record this package does not have yet. This one is before 1.0, and its API still changes between minor releases: the [changelog](CHANGELOG.md) says what each one changed.
 
@@ -83,7 +83,7 @@ The template is dynamic, so no bundler can trace it. Vite never copies the worke
 
 ### With Vite (recommended)
 
-Add the plugin from `maplibrex-svelte/vite`. It serves the worker in dev and writes it into the build, under `maplibre/` below your app's base path, reading it from the installed `maplibre-gl` so it cannot drift from it. On `maplibre-gl` 6.10 to 6.12 it also copies `maplibre-gl-shared.mjs`, which those workers import by relative path. From 6.13 the worker is self-contained and the shared file is empty, so it copies the worker alone.
+Add the plugin from `maplibrex-svelte/vite`. It serves the worker in dev and writes it into the build, under `maplibre/` below your app's base path, reading it from the installed `maplibre-gl` so it cannot drift from it. Before `maplibre-gl` 6.13 it also copies `maplibre-gl-shared.mjs`, which those workers import by relative path. From 6.13 the worker is self-contained and the shared file is empty, so it copies the worker alone.
 
 ```ts
 // vite.config.ts
@@ -122,7 +122,7 @@ The plugin hands the worker's URL to your app through a virtual module. Pass it 
 
 ### Without the plugin
 
-Without Vite, or to do it by hand, copy `maplibre-gl-worker.mjs` from `node_modules/maplibre-gl/dist` into a directory your app serves, and copy it again whenever you upgrade `maplibre-gl`. On 6.10 to 6.12, also copy `maplibre-gl-shared.mjs` **into the same directory**: those workers import it by relative path. Then point MapLibre at the copy before the first map is constructed, with your base path in front if the app is not served from the root:
+Without Vite, or to do it by hand, copy `maplibre-gl-worker.mjs` from `node_modules/maplibre-gl/dist` into a directory your app serves, and copy it again whenever you upgrade `maplibre-gl`. Before 6.13, also copy `maplibre-gl-shared.mjs` **into the same directory**: those workers import it by relative path. Then point MapLibre at the copy before the first map is constructed, with your base path in front if the app is not served from the root:
 
 ```ts
 import { setWorkerUrl } from 'maplibre-gl';
@@ -130,7 +130,7 @@ import { setWorkerUrl } from 'maplibre-gl';
 setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
 ```
 
-Two things that look like fixes but are not: on 6.10 to 6.12, emitting only the worker with a Vite `?url` import leaves its shared chunk missing, and a bare side-effect import of your setup module is legal to tree-shake under a narrow `sideEffects` list. Call `setWorkerUrl` from code that runs, such as the root layout.
+Two things that look like fixes but are not: before 6.13, emitting only the worker with a Vite `?url` import leaves its shared chunk missing, and a bare side-effect import of your setup module is legal to tree-shake under a narrow `sideEffects` list. Call `setWorkerUrl` from code that runs, such as the root layout.
 
 ## Content-Security-Policy
 
@@ -151,27 +151,26 @@ Three things to check in your own app:
 
 - A `style` prop on `<MapLibre>` is rendered as a `style` attribute in server-rendered HTML. Under a strict `style-src`, size the map with `class` instead.
 - `vite dev` injects CSS through `<style>` elements, so test a strict policy against a production build.
-- Under Trusted Types (`require-trusted-types-for 'script'`), maplibre-gl 6.19 and later take a policy through `setTrustedTypesPolicy`, which they pass attribution HTML and the worker URL through. Earlier releases take none: they parse attributions as HTML, 6.10 also writes the popup close button through `innerHTML`, and they start the worker from a plain string, so only a default policy lets them through. The [Content-Security-Policy guide](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/content-security-policy/) shows a policy.
+- Under Trusted Types (`require-trusted-types-for 'script'`), maplibre-gl 6.19 and later take a policy through `setTrustedTypesPolicy`, which they pass attribution HTML and the worker URL through. Earlier releases take none: they parse attributions as HTML, 6.11.1 also writes the popup close button through `innerHTML`, and they start the worker from a plain string, so only a default policy lets them through. The [Content-Security-Policy guide](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/content-security-policy/) shows a policy.
 
 ### Attribution HTML
 
-MapLibre writes the `customAttribution` of `<AttributionControl>`, and the `attribution` of each source the map draws, as HTML. What its sanitiser lets through, from hostile strings run through the control on maplibre-gl 6.10.0 and 6.19.0 in Chromium:
+MapLibre writes the `customAttribution` of `<AttributionControl>`, and the `attribution` of each source the map draws, as HTML. What its sanitiser lets through, from hostile strings run through the control on maplibre-gl 6.19.0 in Chromium:
 
-| maplibre-gl       | Removed                                                                                                                                                       | Let through                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 6.11.1 and later  | Every element not on the allow list, with everything inside it, and every attribute not on it. An `href` or `src` that is not `http:`, `https:` or `mailto:`. | The elements `a`, `abbr`, `b`, `bdi`, `bdo`, `br`, `cite`, `code`, `del`, `div`, `em`, `i`, `img`, `ins`, `kbd`, `li`, `mark`, `ol`, `p`, `q`, `s`, `samp`, `small`, `span`, `strong`, `sub`, `sup`, `time`, `u`, `ul`, `var` and `wbr`, and the attributes `alt`, `class`, `datetime`, `dir`, `height`, `href`, `hreflang`, `lang`, `referrerpolicy`, `rel`, `role`, `src`, `target`, `title`, `translate`, `type`, `width` and `aria-*`. |
-| 6.10.0 and 6.11.0 | `<script>` and `<iframe>` elements, `on…` and `srcdoc` attributes, and `href`, `src` and `xlink:href` values that contain `javascript:` or `data:`.           | Everything else: forms and their fields, `style` attributes, `<style>` and `<link>` elements after other content, which restyle the whole page, SVG, MathML, `<object>`, `srcset` and `ping`.                                                                                                                                                                                                                                              |
+| maplibre-gl      | Removed                                                                                                                                                       | Let through                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 6.11.1 and later | Every element not on the allow list, with everything inside it, and every attribute not on it. An `href` or `src` that is not `http:`, `https:` or `mailto:`. | The elements `a`, `abbr`, `b`, `bdi`, `bdo`, `br`, `cite`, `code`, `del`, `div`, `em`, `i`, `img`, `ins`, `kbd`, `li`, `mark`, `ol`, `p`, `q`, `s`, `samp`, `small`, `span`, `strong`, `sub`, `sup`, `time`, `u`, `ul`, `var` and `wbr`, and the attributes `alt`, `class`, `datetime`, `dir`, `height`, `href`, `hreflang`, `lang`, `referrerpolicy`, `rel`, `role`, `src`, `target`, `title`, `translate`, `type`, `width` and `aria-*`. |
 
 On every release, links to any address and images from any address reach the page, and the viewer's browser requests those images, which tells their server who looked at the map.
 
-**On maplibre-gl 6.10.0, an attribution can run script.** Its sanitiser turns the cleaned markup back into a string, which the browser parses again, and markup built for that second parse ran script as soon as the control showed it, from `customAttribution` and from the `attribution` of a source in the style. A `formaction="javascript:…"` on a button, and an SVG `<animate>` that sets a link's `href` to `javascript:`, ran script on a click. 6.11.0 no longer parses twice but keeps the same list, so the two that need a click are let through there too (read from its source, not run). With a style you did not write, use maplibre-gl 6.11.1 or later, or keep its attributions off the page as shown under [Controls](#controls). A `script-src` without `'unsafe-inline'` also stops inline event handlers and `javascript:` URLs from running.
+The library requires maplibre-gl 6.11.1 or later because 6.10.0 and 6.11.0 sanitise attributions with a block list instead, which lets markup in them run script.
 
 ## Requirements
 
 |                |                                              |
 | -------------- | -------------------------------------------- |
 | Svelte         | 5.16 or later (runes)                        |
-| MapLibre GL JS | 6.10 or later                                |
+| MapLibre GL JS | 6.11.1 or later                              |
 | TypeScript     | optional, but every component is fully typed |
 | Vite           | 5 to 8, only for `maplibrex-svelte/vite`     |
 
@@ -310,7 +309,7 @@ Each takes its native options as props plus `position`, and exposes `bind:contro
 
 `<Control>` is the generic escape hatch for any third-party `IControl`. Without `position`, it goes to the corner the control's `getDefaultPosition()` names, or top-right when it has none.
 
-**Attribution is written as HTML.** MapLibre puts the `customAttribution` you give `<AttributionControl>`, and the `attribution` of every source the map draws, into the page as HTML, after sanitising it. **On maplibre-gl 6.10.0 and 6.11.0 that sanitising lets through markup that runs script**; [Attribution HTML](#attribution-html) lists what each release lets through. Treat a style you did not write as untrusted HTML.
+**Attribution is written as HTML.** MapLibre puts the `customAttribution` you give `<AttributionControl>`, and the `attribution` of every source the map draws, into the page as HTML, after sanitising it with an allow list that still lets through links to any address and images from any address; [Attribution HTML](#attribution-html) lists what it lets through. Treat a style you did not write as untrusted HTML.
 
 `customAttributionText` takes credits you do not control and shows them as plain text, on every release: markup in them is escaped, and shows as the characters it is made of. It goes beside `customAttribution`, which stays HTML.
 

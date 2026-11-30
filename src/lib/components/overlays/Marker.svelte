@@ -107,6 +107,20 @@
 		}
 	});
 
+	// The element holding `content` is the marker element, and MapLibre keeps
+	// classes of its own on it, which its stylesheet positions the marker by.
+	// Written as `class`, a change would replace them, so the app's classes
+	// are added and removed one by one. Declared before the marker is built,
+	// so they are on the element when it is, as an attribute would be.
+	$effect(() => {
+		const element = contentNode;
+		const names = (className ?? '').split(/\s+/).filter(Boolean);
+		if (!element || names.length === 0) return;
+
+		untrack(() => element.classList.add(...names));
+		return () => element.classList.remove(...names);
+	});
+
 	$effect(() => {
 		const map = context.map;
 		const element = contentNode;
@@ -281,7 +295,7 @@
 {#if usesCustomElement}
 	<!-- `hidden`, not an inline style: a strict CSP blocks style attributes. -->
 	<div hidden aria-hidden="true">
-		<div bind:this={contentNode} class={className}>
+		<div bind:this={contentNode}>
 			{#if marker}
 				{@render content?.({ marker })}
 			{/if}
