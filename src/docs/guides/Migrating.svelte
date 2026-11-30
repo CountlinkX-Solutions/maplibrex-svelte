@@ -7,9 +7,12 @@
 
 <p>
 	All three libraries wrap the same MapLibre in Svelte components, so most of a move is renaming.
-	The tables map what the published packages declare, <code>svelte-maplibre</code> 2.1.0 and
-	<code>svelte-maplibre-gl</code> 2.2.1, read from their type declarations and sources. What they do not
-	list was not checked.
+	The tables map what the published packages declare, read from their type declarations and sources:
+	<code>svelte-maplibre</code> 2.1.0, and <code>svelte-maplibre-gl</code> 2.2.1 with its packages
+	<code>@svelte-maplibre-gl/pmtiles</code> 2.0.1, <code>@svelte-maplibre-gl/contour</code> 2.0.1,
+	<code>@svelte-maplibre-gl/deckgl</code> 2.0.2 and <code>@svelte-maplibre-gl/terradraw</code> 2.1.0,
+	the latest releases on 30 November 2026. What they do not list was not checked, and what is said of
+	them holds for those versions.
 </p>
 
 <h2 id="both">Coming from either</h2>
@@ -25,8 +28,11 @@
 		props that follow changes.
 	</li>
 	<li>
-		Add the worker step from the <a href={guide('setup')}>Setup</a> guide: without it a production build
-		draws every source empty.
+		MapLibre 6 needs its worker's URL. svelte-maplibre's README sets it with a
+		<code>?worker&amp;url</code> import, and svelte-maplibre-gl with
+		<code>import 'svelte-maplibre-gl/vite'</code>. This library sets none for you: keep your step,
+		or use the Vite plugin from the <a href={guide('setup')}>Setup</a> guide. Without one a production
+		build draws every source empty.
 	</li>
 	<li>
 		Layer events receive MapLibre's own event: the features are in <code>event.features</code> and
@@ -34,6 +40,22 @@
 		<a href={resolve('/docs/[slug]', { slug: 'feature-events' })}
 			><code>&lt;FeatureEvents&gt;</code></a
 		>.
+	</li>
+	<li>
+		A layer is drawn where it is written, also when it mounts later, behind an <code
+			>&#123;#if&#125;</code
+		>. In both, a layer that mounts after the others goes on top of them unless it has a
+		<code>beforeId</code>, or in svelte-maplibre a <code>beforeLayerType</code>: one that counted on
+		that needs moving to the end of the markup.
+	</li>
+	<li>
+		As in both, a GeoJSON source sends <code>data</code> to the map again only when it is a new
+		object: a change made in place, to <code>$state</code> too, does not reach the map. The
+		<a href={guide('geojson-data')}>GeoJSON data</a> guide has the ways to send one.
+	</li>
+	<li>
+		The <a href={guide('integrations')}>integrations</a> come from entries of their own, each with the
+		library it wraps installed by the app: the rows for them are below.
 	</li>
 </ul>
 
@@ -129,6 +151,74 @@
 			<td><code>beforeLayerType</code></td>
 			<td>No equivalent: <code>beforeId</code> names one layer</td>
 		</tr>
+		<tr>
+			<td>
+				Layer <code>onclick=&#123;(info) =&gt; …&#125;</code>: <code>info.features</code>,
+				<code>info.map</code>, <code>info.clusterId</code>
+			</td>
+			<td>
+				<code>onclick=&#123;(event) =&gt; …&#125;</code>: <code>event.features</code>,
+				<code>event.target</code>, <code>event.features[0].properties.cluster_id</code>
+			</td>
+		</tr>
+		<tr>
+			<td><code>applyToClusters</code></td>
+			<td>
+				<code>filter=&#123;['has', 'point_count']&#125;</code>, or
+				<code>['!', ['has', 'point_count']]</code> for the points alone
+			</td>
+		</tr>
+		<tr>
+			<td><code>hoverStateFilter(normal, hovered)</code></td>
+			<td>
+				The expression it returns:
+				<code>['case', ['boolean', ['feature-state', 'hover'], false], hovered, normal]</code>
+			</td>
+		</tr>
+		<tr>
+			<td><code>&lt;ZoomRange minzoom maxzoom&gt;</code></td>
+			<td><code>minzoom</code> and <code>maxzoom</code> on each layer</td>
+		</tr>
+		<tr>
+			<td><code>&lt;MarkerLayer&gt;</code> and its <code>children(&#123; feature &#125;)</code></td>
+			<td>
+				<a href={resolve('/docs/[slug]', { slug: 'feature-markers' })}
+					><code>&lt;FeatureMarkers&gt;</code></a
+				>
+				in the source, with a <code>marker</code> snippet for points and a <code>cluster</code> one for
+				clusters
+			</td>
+		</tr>
+		<tr>
+			<td><code>diffStyleUpdates</code></td>
+			<td>
+				Nothing to set: the style is diffed whenever the map has a loaded one (<a
+					href={guide('switching-styles')}>Switching styles</a
+				>)
+			</td>
+		</tr>
+		<tr>
+			<td>
+				A <code>pmtiles://</code> URL on <code>&lt;VectorTileSource&gt;</code> or
+				<code>&lt;RasterTileSource&gt;</code>, which registers the protocol
+			</td>
+			<td>
+				The same URL, and <code>&lt;PMTilesProtocol /&gt;</code> from
+				<code>maplibrex-svelte/pmtiles</code>, with <code>pmtiles</code> 4 installed
+			</td>
+		</tr>
+		<tr>
+			<td
+				><code>&lt;DeckGlLayer type=&#123;ScatterplotLayer&#125; data …&gt;</code>, one per layer</td
+			>
+			<td>
+				One <code
+					>&lt;DeckOverlay layers=&#123;[new ScatterplotLayer(&#123; data, … &#125;)]&#125;&gt;</code
+				>
+				from <code>maplibrex-svelte/deckgl</code>, on <code>@deck.gl/maplibre</code> rather than
+				<code>@deck.gl/mapbox</code>; deck.gl's own <code>onClick</code> and <code>onHover</code>
+			</td>
+		</tr>
 	</tbody>
 </table>
 <p>
@@ -137,11 +227,29 @@
 	click with
 	<code>&lt;FeatureEvents&gt;</code> and open a standalone
 	<code>&lt;Popup lngLat bind:open&gt;</code>. Nor for <code>&lt;JoinedData&gt;</code>,
-	<code>&lt;MarkerLayer&gt;</code>, <code>&lt;ZoomRange&gt;</code>,
-	<code>&lt;DeckGlLayer&gt;</code>, <code>&lt;TopoJSON&gt;</code>, <code>&lt;ControlGroup&gt;</code>
-	or
+	<code>&lt;TopoJSON&gt;</code>, <code>&lt;ControlGroup&gt;</code> or
 	<code>&lt;ControlButton&gt;</code>.
 </p>
+
+<h3 id="svelte-maplibre-behaviour">What behaves differently</h3>
+<ul>
+	<li>
+		<code>bind:center</code> holds <code>[lng, lat]</code> and is written on every frame of a move,
+		as are the other camera bindings. svelte-maplibre writes them once the move ends, the centre as
+		a
+		<code>LngLat</code>.
+	</li>
+	<li>
+		A new <code>mapStyle</code> is diffed into the one shown when there is one, where
+		svelte-maplibre replaces the style unless <code>diffStyleUpdates</code> is set. Both put back the
+		sources and layers you added.
+	</li>
+	<li>
+		The camera limits and the gesture handlers follow changes, and so do the <code>tiles</code> and
+		<code>url</code> of a tile source. svelte-maplibre applies most map and source props only when it
+		creates the map or the source.
+	</li>
+</ul>
 
 <h2 id="svelte-maplibre-gl">From svelte-maplibre-gl</h2>
 <table>
@@ -213,6 +321,47 @@
 			<td><code>import 'svelte-maplibre-gl/vite'</code></td>
 			<td><code>maplibreWorker()</code> and <code>setWorkerUrl(workerUrl)</code></td>
 		</tr>
+		<tr>
+			<td>
+				<code>&lt;PMTilesProtocol pmtiles&gt;</code> from <code>@svelte-maplibre-gl/pmtiles</code>
+			</td>
+			<td>
+				<code>&lt;PMTilesProtocol archives&gt;</code> from <code>maplibrex-svelte/pmtiles</code>;
+				the scheme is always <code>pmtiles</code>
+			</td>
+		</tr>
+		<tr>
+			<td>
+				<code>&lt;MapLibreContourSource url encoding maxzoom tileOptions&gt;</code> with the layers
+				inside, from <code>@svelte-maplibre-gl/contour</code>
+			</td>
+			<td>
+				<code>&lt;ContourProtocol url encoding maxzoom thresholds …&gt;</code> from
+				<code>maplibrex-svelte/contour</code>, each contour option a prop, and your vector source in
+				its
+				<code>children(&#123; demUrl, contourUrl &#125;)</code>
+			</td>
+		</tr>
+		<tr>
+			<td><code>&lt;DeckGLOverlay&gt;</code> from <code>@svelte-maplibre-gl/deckgl</code></td>
+			<td>
+				<code>&lt;DeckOverlay&gt;</code> from <code>maplibrex-svelte/deckgl</code>, which takes
+				deck.gl's overlay props under their own names as it does, on <code>@deck.gl/maplibre</code>
+				rather than <code>@deck.gl/mapbox</code>. A changed <code>interleaved</code> makes a new overlay,
+				where it is read once there.
+			</td>
+		</tr>
+		<tr>
+			<td>
+				<code>&lt;TerraDraw mode modes&gt;</code> from <code>@svelte-maplibre-gl/terradraw</code>
+			</td>
+			<td>
+				<code>&lt;TerraDraw modes bind:mode bind:features&gt;</code> from
+				<code>maplibrex-svelte/terra-draw</code>; <code>idStrategy</code>, <code>tracked</code> and
+				<code>undoRedo</code> go in <code>options</code>, as the <code>TerraDraw</code> constructor takes
+				them
+			</td>
+		</tr>
 	</tbody>
 </table>
 <p>
@@ -222,13 +371,24 @@
 	<code>bind:elevation</code> or <code>bind:padding</code>, <code>trackPointer</code> on
 	<code>&lt;Popup&gt;</code>, <code>group</code> on <code>&lt;CustomControl&gt;</code>, or
 	<code>&lt;Sprite&gt;</code>, <code>&lt;ImageLoader&gt;</code> and
-	<code>&lt;QuerySourceFeatures&gt;</code>.
+	<code>&lt;QuerySourceFeatures&gt;</code>, nor for <code>scheme</code>, <code>metadata</code> and
+	<code>errorOnMissingTile</code> on <code>&lt;PMTilesProtocol&gt;</code>,
+	<code>bind:demSource</code>
+	and <code>getTile</code> on <code>&lt;MapLibreContourSource&gt;</code>, or <code>onready</code>
+	and
+	<code>onhistory</code> on <code>&lt;TerraDraw&gt;</code>; for the history, listen on the instance
+	from <code>bind:draw</code>.
+</p>
+<p>
+	Layer events take MapLibre's own event here as there, and a layer whose <code>beforeId</code> changes
+	moves in both.
 </p>
 
 <Callout title="Not checked">
 	<p>
-		Behaviour beyond the names: how each library reacts to a changed prop, a style swap or a source
-		that mounts late. This library's own is in its component pages and the other guides.
+		Behaviour beyond what is said above, such as how the other libraries handle a source that mounts
+		late or a style that fails to load. This library's own is in its component pages and the other
+		guides.
 	</p>
 </Callout>
 
