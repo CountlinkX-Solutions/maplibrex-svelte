@@ -191,6 +191,12 @@ Changing `mapStyle` swaps the style in place rather than recreating the map. A s
 <MapLibre mapStyle={style} interactions={{ scrollZoom: false, dragRotate: allowRotation }} />
 ```
 
+A handler whose MapLibre `enable` takes options takes them in place of `true`: `scrollZoom`, `touchZoomRotate` and `touchPitch` take `{ around: 'center' }`, `dragPan` its inertia, and from maplibre-gl 6.15 `dragRotate` takes `{ around: 'pointer' }`, which turns and tilts the map around the point under the pointer, or `{ around: 'center', movement }`, which replaces the deprecated `aroundCenter` option. Options are compared by value, and new ones apply to a handler that is on. `true` stands for the options the map was created with in `options`, or MapLibre's defaults, so turning a handler off and on again keeps them, where MapLibre's own `enable` drops them. Before 6.15 `dragRotate` options are reported through `onerror` and the handler turns on with its defaults.
+
+```svelte
+<MapLibre mapStyle={style} interactions={{ dragRotate: { around: 'pointer' } }} />
+```
+
 The camera limits `minZoom`, `maxZoom`, `minPitch`, `maxPitch`, `maxBounds` and `renderWorldCopies` are props that follow changes. Each calls MapLibre's setter of the same name, such as `setMaxBounds`, only when its value changes, so bounds computed on every update cost nothing while their corners stay the same, and bound camera props end where a new limit puts the camera. Unsetting one goes back to what `options` gave the map, or to MapLibre's default. A `maxBounds` whose longitudes go from `-Infinity` to `Infinity` limits the latitude alone, which MapLibre documents from 6.16:
 
 ```svelte

@@ -34,8 +34,10 @@
 	import { createStyleRegistry } from '../internal/registry.js';
 	import { trackStyle, type StyleTracker } from '../internal/style-status.js';
 	import {
+		handlerOptionsOf,
 		planInteractionChanges,
 		readInteractionState,
+		type HandlerState,
 		type InteractionRequest
 	} from '../internal/interactions.js';
 	import type { CameraMode, LngLatBoundsTuple, MapEventProps, MapStatus } from '../types.js';
@@ -93,7 +95,14 @@
 		 * see `minZoom`. @defaultValue true
 		 */
 		renderWorldCopies?: boolean;
-		/** Enables or disables gesture handlers at runtime. Omitted keys are left alone. */
+		/**
+		 * Enables or disables gesture handlers at runtime. Omitted keys are left
+		 * alone. A handler whose `enable` takes options also takes them here,
+		 * such as `scrollZoom: { around: 'center' }` or, from maplibre-gl 6.15,
+		 * `dragRotate: { around: 'pointer' }`; they are compared by value.
+		 * `true` stands for the options the map was created with in `options`,
+		 * or MapLibre's defaults, which its own `enable` would drop.
+		 */
 		interactions?: InteractionRequest;
 		/**
 		 * How camera prop changes are applied. Each camera prop assigned is a
@@ -209,6 +218,12 @@
 	let limited: { instance: MapLibreMap; state: ConstraintState; initial: Constraints } | null =
 		null;
 
+	/**
+	 * The options each gesture handler was created with, in `options`, which
+	 * `true` in `interactions` turns it on with, and the ones it has now.
+	 */
+	let handled: { instance: MapLibreMap; state: HandlerState } | null = null;
+
 	/** The camera limit props that are set. */
 	function requestedLimits(): Constraints {
 		return constraintsOf({ minZoom, maxZoom, minPitch, maxPitch, maxBounds, renderWorldCopies });
@@ -316,6 +331,8 @@
 				firstStyleTransformed: maplibreAtLeast(getVersion(), 6, 16)
 			});
 			tracker = styles;
+			const handlerOptions = handlerOptionsOf(options);
+			handled = { instance, state: { initial: handlerOptions, applied: { ...handlerOptions } } };
 			limited = {
 				instance,
 				initial: initialLimits,
@@ -588,23 +605,48 @@
 		});
 	});
 
+	// Before 6.15 MapLibre's `dragRotate.enable` takes no options and drops
+	// them: the handler turns on with its defaults.
+	const dragRotateTakesOptions = maplibreAtLeast(getVersion(), 6, 15);
+
 	// Gesture handlers are imperative objects rather than style state, so they
-	// are compared against their live enabled flag instead of a shadow copy.
+	// are compared against their live enabled flag; only the options they were
+	// last turned on with are kept, which MapLibre does not hand back.
 	$effect(() => {
 		const instance = map;
 		const requested = interactions;
 		if (!instance || !requested) return;
 
-		const changes = planInteractionChanges(readInteractionState(instance), requested);
-		if (changes.length === 0) return;
-
 		untrack(() => {
-			for (const [name, enabled] of changes) {
+			if (handled?.instance !== instance) return;
+			const { state } = handled;
+
+			for (const change of planInteractionChanges(
+				readInteractionState(instance),
+				requested,
+				state
+			)) {
 				// The handlers share `enable`/`disable` but not their option types,
 				// so the union is widened at this single call site.
-				const handler = instance[name] as { enable(): void; disable(): void };
-				if (enabled) handler.enable();
-				else handler.disable();
+				const handler = instance[change.name] as unknown as {
+					enable(options?: object): void;
+					disable(): void;
+				};
+				if (!change.enabled) {
+					handler.disable();
+					continue;
+				}
+				if (change.name === 'dragRotate' && change.options && !dragRotateTakesOptions) {
+					report(
+						new Error(
+							`[maplibrex] interactions.dragRotate takes options from maplibre-gl 6.15; ` +
+								`${getVersion()} turns it on with its defaults.`
+						)
+					);
+				}
+				if (change.restart) handler.disable();
+				handler.enable(change.options);
+				state.applied = { ...state.applied, [change.name]: change.options };
 			}
 		});
 	});
