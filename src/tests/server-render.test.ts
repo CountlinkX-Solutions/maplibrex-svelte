@@ -6,8 +6,8 @@ import { svelteOlderThan } from './fixtures/lifecycle.js';
  * What a map puts in server-rendered HTML, for the SSR guide: its container
  * alone. The map is created in an effect, which the server never runs, and
  * everything nested in `<MapLibre>` renders once the map exists, so sources,
- * layers, controls, markers and popups add nothing, not even the hidden
- * elements they keep in the browser.
+ * layers, controls, markers, feature markers and popups add nothing, not
+ * even the hidden elements they keep in the browser.
  *
  * Skipped before Svelte 5.30: on the 5.16 floor, the toolchain this
  * repository tests with, Vite 8 and vite-plugin-svelte 7, turns the server
@@ -42,7 +42,7 @@ describe.skipIf(skip)('a map rendered on the server', () => {
 		expect(tags.map(({ name }) => name)).toEqual(['div', 'div', 'p']);
 		expect(body).not.toContain('maplibregl');
 		expect(body).not.toContain('data-maplibrex="layer"');
-		for (const id of ['fallback', 'marker', 'popup']) {
+		for (const id of ['fallback', 'marker', 'popup', 'feature-marker']) {
 			expect(body).not.toContain(`data-testid="${id}"`);
 		}
 	});

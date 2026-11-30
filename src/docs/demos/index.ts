@@ -10,6 +10,7 @@ import ControlDemo from './ControlDemo.svelte';
 import CustomControlDemo from './CustomControlDemo.svelte';
 import CustomLayerDemo from './CustomLayerDemo.svelte';
 import DeckOverlayDemo from './DeckOverlayDemo.svelte';
+import FeatureMarkersDemo from './FeatureMarkersDemo.svelte';
 import FullscreenControlDemo from './FullscreenControlDemo.svelte';
 import FillExtrusionLayerDemo from './FillExtrusionLayerDemo.svelte';
 import FitBoundsDemo from './FitBoundsDemo.svelte';
@@ -58,6 +59,7 @@ export const DEMOS: Record<string, Component> = {
 	image: ImageDemo,
 	'layer-style': LayerStyleDemo,
 	'marker-popup': MarkerPopupDemo,
+	'feature-markers': FeatureMarkersDemo,
 	projection: ProjectionDemo,
 	terrain: TerrainDemo,
 	'source-raw': SourceDemo,

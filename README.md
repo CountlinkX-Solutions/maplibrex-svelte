@@ -519,6 +519,23 @@ MapLibre gives a `content` snippet no role, no name and no tab stop. `aria-label
 </Marker>
 ```
 
+`<FeatureMarkers>`, nested in a `<GeoJSONSource>`, renders a snippet as a marker for each point of the source in view, and a snippet of its own for each cluster of a clustered source, with `expand` to zoom to where the cluster splits:
+
+```svelte
+<GeoJSONSource id="shops" data={shops} cluster>
+	<FeatureMarkers>
+		{#snippet marker(feature)}
+			<span class="chip">{feature.properties.name}</span>
+		{/snippet}
+		{#snippet cluster(feature, { count, expand })}
+			<button type="button" onclick={expand}>{count}</button>
+		{/snippet}
+	</FeatureMarkers>
+</GeoJSONSource>
+```
+
+Markers follow the features in view as the map moves: one that stays in view is moved, not built anew, which needs feature ids (or `promoteId`, or a `key` function), and one that leaves is unmounted. At most `limit` markers are shown, 500 by default, those closest to the centre of the map. A feature that is not a point gets none. The source needs no layer of yours: the component adds one that draws nothing, since MapLibre loads no tile of a source no layer draws. `label`, `tabindex` and `onclick` give every marker what they give a `<Marker>`.
+
 ### Style state
 
 Terrain, sky, light and projection are properties of the style rather than entries in it. These components apply them on mount and **put back what the style declared** on unmount, read from the style shown at that moment, also after a style swap, so mounting one inside an `{#if}` is a safe way to turn an effect on and off. Like layers, they wait for a style that can take them: one mounted while a new `mapStyle` loads, or after one failed, is applied once a style has loaded, and every one is applied again after a style swap.

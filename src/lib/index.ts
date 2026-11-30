@@ -43,6 +43,7 @@ export { default as SymbolLayer } from './components/layers/SymbolLayer.svelte';
 
 export { default as Marker } from './components/overlays/Marker.svelte';
 export { default as Popup } from './components/overlays/Popup.svelte';
+export { default as FeatureMarkers } from './components/overlays/FeatureMarkers.svelte';
 
 export { default as GlobalState } from './components/style/GlobalState.svelte';
 export { default as Image } from './components/style/Image.svelte';
@@ -73,11 +74,13 @@ export type { AnySourceSpecification } from './internal/source.js';
 export type {
 	CameraMode,
 	FeatureEvent,
+	FeatureMarkerEvent,
 	LayerEventProps,
 	LayerHoverProps,
 	LngLatBoundsTuple,
 	MapEventProps,
 	MapStatus,
+	MarkerCluster,
 	MarkerEventProps,
 	PopupEventProps
 } from './types.js';
@@ -90,6 +93,7 @@ export type {
 	CustomLayerInterface,
 	FilterSpecification,
 	FitBoundsOptions,
+	GeoJSONFeature,
 	GeoJSONFeatureDiff,
 	GeoJSONFeatureId,
 	GeoJSONSourceDiff,
