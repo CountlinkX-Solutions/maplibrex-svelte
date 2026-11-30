@@ -16,6 +16,7 @@
 - A prop dropped from `<Light>` or `<Sky>`, or set to `undefined`, while the component stays mounted goes back to what the style declares, or to MapLibre's default, instead of staying on the map. Setting one to `undefined` no longer makes MapLibre reject the whole update, and unmounting afterwards puts back the style's light or sky in full (#67).
 - A layer whose `beforeId` names a layer written after it is no longer reported as naming no layer when both mount in the same update after the map has loaded. A missing `beforeId` target is now reported once that update is over (#70).
 - `bounds` on `<MapLibre>`, or in `options`, is no longer undone by the `center` and `zoom` given with it, which the map used to move back to once created. Bound camera props hold the fitted camera, and `bearing` is kept instead of being reset to 0 (#5).
+- `padding` on `<MapLibre>` is compared by value, so an equal padding passed again, as a spread props object does whenever it is replaced, no longer calls `setPadding`, which stopped a camera move or a `<FitBounds>` fit in flight (#73).
 
 ### Changed
 

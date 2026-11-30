@@ -259,7 +259,7 @@ export const COMPONENTS: ComponentDoc[] = [
 				name: 'padding',
 				type: 'PaddingOptions',
 				description:
-					'Insets the viewport, moving the vanishing point off centre. Unsetting it goes back to no padding.'
+					'Insets the viewport, moving the vanishing point off centre. Compared by value, so an equal padding passed again leaves a camera move in flight alone. Unsetting it goes back to no padding.'
 			},
 			{
 				name: 'interactions',

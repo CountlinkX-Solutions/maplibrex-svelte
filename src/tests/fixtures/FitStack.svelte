@@ -74,11 +74,6 @@
 	let bearing = $state(seed.bearing);
 	let pitch = $state(seed.pitch);
 
-	// Seeded once too. `<MapLibre>` sets the map's padding again whenever the
-	// prop is read again, also to an equal value, which stops a camera move in
-	// flight, and every rerender of this fixture reads every prop again.
-	const mapPadding = untrack(() => padding);
-
 	let map = $state<MapLibreMap | null>(null);
 	let visibleBounds = $state<LngLatBoundsTuple | null>(null);
 
@@ -114,7 +109,7 @@
 			bind:pitch
 			{bounds}
 			{cameraMode}
-			padding={mapPadding}
+			{padding}
 			{options}
 			bind:map
 			bind:visibleBounds
@@ -133,7 +128,7 @@
 			{pitch}
 			{bounds}
 			{cameraMode}
-			padding={mapPadding}
+			{padding}
 			{options}
 			bind:map
 			bind:visibleBounds
