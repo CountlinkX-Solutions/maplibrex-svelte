@@ -4,7 +4,7 @@ Component-oriented [MapLibre GL JS](https://maplibre.org/) bindings for Svelte 5
 
 **[Documentation and live demos →](https://countlinkx-solutions.github.io/maplibrex-svelte/)** — every component on its own page, with a working map you can drive.
 
-Guides cover what goes beyond one component: [switching styles](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/switching-styles/), [layer order](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/layer-order/), [errors and fallback](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/errors-and-fallback/), [GeoJSON data](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/geojson-data/), [selecting features](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/selecting-features/), and [accessibility](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/accessibility/).
+Guides cover what goes beyond one component: [setup](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/setup/), [server rendering](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/server-rendering/), [switching styles](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/switching-styles/), [layer order](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/layer-order/), [errors and fallback](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/errors-and-fallback/), [GeoJSON data](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/geojson-data/), [selecting features](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/selecting-features/), [accessibility](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/accessibility/), and [Content-Security-Policy](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/content-security-policy/).
 
 You describe the map as a component tree. The library keeps that tree and the imperative MapLibre instance in sync — adding, updating in place, and tearing down in the right order.
 
@@ -136,7 +136,7 @@ Two things that look like fixes but are not: on 6.10 to 6.12, emitting only the 
 
 Since 0.1.1 the library writes no inline `style` attributes: the elements it keeps out of sight until MapLibre takes them over use the `hidden` attribute. Its one CSS rule, which sizes the map container, is ordinary Svelte component CSS and ends up wherever your build puts component styles (a CSS file in a Vite production build).
 
-What MapLibre itself needs, checked against `maplibre-gl` 6.6 and not yet re-checked against later releases:
+What MapLibre itself needs, read from the source of `maplibre-gl` 6.10 and 6.19:
 
 | Directive           | Why                                                                                                                                                                           |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -151,7 +151,7 @@ Three things to check in your own app:
 
 - A `style` prop on `<MapLibre>` is rendered as a `style` attribute in server-rendered HTML. Under a strict `style-src`, size the map with `class` instead.
 - `vite dev` injects CSS through `<style>` elements, so test a strict policy against a production build.
-- MapLibre assigns `innerHTML` in its attribution control, its scale control and the popup close button. Enforcing Trusted Types (`require-trusted-types-for 'script'`) breaks them unless you provide a default policy.
+- Under Trusted Types (`require-trusted-types-for 'script'`), maplibre-gl 6.19 and later take a policy through `setTrustedTypesPolicy`, which they pass attribution HTML and the worker URL through. Earlier releases take none: they parse attributions as HTML, 6.10 also writes the popup close button through `innerHTML`, and they start the worker from a plain string, so only a default policy lets them through. The [Content-Security-Policy guide](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/content-security-policy/) shows a policy.
 
 ### Attribution HTML
 
@@ -185,7 +185,7 @@ Four decisions shape the whole API.
 
 **Every MapLibre event is a typed callback prop.** The props are derived from MapLibre's own event maps, so `onmoveend` gets a `MapLibreEvent`, `onclick` on a layer gets a `MapLayerMouseEvent`, and a new upstream event is available without a release here.
 
-**Server rendering is safe.** Importing the library on the server is harmless; the map is only constructed inside `$effect`, which never runs there. The container renders on the server, the map attaches on the client.
+**Server rendering is safe.** Importing the library on the server is harmless; the map is only constructed inside `$effect`, which never runs there. The container renders on the server, the map attaches on the client; the [Server rendering guide](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/server-rendering/) says what reaches the HTML.
 
 ## Components
 
@@ -697,7 +697,7 @@ The component surface is derived from the [official MapLibre GL JS examples](htt
 | `/`                 | Overview, install, and the design decisions                                     |
 | `/docs`             | Every component, grouped by what it does                                        |
 | `/docs/<component>` | Live demo, usage, props, gotchas, and the official examples it covers           |
-| `/guides`           | The guides: switching styles, layer order, errors and fallback, GeoJSON data    |
+| `/guides`           | The guides, from setup to Content-Security-Policy                               |
 | `/guides/<guide>`   | One guide, with runnable samples                                                |
 | `/playground`       | One map wired to a source, layers, feature state, overlays and controls at once |
 
