@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import CodeBlock from '../ui/CodeBlock.svelte';
+	import BeforeIdDemo from '../demos/BeforeIdDemo.svelte';
 
 	// Split so the literal never contains a real closing script tag, which the
 	// Svelte parser would treat as the end of this block.
@@ -112,6 +113,8 @@ ${CLOSE_SCRIPT}
 	A layer with <code>beforeId</code> takes no part in the markup order: the layers without one are placed
 	as if it were not in the markup.
 </p>
+
+<BeforeIdDemo />
 <p>
 	If no layer with that id is on the map when the layer is added, the layer is drawn on top instead,
 	and moves below its target as soon as a layer component adds it. Unless a layer component with

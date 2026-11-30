@@ -4,7 +4,7 @@ Component-oriented [MapLibre GL JS](https://maplibre.org/) bindings for Svelte 5
 
 **[Documentation and live demos →](https://countlinkx-solutions.github.io/maplibrex-svelte/)** — every component on its own page, with a working map you can drive.
 
-Guides cover what goes beyond one component: [switching styles](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/switching-styles/), [layer order](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/layer-order/), [errors and fallback](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/errors-and-fallback/), [GeoJSON data](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/geojson-data/), and [accessibility](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/accessibility/).
+Guides cover what goes beyond one component: [setup](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/setup/), [server rendering](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/server-rendering/), [switching styles](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/switching-styles/), [layer order](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/layer-order/), [errors and fallback](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/errors-and-fallback/), [GeoJSON data](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/geojson-data/), [selecting features](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/selecting-features/), [accessibility](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/accessibility/), [Content-Security-Policy](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/content-security-policy/), and [migrating](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/migrating/) from the two libraries below.
 
 You describe the map as a component tree. The library keeps that tree and the imperative MapLibre instance in sync — adding, updating in place, and tearing down in the right order.
 
@@ -67,7 +67,7 @@ Two other libraries cover the same ground. Both are mature, and both had release
 | [`svelte-maplibre-gl`](https://www.npmjs.com/package/svelte-maplibre-gl) | peer (`^5.19 \|\| ^6`)                | ≥5                | —                                     |
 | this one                                                                 | peer (`^6.10`)                        | ≥5.16, runes only | none                                  |
 
-**If you want something proven, use one of those two.** They have real users, real issues filed, and a track record this package does not have yet. This one is still at `0.1`, and the API has already moved once during its first week.
+**If you want something proven, use one of those two.** They have real users, real issues filed, and a track record this package does not have yet. This one is before 1.0, and its API still changes between minor releases: the [changelog](CHANGELOG.md) says what each one changed.
 
 It exists for a narrower set of preferences: no runtime dependencies at all, MapLibre 6 and Svelte 5 runes only, event props derived from MapLibre's own event maps rather than enumerated by hand, and updates that are surgical by default — a paint change calls one setter, and recreation happens only where MapLibre exposes no alternative.
 
@@ -136,7 +136,7 @@ Two things that look like fixes but are not: on 6.10 to 6.12, emitting only the 
 
 Since 0.1.1 the library writes no inline `style` attributes: the elements it keeps out of sight until MapLibre takes them over use the `hidden` attribute. Its one CSS rule, which sizes the map container, is ordinary Svelte component CSS and ends up wherever your build puts component styles (a CSS file in a Vite production build).
 
-What MapLibre itself needs, checked against `maplibre-gl` 6.6 and not yet re-checked against later releases:
+What MapLibre itself needs, read from the source of `maplibre-gl` 6.10 and 6.19:
 
 | Directive           | Why                                                                                                                                                                           |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -151,7 +151,7 @@ Three things to check in your own app:
 
 - A `style` prop on `<MapLibre>` is rendered as a `style` attribute in server-rendered HTML. Under a strict `style-src`, size the map with `class` instead.
 - `vite dev` injects CSS through `<style>` elements, so test a strict policy against a production build.
-- MapLibre assigns `innerHTML` in its attribution control, its scale control and the popup close button. Enforcing Trusted Types (`require-trusted-types-for 'script'`) breaks them unless you provide a default policy.
+- Under Trusted Types (`require-trusted-types-for 'script'`), maplibre-gl 6.19 and later take a policy through `setTrustedTypesPolicy`, which they pass attribution HTML and the worker URL through. Earlier releases take none: they parse attributions as HTML, 6.10 also writes the popup close button through `innerHTML`, and they start the worker from a plain string, so only a default policy lets them through. The [Content-Security-Policy guide](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/content-security-policy/) shows a policy.
 
 ### Attribution HTML
 
@@ -185,7 +185,7 @@ Four decisions shape the whole API.
 
 **Every MapLibre event is a typed callback prop.** The props are derived from MapLibre's own event maps, so `onmoveend` gets a `MapLibreEvent`, `onclick` on a layer gets a `MapLayerMouseEvent`, and a new upstream event is available without a release here.
 
-**Server rendering is safe.** Importing the library on the server is harmless; the map is only constructed inside `$effect`, which never runs there. The container renders on the server, the map attaches on the client.
+**Server rendering is safe.** Importing the library on the server is harmless; the map is only constructed inside `$effect`, which never runs there. The container renders on the server, the map attaches on the client; the [Server rendering guide](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/server-rendering/) says what reaches the HTML.
 
 ## Components
 
@@ -590,7 +590,7 @@ The style's `font-faces`, from maplibre-gl 6.7, come with each style. To give ev
 />
 ```
 
-Its handlers receive `{ event, features }`: `event` is MapLibre's `MapMouseEvent` as it fired, and `features` the `MapGeoJSONFeature`s. Nested inside a layer component, it reads that layer unless you name others. A layer not in the style at the moment is left out rather than reported. However many there are, the map is queried once per pointer event for all of them, and only for the events one of them takes. `onmousemove` is not called for the mouse events a browser emulates after a tap, so a touch screen never sees a hover it cannot end.
+It finds the features under a point; the [Selecting features guide](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/selecting-features/) selects the features inside a box dragged with Shift. Its handlers receive `{ event, features }`: `event` is MapLibre's `MapMouseEvent` as it fired, and `features` the `MapGeoJSONFeature`s. Nested inside a layer component, it reads that layer unless you name others. A layer not in the style at the moment is left out rather than reported. However many there are, the map is queried once per pointer event for all of them, and only for the events one of them takes. `onmousemove` is not called for the mouse events a browser emulates after a tap, so a touch screen never sees a hover it cannot end.
 
 `<Protocol>` registers a custom URL scheme — PMTiles, or a transform over an existing endpoint. MapLibre keeps protocols in a global registry, not on the map, so **place it above `<MapLibre>`**: sibling effects run in document order, and the scheme must exist before the map requests anything through it.
 
@@ -690,16 +690,17 @@ The component surface is derived from the [official MapLibre GL JS examples](htt
 
 ## Documentation site
 
-`npm run dev` serves a documentation site alongside the library: a page per component with a live demo, generated from a single hand-written registry (`src/docs/registry.ts`), guides listed in `src/docs/guides.ts` with their text in `src/docs/guides/`, plus a playground. Nothing checks the registry or the guides against the components yet, so update them with the component.
+`npm run dev` serves a documentation site alongside the library: a page per component with a live demo, generated from a single hand-written registry (`src/docs/registry.ts`), guides listed in `src/docs/guides.ts` with their text in `src/docs/guides/`, plus a playground. A test fails when the props, required props or bindings in the registry differ from a component's `Props` type; the descriptions and the guides are checked by hand, so update them with the component.
 
 | Route               | What it is                                                                      |
 | ------------------- | ------------------------------------------------------------------------------- |
 | `/`                 | Overview, install, and the design decisions                                     |
 | `/docs`             | Every component, grouped by what it does                                        |
 | `/docs/<component>` | Live demo, usage, props, gotchas, and the official examples it covers           |
-| `/guides`           | The guides: switching styles, layer order, errors and fallback, GeoJSON data    |
+| `/guides`           | The guides, from setup to Content-Security-Policy                               |
 | `/guides/<guide>`   | One guide, with runnable samples                                                |
 | `/playground`       | One map wired to a source, layers, feature state, overlays and controls at once |
+| `/changelog`        | `CHANGELOG.md`, read when the site is built                                     |
 
 The site lives outside `src/lib`, so none of it reaches the published package.
 

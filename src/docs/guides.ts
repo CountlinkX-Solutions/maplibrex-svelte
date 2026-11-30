@@ -17,6 +17,18 @@ export type GuideDoc = {
 
 export const GUIDES: GuideDoc[] = [
 	{
+		slug: 'setup',
+		title: 'Setup',
+		summary:
+			'Install two packages, load one stylesheet and give MapLibre its worker, in SvelteKit or Vite, under any base path.'
+	},
+	{
+		slug: 'server-rendering',
+		title: 'Server rendering',
+		summary:
+			"Pages with a map render on the server and prerender: the server writes the map's empty container, and the map is created in the browser."
+	},
+	{
 		slug: 'switching-styles',
 		title: 'Switching styles',
 		summary:
@@ -41,10 +53,28 @@ export const GUIDES: GuideDoc[] = [
 			'Replace data to send it whole, send a diff with updateData for a large collection, and zoom into a clicked cluster, all without the raw map.'
 	},
 	{
+		slug: 'selecting-features',
+		title: 'Selecting features',
+		summary:
+			'Select a feature with a click and clear the selection on empty map without the raw map, and select every feature in a box dragged with Shift with one MapLibre call.'
+	},
+	{
 		slug: 'accessibility',
 		title: 'Accessibility',
 		summary:
 			'Name the map, reach and use your markers from the keyboard, and know what MapLibre already does for keys, popups and reduced motion.'
+	},
+	{
+		slug: 'content-security-policy',
+		title: 'Content-Security-Policy',
+		summary:
+			'The library adds no inline styles or scripts. MapLibre needs a worker, data: images and its hosts, and from 6.19 takes a Trusted Types policy.'
+	},
+	{
+		slug: 'migrating',
+		title: 'Migrating',
+		summary:
+			'Most of a move from svelte-maplibre or svelte-maplibre-gl is renaming: the props and components each maps to, and what has no equivalent.'
 	}
 ];
 

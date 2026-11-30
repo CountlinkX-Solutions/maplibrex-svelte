@@ -32,9 +32,10 @@ export function removeSourceIfPresent(map: MapLibreMap, sourceId: string): void 
 }
 
 /**
- * MapLibre refuses to remove a source that layers still reference, so a source
- * recreate has to evict its dependents first. The ids are returned for logging
- * and tests; the layer components re-add themselves on the next source epoch.
+ * MapLibre refuses to remove a source that layers still reference. The style
+ * registry takes the layers of layer components out before their source, and
+ * puts them back after a recreate; what is left here are layers added by hand,
+ * which are removed for good. The ids are returned for tests.
  */
 export function removeLayersUsingSource(map: MapLibreMap, sourceId: string): string[] {
 	const dependents = map

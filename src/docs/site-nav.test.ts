@@ -68,6 +68,15 @@ describe('siteNav on the published site', () => {
 		});
 	});
 
+	it('highlights the changelog and hides the sidebar there', () => {
+		expect(siteNav(pageAt(`${PAGES}/changelog/`, '/changelog'))).toEqual({
+			section: '/changelog',
+			sidebar: false,
+			component: null,
+			guide: null
+		});
+	});
+
 	it('hides the sidebar on the landing page and on a not-found page', () => {
 		expect(siteNav(pageAt(`${PAGES}/`, '/')).sidebar).toBe(false);
 		expect(siteNav(pageAt(`${PAGES}/docs/nope/`, null)).sidebar).toBe(false);

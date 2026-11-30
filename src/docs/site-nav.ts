@@ -6,7 +6,7 @@ export type NavPage = {
 
 export type SiteNav = {
 	/** The top-level section the reader is in, for the top bar highlight. */
-	section: '/docs' | '/guides' | '/playground' | null;
+	section: '/docs' | '/guides' | '/playground' | '/changelog' | null;
 	/** Whether the sidebar listing the guides and components is shown. */
 	sidebar: boolean;
 	/** Slug of the component page being read, for the sidebar highlight. */
@@ -15,7 +15,7 @@ export type SiteNav = {
 	guide: string | null;
 };
 
-const SECTIONS = ['/docs', '/guides', '/playground'] as const;
+const SECTIONS = ['/docs', '/guides', '/playground', '/changelog'] as const;
 
 /**
  * Where the reader is on the docs site.

@@ -162,6 +162,10 @@ ${CLOSE_SCRIPT}
 			<code>setWorkerUrl</code>. Call it from code that runs, such as the root layout: a module
 			imported only for its side effect may be dropped by the bundler.
 		</p>
+		<p class="fineprint">
+			The <a href={resolve('/guides/[slug]', { slug: 'setup' })}>Setup guide</a> has the same step for
+			a Svelte app built with Vite.
+		</p>
 	</div>
 	<div class="stack">
 		<CodeBlock code={workerConfig} language="ts" />
