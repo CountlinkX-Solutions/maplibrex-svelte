@@ -9,7 +9,7 @@
 		StyleSpecification
 	} from 'maplibre-gl';
 	import { tick, untrack, type Snippet } from 'svelte';
-	import { setMapContext, setStyleRegistry } from '../context.js';
+	import { setMapContext, setPointerHub, setStyleRegistry } from '../context.js';
 	import {
 		CAMERA_KEYS,
 		sameCamera,
@@ -19,6 +19,7 @@
 		type CameraValues
 	} from '../internal/camera.js';
 	import { bindEvents } from '../internal/bind-events.svelte.js';
+	import { createPointerHub } from '../internal/pointer.js';
 	import { createStyleRegistry } from '../internal/registry.js';
 	import { trackStyle, type StyleTracker } from '../internal/style-status.js';
 	import {
@@ -174,6 +175,11 @@
 	});
 	setStyleRegistry(registry);
 
+	// Asks the map which features are under the pointer once per pointer
+	// event, for every component in the tree that reads them.
+	const pointer = createPointerHub();
+	setPointerHub(pointer);
+
 	function readCamera(instance: MapLibreMap, key: CameraKey): unknown {
 		if (key === 'center') return instance.getCenter();
 		if (key === 'zoom') return instance.getZoom();
@@ -232,6 +238,7 @@
 			});
 			tracker = styles;
 			map = instance;
+			pointer.start(instance);
 
 			const subscriptions = [
 				instance.on('load', () => {
@@ -277,6 +284,7 @@
 				for (const subscription of subscriptions) subscription.unsubscribe();
 				styles.destroy();
 				tracker = null;
+				pointer.stop();
 				registry.stop();
 				ready = false;
 				status = 'loading';

@@ -1,11 +1,14 @@
 import { getContext, hasContext, setContext } from 'svelte';
 import type { Map as MapLibreMap, Marker } from 'maplibre-gl';
+import type { PointerHub } from './internal/pointer.js';
 import type { StyleRegistry } from './internal/registry.js';
 
 const MAP_CONTEXT = Symbol.for('maplibrex.map');
 const SOURCE_CONTEXT = Symbol.for('maplibrex.source');
 const MARKER_CONTEXT = Symbol.for('maplibrex.marker');
 const REGISTRY_CONTEXT = Symbol.for('maplibrex.registry');
+const POINTER_CONTEXT = Symbol.for('maplibrex.pointer');
+const LAYER_CONTEXT = Symbol.for('maplibrex.layer');
 
 /**
  * What every descendant of `<MapLibre>` needs in order to touch the map safely.
@@ -89,6 +92,37 @@ export function getStyleRegistry(): StyleRegistry {
 		throw new Error('[maplibrex] This component must be rendered inside <MapLibre>.');
 	}
 	return getContext<StyleRegistry>(REGISTRY_CONTEXT);
+}
+
+/**
+ * Internal, not exported from the package: the pointer hub `<MapLibre>`
+ * creates for its map, which queries the features under the pointer once
+ * for every component that reads them.
+ */
+export function setPointerHub(hub: PointerHub): PointerHub {
+	return setContext(POINTER_CONTEXT, hub);
+}
+
+/** @throws outside a `<MapLibre>` subtree, like {@link getMapContext}. */
+export function getPointerHub(): PointerHub {
+	if (!hasContext(POINTER_CONTEXT)) {
+		throw new Error('[maplibrex] This component must be rendered inside <MapLibre>.');
+	}
+	return getContext<PointerHub>(POINTER_CONTEXT);
+}
+
+/** Internal: lets what is nested in a layer component read the layer's id. */
+export interface LayerContext {
+	readonly id: string;
+}
+
+export function setLayerContext(context: LayerContext): LayerContext {
+	return setContext(LAYER_CONTEXT, context);
+}
+
+/** Returns `null` when the component is not nested inside a layer. */
+export function getLayerContext(): LayerContext | null {
+	return hasContext(LAYER_CONTEXT) ? getContext<LayerContext>(LAYER_CONTEXT) : null;
 }
 
 export function setMarkerContext(context: MarkerContext): MarkerContext {

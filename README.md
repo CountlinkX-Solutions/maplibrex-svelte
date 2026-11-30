@@ -316,6 +316,8 @@ Layer-scoped events are typed:
 />
 ```
 
+A layer event fires only when the layer is hit, so it cannot tell you that the user clicked empty map. [`<FeatureEvents>`](#data) can.
+
 ### Overlays
 
 `<Marker>` renders the default pin. A `content` snippet replaces it with your own markup; anything else nested — a `<Popup>`, for instance — attaches to the marker and leaves the pin alone. With `draggable`, `bind:lngLat` reflects the drag.
@@ -387,6 +389,17 @@ Terrain, sky, light and projection are properties of the style rather than entri
 </GeoJSONSource>
 ```
 
+`<FeatureEvents>` hands a click, or a pointer move, the rendered features under the pointer, top-most first, limited to the `layers` you name, and an empty list when nothing is hit. That is what clearing a selection on a click on empty map needs, with no `bind:map` and no `queryRenderedFeatures`:
+
+```svelte
+<FeatureEvents
+	layers={['counties-fill']}
+	onclick={({ features }) => (selectedId = features[0]?.id ?? null)}
+/>
+```
+
+Its handlers receive `{ event, features }`: `event` is MapLibre's `MapMouseEvent` as it fired, and `features` the `MapGeoJSONFeature`s. Nested inside a layer component, it reads that layer unless you name others. A layer not in the style at the moment is left out rather than reported. However many there are, the map is queried once per pointer event for all of them, and only for the events one of them takes. `onmousemove` is not called for the mouse events a browser emulates after a tap, so a touch screen never sees a hover it cannot end.
+
 `<Protocol>` registers a custom URL scheme — PMTiles, or a transform over an existing endpoint. MapLibre keeps protocols in a global registry, not on the map, so **place it above `<MapLibre>`**: sibling effects run in document order, and the scheme must exist before the map requests anything through it.
 
 ```svelte
@@ -424,20 +437,21 @@ Nothing here is a wall. `bind:map` gives you the raw `Map`; `getMapContext()` gi
 
 The component surface is derived from the [official MapLibre GL JS examples](https://maplibre.org/maplibre-gl-js/docs/examples/) rather than invented. Each component exists because real examples need it:
 
-| Component        | Examples it covers                                                                     |
-| ---------------- | -------------------------------------------------------------------------------------- |
-| `<Terrain>`      | 3D Terrain; quantized-mesh terrain; hybrid satellite with elevation; Sky, Fog, Terrain |
-| `<Sky>`          | Sky, Fog, Terrain; globe with an atmosphere                                            |
-| `<Projection>`   | the globe family — vector globe, custom layers on a globe, fill extrusion on a globe   |
-| `<Light>`        | display buildings in 3D                                                                |
-| `<Image>`        | add an icon; generated icon; stretchable image; remote SVG symbol; fallback image      |
-| `<CanvasSource>` | add a canvas source                                                                    |
-| `<CustomLayer>`  | custom style layer; three.js and babylon.js models; custom layers on a globe           |
-| `<FeatureState>` | create a hover effect; get features under the mouse pointer                            |
-| `<Protocol>`     | PMTiles source and protocol; addProtocol to transform feature properties               |
-| `<GlobalState>`  | filter layer symbols using global state                                                |
-| `padding`        | offset the vanishing point using padding                                               |
-| `interactions`   | toggle interactions; disable rotation; disable scroll zoom                             |
+| Component         | Examples it covers                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------- |
+| `<Terrain>`       | 3D Terrain; quantized-mesh terrain; hybrid satellite with elevation; Sky, Fog, Terrain |
+| `<Sky>`           | Sky, Fog, Terrain; globe with an atmosphere                                            |
+| `<Projection>`    | the globe family — vector globe, custom layers on a globe, fill extrusion on a globe   |
+| `<Light>`         | display buildings in 3D                                                                |
+| `<Image>`         | add an icon; generated icon; stretchable image; remote SVG symbol; fallback image      |
+| `<CanvasSource>`  | add a canvas source                                                                    |
+| `<CustomLayer>`   | custom style layer; three.js and babylon.js models; custom layers on a globe           |
+| `<FeatureState>`  | create a hover effect; get features under the mouse pointer                            |
+| `<FeatureEvents>` | get features under the mouse pointer; display a popup on click                         |
+| `<Protocol>`      | PMTiles source and protocol; addProtocol to transform feature properties               |
+| `<GlobalState>`   | filter layer symbols using global state                                                |
+| `padding`         | offset the vanishing point using padding                                               |
+| `interactions`    | toggle interactions; disable rotation; disable scroll zoom                             |
 
 ## Documentation site
 

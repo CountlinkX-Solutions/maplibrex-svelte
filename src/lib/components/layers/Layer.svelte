@@ -1,7 +1,12 @@
 <script lang="ts">
 	import type { AddLayerObject, FilterSpecification, LayerSpecification } from 'maplibre-gl';
 	import { untrack, type Snippet } from 'svelte';
-	import { getMapContext, getSourceContext, getStyleRegistry } from '../../context.js';
+	import {
+		getMapContext,
+		getSourceContext,
+		getStyleRegistry,
+		setLayerContext
+	} from '../../context.js';
 	import { bindLayerEvents } from '../../internal/bind-events.svelte.js';
 	import { deepEqual } from '../../internal/deep-equal.js';
 	import { diffRecords } from '../../internal/diff.js';
@@ -75,6 +80,13 @@
 	// one would otherwise register the layer anew: out of the style and back.
 	const stableId = $derived(id);
 	const stableType = $derived(type);
+
+	// What is nested here, such as `<FeatureEvents>`, reads this layer by default.
+	setLayerContext({
+		get id() {
+			return stableId;
+		}
+	});
 	const resolvedLayout = $derived({
 		...layout,
 		...(visible ? {} : { visibility: 'none' })

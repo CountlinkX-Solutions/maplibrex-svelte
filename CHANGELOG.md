@@ -2,6 +2,10 @@
 
 ## 0.4.0
 
+### Added
+
+- `<FeatureEvents>` hands `onclick` and `onmousemove` the rendered features under the pointer, top-most first, limited to the `layers` it names or to the layer it is nested in, and an empty list when nothing is hit, so a click on empty map can clear a selection without `bind:map`. All of them share one query per pointer event. The `FeatureEvent` type is exported, and so are `MapGeoJSONFeature` and `MapMouseEvent` from `maplibre-gl` (#33).
+
 ### Fixed
 
 - A prop dropped from `<Light>` or `<Sky>`, or set to `undefined`, while the component stays mounted goes back to what the style declares, or to MapLibre's default, instead of staying on the map. Setting one to `undefined` no longer makes MapLibre reject the whole update, and unmounting afterwards puts back the style's light or sky in full (#67).

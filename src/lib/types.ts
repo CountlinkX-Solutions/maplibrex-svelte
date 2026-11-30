@@ -1,4 +1,11 @@
-import type { MapEventType, MapLayerEventType, MarkerEventType, PopupEventType } from 'maplibre-gl';
+import type {
+	MapEventType,
+	MapGeoJSONFeature,
+	MapLayerEventType,
+	MapMouseEvent,
+	MarkerEventType,
+	PopupEventType
+} from 'maplibre-gl';
 
 /**
  * Turns an event map into `on<event>` callback props.
@@ -22,6 +29,21 @@ export type MarkerEventProps = EventProps<MarkerEventType>;
 
 /** `onopen`, `onclose`. */
 export type PopupEventProps = EventProps<PopupEventType>;
+
+/**
+ * A pointer event on the map with the rendered features under the pointer,
+ * as `<FeatureEvents>` hands it over. MapLibre's event is passed as it fired,
+ * not extended: the map's other listeners receive the same object.
+ */
+export type FeatureEvent = {
+	/** MapLibre's event: `point`, `lngLat`, `originalEvent`, `preventDefault()`. */
+	event: MapMouseEvent;
+	/**
+	 * The rendered features under the pointer, of the layers asked for,
+	 * top-most first. Empty when nothing is hit.
+	 */
+	features: MapGeoJSONFeature[];
+};
 
 /** How a camera prop change is applied to the map. */
 export type CameraMode = 'jump' | 'ease' | 'fly';

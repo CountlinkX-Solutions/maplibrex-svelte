@@ -50,6 +50,7 @@ export { default as Projection } from './components/style/Projection.svelte';
 export { default as Sky } from './components/style/Sky.svelte';
 export { default as Terrain } from './components/style/Terrain.svelte';
 
+export { default as FeatureEvents } from './components/data/FeatureEvents.svelte';
 export { default as FeatureState } from './components/data/FeatureState.svelte';
 export { default as Protocol } from './components/data/Protocol.svelte';
 
@@ -68,6 +69,7 @@ export type { AnySourceSpecification } from './internal/source.js';
 
 export type {
 	CameraMode,
+	FeatureEvent,
 	LayerEventProps,
 	MapEventProps,
 	MapStatus,
@@ -87,6 +89,8 @@ export type {
 	LngLatBoundsLike,
 	LngLatLike,
 	Map as MapLibreMap,
+	MapGeoJSONFeature,
+	MapMouseEvent,
 	MapOptions,
 	PaddingOptions,
 	ProjectionSpecification,

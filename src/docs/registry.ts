@@ -47,7 +47,11 @@ export const CATEGORIES: Array<{ id: CategoryId; title: string; blurb: string }>
 		title: 'Style state',
 		blurb: 'Properties of the style rather than entries in it.'
 	},
-	{ id: 'data', title: 'Data', blurb: 'Feature state and custom URL schemes.' }
+	{
+		id: 'data',
+		title: 'Data',
+		blurb: 'Features under the pointer, feature state and custom URL schemes.'
+	}
 ];
 
 const ID_PROP: PropDoc = {
@@ -1431,6 +1435,61 @@ export const COMPONENTS: ComponentDoc[] = [
 	},
 
 	// Data -----------------------------------------------------------------
+	{
+		slug: 'feature-events',
+		name: 'FeatureEvents',
+		category: 'data',
+		summary:
+			'Hands a click or a pointer move the rendered features under the pointer, and an empty list when nothing is hit.',
+		usage: `<script lang="ts">
+  import { FeatureEvents, FeatureState, FillLayer, GeoJSONSource, MapLibre } from 'maplibrex-svelte';
+
+  let selectedId = $state<string | number | null>(null);
+</script>
+
+<MapLibre mapStyle={style}>
+  <GeoJSONSource id="parcels" data={parcels}>
+    {#if selectedId !== null}
+      <FeatureState id={selectedId} state={{ selected: true }} />
+    {/if}
+    <FillLayer id="parcels-fill" paint={{ 'fill-color': '#0d9488' }} />
+  </GeoJSONSource>
+
+  <!-- A click on empty map clears the selection: features is then empty -->
+  <FeatureEvents
+    layers={['parcels-fill']}
+    onclick={({ features }) => (selectedId = features[0]?.id ?? null)}
+  />
+</MapLibre>`,
+		props: [
+			{
+				name: 'layers',
+				type: 'string[]',
+				description:
+					'The layers whose features the handlers receive. Defaults to the enclosing layer component when nested in one, and to every layer in the style otherwise. A layer that is not in the style at the moment is left out, without an error.'
+			},
+			{
+				name: 'onclick',
+				type: '(event: FeatureEvent) => void',
+				description:
+					'Every click on the map, a tap included. event.features holds the rendered features under the point, top-most first, and is empty when nothing is hit; event.event is the MapMouseEvent MapLibre fired.'
+			},
+			{
+				name: 'onmousemove',
+				type: '(event: FeatureEvent) => void',
+				description:
+					'Every move of a mouse or a pen over the map, with the features under the pointer. Not called for the mouse events a browser emulates after a tap.'
+			}
+		],
+		notes: [
+			'Renderless. Put it anywhere inside MapLibre; nested inside a layer component, it reads that layer.',
+			'However many FeatureEvents components there are, the map is queried once per pointer event, for all the layers they read together, and only for the events one of them takes. Layer events such as onclick on a layer component query once per layer, as MapLibre does.',
+			"MapLibre's event is passed as it fired, not extended with the features: the map's other listeners receive the same object.",
+			'onmousemove is called on every move, also when the features are the same as before.'
+		],
+		examples: ['Get features under the mouse pointer', 'Display a popup on click'],
+		demo: 'hover'
+	},
 	{
 		slug: 'feature-state',
 		name: 'FeatureState',
