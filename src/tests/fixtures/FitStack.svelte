@@ -1,6 +1,10 @@
 <script lang="ts" module>
 	import type { Map as MapLibreMap } from 'maplibre-gl';
+	import type { ComponentProps } from 'svelte';
+	import FitBounds from '#lib/components/FitBounds.svelte';
 	import type { Camera } from './CameraStack.svelte';
+
+	export type FitProps = ComponentProps<typeof FitBounds>;
 
 	/** What the test drives the fixture's own camera state with, and reads back. */
 	export type FitControls = {
@@ -22,7 +26,8 @@
 
 	/**
 	 * A map whose camera props come from the fixture's own state, bound
-	 * (`twoWay`) or passed one way, with `bounds` for the map's creation. The
+	 * (`twoWay`) or passed one way, with `bounds` for the map's creation and,
+	 * when `fit` is given, a `<FitBounds>` with those props inside it. The
 	 * map is inside a wrapper that `hidden` takes out of the layout, as a
 	 * closed tab does. `onmap` receives the map as soon as it exists, before
 	 * it has loaded.
@@ -31,7 +36,8 @@
 		initial?: Camera;
 		twoWay?: boolean;
 		bounds?: LngLatBoundsLike;
-		mapStyle?: StyleSpecification;
+		mapStyle?: StyleSpecification | string;
+		fit?: FitProps;
 		cameraMode?: CameraMode;
 		padding?: PaddingOptions;
 		options?: Partial<Omit<MapOptions, 'container' | 'style'>>;
@@ -47,6 +53,7 @@
 		twoWay = true,
 		bounds,
 		mapStyle = { version: 8, sources: {}, layers: [] },
+		fit,
 		cameraMode,
 		padding,
 		options,
@@ -63,6 +70,11 @@
 	let zoom = $state(seed.zoom);
 	let bearing = $state(seed.bearing);
 	let pitch = $state(seed.pitch);
+
+	// Seeded once too. `<MapLibre>` sets the map's padding again whenever the
+	// prop is read again, also to an equal value, which stops a camera move in
+	// flight, and every rerender of this fixture reads every prop again.
+	const mapPadding = untrack(() => padding);
 
 	let map = $state<MapLibreMap | null>(null);
 
@@ -93,11 +105,15 @@
 			bind:pitch
 			{bounds}
 			{cameraMode}
-			{padding}
+			padding={mapPadding}
 			{options}
 			bind:map
 			style="width: {width}px; height: {height}px"
-		/>
+		>
+			{#if fit}
+				<FitBounds {...fit} />
+			{/if}
+		</MapLibre>
 	{:else}
 		<MapLibre
 			{mapStyle}
@@ -107,10 +123,14 @@
 			{pitch}
 			{bounds}
 			{cameraMode}
-			{padding}
+			padding={mapPadding}
 			{options}
 			bind:map
 			style="width: {width}px; height: {height}px"
-		/>
+		>
+			{#if fit}
+				<FitBounds {...fit} />
+			{/if}
+		</MapLibre>
 	{/if}
 </div>

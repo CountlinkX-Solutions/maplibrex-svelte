@@ -47,7 +47,7 @@
 		/**
 		 * Fitted once, on creation, in place of `center` and `zoom`, which then
 		 * hold the fitted camera when bound; `bearing` and `pitch` still apply.
-		 * Use `map.fitBounds` afterwards.
+		 * To fit later, or to bounds that change, use `<FitBounds>`.
 		 */
 		bounds?: LngLatBoundsLike;
 		/**

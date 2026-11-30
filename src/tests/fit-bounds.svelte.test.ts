@@ -1,10 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { cdp } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
-import type { LngLatBoundsLike, Map as MapLibreMap } from 'maplibre-gl';
+import { getVersion, type LngLatBoundsLike, type Map as MapLibreMap } from 'maplibre-gl';
 import type { ComponentProps } from 'svelte';
 import FitStack, { type FitControls } from './fixtures/FitStack.svelte';
 import type { Camera } from './fixtures/CameraStack.svelte';
-import { WAIT, settle } from './fixtures/lifecycle.js';
+import { WAIT, deferredStyleUrl, settle } from './fixtures/lifecycle.js';
+import { maplibreAtLeast } from '#lib/internal/fit.js';
 
 /**
  * Issue #5: fitting the camera to bounds, at creation and to data that
@@ -132,5 +134,266 @@ describe('bounds at creation (#5)', () => {
 
 		expect(map.getBearing()).toBeCloseTo(20, 5);
 		expect(map.getZoom()).toBeCloseTo(zoom, 5);
+	});
+});
+
+/** The bounds as a `[west, south, east, north]` box on the screen. */
+function screenBox(map: MapLibreMap, [[west, south], [east, north]] = BOUNDS) {
+	const northWest = map.project([west, north]);
+	const southEast = map.project([east, south]);
+	return { left: northWest.x, top: northWest.y, right: southEast.x, bottom: southEast.y };
+}
+
+type Inset = { top: number; bottom: number; left: number; right: number };
+
+/**
+ * The bounds fill the viewport less `inset` along one axis and sit centred
+ * in it along both, as a fit leaves them. Within half a pixel.
+ */
+function expectFramed(map: MapLibreMap, inset: Inset) {
+	const box = screenBox(map);
+	const container = map.getContainer();
+	const room = {
+		left: box.left - inset.left,
+		right: container.clientWidth - inset.right - box.right,
+		top: box.top - inset.top,
+		bottom: container.clientHeight - inset.bottom - box.bottom
+	};
+
+	expect(room.left).toBeCloseTo(room.right, 0);
+	expect(room.top).toBeCloseTo(room.bottom, 0);
+	expect(Math.min(room.left, room.top)).toBeCloseTo(0, 0);
+}
+
+const ELSEWHERE = { center: [-40, -30] as [number, number], zoom: 1 };
+
+describe('<FitBounds> (#5)', () => {
+	it('fits the map to its bounds once mounted, and writes the camera back', async () => {
+		const { map, camera, rerender } = await mountFit();
+		await loaded(map);
+
+		await rerender({ fit: { bounds: BOUNDS } });
+		await atRest(map);
+
+		expectCameraAt(map, fitted(map));
+		expectBoundAtMap(map, camera);
+	});
+
+	it('fits again when the bounds change by value', async () => {
+		const { map, rerender } = await mountFit({ fit: { bounds: BOUNDS } });
+		await loaded(map);
+
+		const next: [[number, number], [number, number]] = [
+			[-20, -10],
+			[-5, 5]
+		];
+		await rerender({ fit: { bounds: next } });
+		await atRest(map);
+
+		expectCameraAt(map, fitted(map, next));
+	});
+
+	it('does not fit again for equal bounds, in any shape', async () => {
+		const { map, rerender } = await mountFit({ fit: { bounds: BOUNDS } });
+		await loaded(map);
+		map.jumpTo(ELSEWHERE);
+		await atRest(map);
+
+		await rerender({
+			fit: {
+				bounds: [
+					[10, 10],
+					[20, 20]
+				]
+			}
+		});
+		await atRest(map);
+		await rerender({ fit: { bounds: [10, 10, 20, 20] } });
+		await atRest(map);
+
+		expect(map.getCenter().lng).toBeCloseTo(-40, 5);
+		expect(map.getZoom()).toBeCloseTo(1, 5);
+	});
+
+	it('fits again to the same bounds when refit changes', async () => {
+		const { map, rerender } = await mountFit({ fit: { bounds: BOUNDS, refit: 0 } });
+		await loaded(map);
+		map.jumpTo(ELSEWHERE);
+		await atRest(map);
+
+		await rerender({ fit: { bounds: BOUNDS, refit: 1 } });
+		await atRest(map);
+
+		expectCameraAt(map, fitted(map));
+	});
+
+	it('leaves the camera where it is when bounds becomes undefined, and fits a later value', async () => {
+		const { map, rerender } = await mountFit({ fit: { bounds: BOUNDS } });
+		await loaded(map);
+		map.jumpTo(ELSEWHERE);
+		await atRest(map);
+
+		await rerender({ fit: { bounds: undefined } });
+		await atRest(map);
+		expect(map.getCenter().lng).toBeCloseTo(-40, 5);
+		expect(map.getZoom()).toBeCloseTo(1, 5);
+
+		await rerender({ fit: { bounds: BOUNDS } });
+		await atRest(map);
+		expectCameraAt(map, fitted(map));
+	});
+
+	it('passes the fit options on to MapLibre', async () => {
+		const { map, rerender } = await mountFit();
+		await loaded(map);
+
+		await rerender({ fit: { bounds: BOUNDS, padding: 40 } });
+		await atRest(map);
+		const padded = map.cameraForBounds(BOUNDS, { padding: 40 });
+		expect(map.getZoom()).toBeCloseTo(padded?.zoom as number, 5);
+
+		const tiny: [[number, number], [number, number]] = [
+			[10, 10],
+			[10.001, 10.001]
+		];
+		await rerender({ fit: { bounds: tiny, maxZoom: 6, duration: 0 } });
+		// No animation: the map is there as soon as the fit is made.
+		expect(map.isMoving()).toBe(false);
+		expect(map.getZoom()).toBeCloseTo(6, 5);
+	});
+
+	it('jumps to the bounds before the map has loaded, and keeps them over the style camera', async () => {
+		const style = deferredStyleUrl();
+		const { map } = await mountFit({ initial: {}, mapStyle: style.url, fit: { bounds: BOUNDS } });
+		await settle();
+
+		expect(map.loaded()).toBe(false);
+		expect(map.isMoving()).toBe(false);
+		expectCameraAt(map, fitted(map));
+
+		style.resolve({ version: 8, center: [-50, -20], zoom: 1, sources: {}, layers: [] });
+		await loaded(map);
+		expectCameraAt(map, fitted(map));
+	});
+
+	it('waits for a container with no size, and fits once it has one', async () => {
+		const { map, rerender } = await mountFit({ hidden: true, fit: { bounds: BOUNDS } });
+		await loaded(map);
+		expect(map.getCenter().lng).toBeCloseTo(0, 5);
+		expect(map.getZoom()).toBeCloseTo(2, 5);
+
+		await rerender({ hidden: false });
+		await vi.waitFor(() => expectCameraAt(map, fitted(map)), WAIT);
+		await atRest(map);
+
+		expectCameraAt(map, fitted(map));
+		expect(map.getCanvas().clientWidth).toBe(320);
+	});
+
+	it('fits for the size of a container shown in the same update', async () => {
+		const { map, rerender } = await mountFit({ hidden: true });
+		await loaded(map);
+
+		await rerender({ hidden: false, fit: { bounds: BOUNDS } });
+		await atRest(map);
+		await vi.waitFor(() => expect(map.getCanvas().clientWidth).toBe(320), WAIT);
+		await atRest(map);
+
+		expectCameraAt(map, fitted(map));
+	});
+
+	it('stops waiting for a size once unmounted', async () => {
+		const { map, rerender } = await mountFit({ hidden: true, fit: { bounds: BOUNDS } });
+		await loaded(map);
+
+		await rerender({ fit: undefined });
+		await rerender({ hidden: false });
+		await vi.waitFor(() => expect(map.getCanvas().clientWidth).toBe(320), WAIT);
+		await atRest(map);
+
+		expect(map.getCenter().lng).toBeCloseTo(0, 5);
+		expect(map.getZoom()).toBeCloseTo(2, 5);
+	});
+
+	it.each([{ twoWay: true }, { twoWay: false }])(
+		'ends at the fit when it starts during a camera prop animation (two-way: $twoWay)',
+		async ({ twoWay }) => {
+			const { map, camera, rerender } = await mountFit({ twoWay });
+			await loaded(map);
+
+			const moving = new Promise<void>((resolve) => map.once('move', () => resolve()));
+			camera.set({ zoom: 6 });
+			await moving;
+			expect(map.isMoving()).toBe(true);
+			await rerender({ fit: { bounds: BOUNDS } });
+			await atRest(map);
+
+			expectCameraAt(map, fitted(map));
+			if (twoWay) expectBoundAtMap(map, camera);
+		}
+	);
+
+	it('lets camera props move the map after a fit', async () => {
+		const { map, camera } = await mountFit({ cameraMode: 'jump', fit: { bounds: BOUNDS } });
+		await loaded(map);
+		const zoom = map.getZoom();
+
+		camera.set({ bearing: 20 });
+		await atRest(map);
+
+		expect(map.getBearing()).toBeCloseTo(20, 5);
+		expect(map.getZoom()).toBeCloseTo(zoom, 5);
+		expectBoundAtMap(map, camera);
+	});
+
+	const MAP_PADDING = { top: 0, bottom: 0, left: 120, right: 0 };
+
+	it('adds the fit padding to the map padding, as MapLibre does', async () => {
+		const { map, rerender } = await mountFit({ padding: MAP_PADDING });
+		await loaded(map);
+
+		await rerender({ fit: { bounds: BOUNDS, padding: 20 } });
+		await atRest(map);
+
+		expectFramed(map, { top: 20, bottom: 20, left: 140, right: 20 });
+	});
+
+	it('frames the bounds within the fit padding alone with absolutePadding', async () => {
+		const { map, rerender } = await mountFit({ padding: MAP_PADDING });
+		await loaded(map);
+
+		await rerender({ fit: { bounds: BOUNDS, padding: 20, absolutePadding: true } });
+		await atRest(map);
+
+		expectFramed(map, { top: 20, bottom: 20, left: 20, right: 20 });
+		// From 6.12 the map takes the fit padding; before, it keeps its own.
+		const padding = maplibreAtLeast(getVersion(), 6, 12)
+			? { top: 20, bottom: 20, left: 20, right: 20 }
+			: MAP_PADDING;
+		expect(map.getPadding()).toEqual(padding);
+	});
+
+	it('is instant under prefers-reduced-motion, unless essential', async () => {
+		await cdp().send('Emulation.setEmulatedMedia', {
+			features: [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+		});
+		onTestFinished(async () => {
+			await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+		});
+		expect(matchMedia('(prefers-reduced-motion: reduce)').matches).toBe(true);
+
+		const { map, rerender } = await mountFit();
+		await loaded(map);
+
+		await rerender({ fit: { bounds: BOUNDS } });
+		await settle();
+		expect(map.isMoving()).toBe(false);
+		expectCameraAt(map, fitted(map));
+
+		const moving = new Promise<void>((resolve) => map.once('move', () => resolve()));
+		await rerender({ fit: { bounds: [-20, -10, -5, 5], essential: true } });
+		await moving;
+		expect(map.isMoving()).toBe(true);
+		await atRest(map);
 	});
 });

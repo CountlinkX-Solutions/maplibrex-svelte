@@ -178,9 +178,10 @@ Four decisions shape the whole API.
 
 ### Root
 
-| Component    | Notes                                                                                                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `<MapLibre>` | Creates the map and provides context. `bind:map`, `bind:status`, `bind:error`, `bind:ready`, `bind:center`, `bind:zoom`, `bind:bearing`, `bind:pitch`. |
+| Component     | Notes                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `<MapLibre>`  | Creates the map and provides context. `bind:map`, `bind:status`, `bind:error`, `bind:ready`, `bind:center`, `bind:zoom`, `bind:bearing`, `bind:pitch`. |
+| `<FitBounds>` | Fits the camera to `bounds` whenever their corners change. Renderless; see [Fitting the camera to data](#fitting-the-camera-to-data).                  |
 
 Changing `mapStyle` swaps the style in place rather than recreating the map. A swap drops everything added to the previous style, so once the new style is usable the library puts back every source, layer, terrain and feature state in the tree, the layers in markup order above the new style's own, and the other style components apply themselves again.
 
@@ -457,6 +458,29 @@ Its handlers receive `{ event, features }`: `event` is MapLibre's `MapMouseEvent
 `bind:center`, `bind:zoom`, `bind:bearing`, and `bind:pitch` are genuinely bidirectional. Panning writes back to your state; assigning to your state moves the map. The loop is broken by comparison, not by a mutex: an update that matches where the map already is does nothing. `cameraMode` picks how prop-driven moves animate — `'jump'`, `'ease'` (default), or `'fly'`.
 
 While the map animates, every frame is written back, so a bound prop always shows where the map is. A value you assign is a target the map keeps moving to until it gets there: assigning `zoom`, then `center` while the map is still zooming, ends at both. A gesture, or a camera call you make on the map, ends the move where it leaves the camera, and the props follow the map from there.
+
+### Fitting the camera to data
+
+`bounds` on `<MapLibre>` is fitted once, when the map is created, in place of `center` and `zoom`, which then hold the fitted camera when bound. For data that arrives after the map, or bounds that change, use `<FitBounds>`:
+
+```svelte
+<script lang="ts">
+	import { FitBounds, MapLibre, type LngLatBoundsLike } from 'maplibrex-svelte';
+
+	let resultBounds = $state<LngLatBoundsLike>(); // set when the results arrive
+	let showAll = $state(0);
+</script>
+
+<MapLibre mapStyle={style} center={[0, 20]} zoom={1}>
+	<FitBounds bounds={resultBounds} padding={40} maxZoom={12} refit={showAll} />
+</MapLibre>
+
+<button onclick={() => (showAll += 1)}>Show all results</button>
+```
+
+It fits when it mounts with bounds and whenever their corners change. A new array with the same corners does not fit again; changing `refit` does, for a button that brings the results back after the user has moved the map. Its other props are the options of MapLibre's `fitBounds`, read when it fits. `absolutePadding` frames the bounds within `padding` alone, rather than within `padding` added to the map's own; it needs maplibre-gl 6.12, and on earlier releases the bounds are framed the same way while the map keeps its own padding.
+
+Bound camera props follow the fit and end at the fitted camera. A fit made before the map has loaded goes straight to the bounds. One asked for while the container has no size, in a hidden tab for instance, waits until it has one, and a container shown in the same update as the fit is measured first, so a map that was just shown needs no `map.resize()`.
 
 ## Escape hatches
 
