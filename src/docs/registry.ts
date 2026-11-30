@@ -2064,7 +2064,8 @@ export const COMPONENTS: ComponentDoc[] = [
 			'Renderless. Put it anywhere inside MapLibre; nested inside a layer component, it reads that layer.',
 			'However many FeatureEvents components, and layers using the hover props, there are, the map is queried once per pointer event, for all the layers they read together, and only for the events one of them takes. Layer events such as onclick on a layer component query once per layer, as MapLibre does.',
 			"MapLibre's event is passed as it fired, not extended with the features: the map's other listeners receive the same object.",
-			'onmousemove is called on every move, also when the features are the same as before.'
+			'onmousemove is called on every move, also when the features are the same as before.',
+			'It finds the features under a point. For the features inside a box the user drags, see the Selecting features guide.'
 		],
 		examples: ['Get features under the mouse pointer', 'Display a popup on click'],
 		demo: 'hover'

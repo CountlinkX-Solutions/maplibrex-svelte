@@ -20,12 +20,13 @@ describe('guides', () => {
 		expect(pageKeys.length).toBeGreaterThan(0);
 	});
 
-	it('covers switching styles, layer order, errors and fallback, GeoJSON data and accessibility, in that order', () => {
+	it('covers switching styles, layer order, errors and fallback, GeoJSON data, selecting features and accessibility, in that order', () => {
 		expect(GUIDES.map((guide) => guide.slug)).toEqual([
 			'switching-styles',
 			'layer-order',
 			'errors-and-fallback',
 			'geojson-data',
+			'selecting-features',
 			'accessibility'
 		]);
 	});
@@ -48,6 +49,6 @@ describe('guides', () => {
 		expect(guideSiblings('layer-order')).toEqual({ previous: GUIDES[0], next: GUIDES[2] });
 		expect(guideSiblings('errors-and-fallback')).toEqual({ previous: GUIDES[1], next: GUIDES[3] });
 		expect(guideSiblings('geojson-data')).toEqual({ previous: GUIDES[2], next: GUIDES[4] });
-		expect(guideSiblings('accessibility')).toEqual({ previous: GUIDES[3], next: undefined });
+		expect(guideSiblings('accessibility')).toEqual({ previous: GUIDES[4], next: undefined });
 	});
 });

@@ -3,6 +3,7 @@ import Accessibility from './Accessibility.svelte';
 import ErrorsAndFallback from './ErrorsAndFallback.svelte';
 import GeoJSONData from './GeoJSONData.svelte';
 import LayerOrder from './LayerOrder.svelte';
+import SelectingFeatures from './SelectingFeatures.svelte';
 import SwitchingStyles from './SwitchingStyles.svelte';
 
 /** The text of each guide. Keys match `GuideDoc.slug` in `../guides.ts`. */
@@ -11,5 +12,6 @@ export const GUIDE_PAGES: Record<string, Component> = {
 	'layer-order': LayerOrder,
 	'errors-and-fallback': ErrorsAndFallback,
 	'geojson-data': GeoJSONData,
+	'selecting-features': SelectingFeatures,
 	accessibility: Accessibility
 };

@@ -4,7 +4,7 @@ Component-oriented [MapLibre GL JS](https://maplibre.org/) bindings for Svelte 5
 
 **[Documentation and live demos →](https://countlinkx-solutions.github.io/maplibrex-svelte/)** — every component on its own page, with a working map you can drive.
 
-Guides cover what goes beyond one component: [switching styles](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/switching-styles/), [layer order](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/layer-order/), [errors and fallback](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/errors-and-fallback/), [GeoJSON data](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/geojson-data/), and [accessibility](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/accessibility/).
+Guides cover what goes beyond one component: [switching styles](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/switching-styles/), [layer order](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/layer-order/), [errors and fallback](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/errors-and-fallback/), [GeoJSON data](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/geojson-data/), [selecting features](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/selecting-features/), and [accessibility](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/accessibility/).
 
 You describe the map as a component tree. The library keeps that tree and the imperative MapLibre instance in sync — adding, updating in place, and tearing down in the right order.
 
@@ -590,7 +590,7 @@ The style's `font-faces`, from maplibre-gl 6.7, come with each style. To give ev
 />
 ```
 
-Its handlers receive `{ event, features }`: `event` is MapLibre's `MapMouseEvent` as it fired, and `features` the `MapGeoJSONFeature`s. Nested inside a layer component, it reads that layer unless you name others. A layer not in the style at the moment is left out rather than reported. However many there are, the map is queried once per pointer event for all of them, and only for the events one of them takes. `onmousemove` is not called for the mouse events a browser emulates after a tap, so a touch screen never sees a hover it cannot end.
+It finds the features under a point; the [Selecting features guide](https://countlinkx-solutions.github.io/maplibrex-svelte/guides/selecting-features/) selects the features inside a box dragged with Shift. Its handlers receive `{ event, features }`: `event` is MapLibre's `MapMouseEvent` as it fired, and `features` the `MapGeoJSONFeature`s. Nested inside a layer component, it reads that layer unless you name others. A layer not in the style at the moment is left out rather than reported. However many there are, the map is queried once per pointer event for all of them, and only for the events one of them takes. `onmousemove` is not called for the mouse events a browser emulates after a tap, so a touch screen never sees a hover it cannot end.
 
 `<Protocol>` registers a custom URL scheme — PMTiles, or a transform over an existing endpoint. MapLibre keeps protocols in a global registry, not on the map, so **place it above `<MapLibre>`**: sibling effects run in document order, and the scheme must exist before the map requests anything through it.
 

@@ -41,6 +41,12 @@ export const GUIDES: GuideDoc[] = [
 			'Replace data to send it whole, send a diff with updateData for a large collection, and zoom into a clicked cluster, all without the raw map.'
 	},
 	{
+		slug: 'selecting-features',
+		title: 'Selecting features',
+		summary:
+			'Select a feature with a click and clear the selection on empty map without the raw map, and select every feature in a box dragged with Shift with one MapLibre call.'
+	},
+	{
 		slug: 'accessibility',
 		title: 'Accessibility',
 		summary:
