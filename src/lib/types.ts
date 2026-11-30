@@ -79,6 +79,16 @@ export type FeatureEvent = {
 export type CameraMode = 'jump' | 'ease' | 'fly';
 
 /**
+ * Bounds as two corners, `[[west, south], [east, north]]`, the shape of
+ * `LngLatBounds.toArray()`. A plain array, so it compares, copies and
+ * serialises as one, and MapLibre takes it back wherever it takes bounds.
+ */
+export type LngLatBoundsTuple = [
+	southWest: [lng: number, lat: number],
+	northEast: [lng: number, lat: number]
+];
+
+/**
  * What `<MapLibre>` shows. `'loading'` until the first style is shown and
  * while a new `mapStyle` loads, `'ready'` once the map shows the current
  * `mapStyle`, `'error'` when the map could not be created or the current

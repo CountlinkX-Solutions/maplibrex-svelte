@@ -9,6 +9,7 @@ import CustomControlDemo from './CustomControlDemo.svelte';
 import CustomLayerDemo from './CustomLayerDemo.svelte';
 import FullscreenControlDemo from './FullscreenControlDemo.svelte';
 import FillExtrusionLayerDemo from './FillExtrusionLayerDemo.svelte';
+import FitBoundsDemo from './FitBoundsDemo.svelte';
 import ControlsDemo from './ControlsDemo.svelte';
 import GeoJsonDemo from './GeoJsonDemo.svelte';
 import HoverDemo from './HoverDemo.svelte';
@@ -44,6 +45,7 @@ import VideoSourceDemo from './VideoSourceDemo.svelte';
 export const DEMOS: Record<string, Component> = {
 	'basic-map': BasicMap,
 	'map-status': MapStatusDemo,
+	'fit-bounds': FitBoundsDemo,
 	controls: ControlsDemo,
 	geojson: GeoJsonDemo,
 	hover: HoverDemo,

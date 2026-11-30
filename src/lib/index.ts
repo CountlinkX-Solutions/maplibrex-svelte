@@ -6,6 +6,7 @@
  */
 
 export { default as MapLibre } from './components/MapLibre.svelte';
+export { default as FitBounds } from './components/FitBounds.svelte';
 
 export { default as Control } from './components/controls/Control.svelte';
 export { default as CustomControl } from './components/controls/CustomControl.svelte';
@@ -72,6 +73,7 @@ export type {
 	FeatureEvent,
 	LayerEventProps,
 	LayerHoverProps,
+	LngLatBoundsTuple,
 	MapEventProps,
 	MapStatus,
 	MarkerEventProps,
@@ -85,6 +87,7 @@ export type {
 export type {
 	CustomLayerInterface,
 	FilterSpecification,
+	FitBoundsOptions,
 	LayerSpecification,
 	LightSpecification,
 	LngLatBoundsLike,

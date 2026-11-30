@@ -8,11 +8,14 @@
 - `hoverCursor` on `<FillLayer>`, `<LineLayer>`, `<CircleLayer>`, `<SymbolLayer>`, `<FillExtrusionLayer>` and `<Layer>` sets the map's cursor while the pointer is over the layer and puts back what the canvas had after. The top-most layer's cursor wins where two overlap, the one below takes over when it unmounts, and a tap or a touch never leaves a cursor behind. The `LayerHoverProps` type is exported (#37).
 - `manageHoverState` on the same layer components keeps a `hover` feature state on the feature under the pointer, with no app code. It sets and removes the `hover` key alone, so a `<FeatureState>` on the same feature stays, it comes back after a style swap or a source recreate, and a fill and its outline on one source can both hover a feature. A feature without an id gets no state, which is reported once through `onerror` (#37).
 - `bind:hovered` on the same layer components holds the layer's top-most feature under the pointer, or `null`, and is written only when that feature changes (#37).
+- `<FitBounds>` fits the camera to `bounds` when it mounts with them and whenever their corners change, so the map follows data that arrives after it, without `bind:map`. A new array with the same corners does not fit again, and changing `refit` fits again on demand. It takes the options of MapLibre's `fitBounds` as props, `absolutePadding` included, which frames the bounds the same way on maplibre-gl before 6.12. Bound camera props end at the fitted camera. A fit made before the map has loaded goes straight to the bounds, one asked for while the container has no size waits until it has one, and a container shown in the same update is measured first, with no `map.resize()`. The `FitBoundsOptions` type is exported from `maplibre-gl` (#5).
+- `bind:visibleBounds` on `<MapLibre>` holds the bounds of what the map shows, `[[west, south], [east, north]]`, for loading the data in view without `bind:map`. It is written once the map has loaded and again each time a move ends somewhere else, not on every frame. The `LngLatBoundsTuple` type is exported (#35).
 
 ### Fixed
 
 - A prop dropped from `<Light>` or `<Sky>`, or set to `undefined`, while the component stays mounted goes back to what the style declares, or to MapLibre's default, instead of staying on the map. Setting one to `undefined` no longer makes MapLibre reject the whole update, and unmounting afterwards puts back the style's light or sky in full (#67).
 - A layer whose `beforeId` names a layer written after it is no longer reported as naming no layer when both mount in the same update after the map has loaded. A missing `beforeId` target is now reported once that update is over (#70).
+- `bounds` on `<MapLibre>`, or in `options`, is no longer undone by the `center` and `zoom` given with it, which the map used to move back to once created. Bound camera props hold the fitted camera, and `bearing` is kept instead of being reset to 0 (#5).
 
 ### Changed
 
@@ -21,6 +24,7 @@
 ### Documentation
 
 - The hover demo keeps hover state with `manageHoverState`, selects with `<FeatureEvents>` and clears the selection on a click on empty map, with no `bind:map`. The `<FeatureState>` examples show a selection beside that hover state instead of a hover written by hand, and the errors guide lists the new report (#37).
+- The README and the reference say that the map follows a container shown after `display: none`, resized while hidden or resized with its parent, with no `map.resize()`, which maplibre-gl 6.10 and 6.19 both do, and that `bounds` given to a map created in a hidden container is fitted for 400 by 300 pixels (#35).
 - The README and the reference no longer say that a `beforeId` naming no layer is always reported: it is not while a layer component with that id is mounted and waiting. The `fallback` description says it is shown for any error the MapLibre `Map` constructor throws, not only a missing WebGL2 context.
 
 ## 0.3.0

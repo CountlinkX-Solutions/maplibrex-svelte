@@ -37,7 +37,11 @@ export type ComponentDoc = {
 };
 
 export const CATEGORIES: Array<{ id: CategoryId; title: string; blurb: string }> = [
-	{ id: 'map', title: 'Map', blurb: 'The root component every other one lives inside.' },
+	{
+		id: 'map',
+		title: 'Map',
+		blurb: 'The root component every other one lives inside, and fitting its camera to data.'
+	},
 	{ id: 'controls', title: 'Controls', blurb: 'Buttons and widgets docked to a map corner.' },
 	{ id: 'sources', title: 'Sources', blurb: 'Where the data comes from.' },
 	{ id: 'layers', title: 'Layers', blurb: 'How that data is drawn.' },
@@ -242,7 +246,8 @@ export const COMPONENTS: ComponentDoc[] = [
 			{
 				name: 'bounds',
 				type: 'LngLatBoundsLike',
-				description: 'Applied once on creation. Use map.fitBounds afterwards.'
+				description:
+					'Fitted once, on creation, in place of center and zoom, which then hold the fitted camera when bound. bearing and pitch still apply. To fit later, or to bounds that change, use FitBounds.'
 			},
 			{
 				name: 'cameraMode',
@@ -285,6 +290,12 @@ export const COMPONENTS: ComponentDoc[] = [
 				description: "Read-only binding: the error behind an 'error' status, otherwise null."
 			},
 			{
+				name: 'visibleBounds',
+				type: 'LngLatBoundsTuple | null',
+				description:
+					'Read-only binding: the bounds of what the map shows, [[west, south], [east, north]], as map.getBounds() reports them. Written once the map has loaded and each time a move ends somewhere else, not on every frame. null until the map has loaded.'
+			},
+			{
 				name: 'ready',
 				type: 'boolean',
 				description:
@@ -302,11 +313,22 @@ export const COMPONENTS: ComponentDoc[] = [
 				description: 'Any map event: onload, onmoveend, onclick, onerror, onstyleimagemissing.'
 			}
 		],
-		bindings: ['map', 'ready', 'status', 'error', 'center', 'zoom', 'bearing', 'pitch'],
+		bindings: [
+			'map',
+			'ready',
+			'status',
+			'error',
+			'center',
+			'zoom',
+			'bearing',
+			'pitch',
+			'visibleBounds'
+		],
 		notes: [
 			'A map with no height renders nothing. The container fills its parent by default, so give the parent a height or pass one through style.',
 			'Changing mapStyle swaps the style rather than recreating the map. Once the replacement is usable, the library puts back every source, layer, terrain and feature state in the tree, the layers in markup order, and the other style components apply themselves again.',
 			'Two-way camera binding terminates by comparison, not a mutex: an update that matches where the map already is does nothing.',
+			'The map follows the size of its container by itself, also when the container is shown after display: none or changes size while hidden: there is no map.resize() to call unless options sets trackResize to false. A container with no size is measured as 400 by 300 pixels, so bounds given to a map created hidden is fitted for that size; FitBounds waits for the real one.',
 			'Each camera prop you assign is a target the map keeps moving to until it gets there, so assigning zoom and then center during the animation ends at both. A gesture, or a camera call on the map, ends the move, and the props follow the map from there.',
 			'onmoveend, onmove and the other camera events fire for moves made from code too, and some arrive during setup, before anyone touches the map: MapLibre jumps to the style camera when the style loads if you gave no center, zoom or bounds, and moves when the container changes size. This component also moves the map when padding changes and when center, zoom, bearing or pitch disagree with it. To react only to the person, check event.originalEvent: gestures carry the DOM event that started them, moves from code carry none.',
 			'onerror receives errors MapLibre reports while the map runs, such as a failed style, tile, sprite or glyph request, with the Error in event.error, and what the library finds wrong in the tree: a beforeId naming no layer, a layer, terrain or feature state waiting for a source that no component provides once the style has loaded, or a layer with manageHoverState hovering a feature that has no id. It is also called once when the map cannot be created, with an event that has no target. Without a handler, these errors are written to the console.',
@@ -320,6 +342,83 @@ export const COMPONENTS: ComponentDoc[] = [
 			'Restrict map panning to an area'
 		],
 		demo: 'map-status'
+	},
+	{
+		slug: 'fit-bounds',
+		name: 'FitBounds',
+		category: 'map',
+		summary:
+			'Fits the camera to bounds whenever their corners change, such as the extent of results that arrive after the map.',
+		usage: `<script lang="ts">
+  import { FitBounds, MapLibre, type LngLatBoundsLike } from 'maplibrex-svelte';
+
+  // Set when the results arrive: [[west, south], [east, north]].
+  let resultBounds = $state<LngLatBoundsLike>();
+  let showAll = $state(0);
+</script>
+
+<button onclick={() => (showAll += 1)}>Show all results</button>
+
+<MapLibre mapStyle="https://demotiles.maplibre.org/style.json" center={[0, 20]} zoom={1}>
+  <FitBounds bounds={resultBounds} padding={40} maxZoom={12} refit={showAll} />
+</MapLibre>`,
+		props: [
+			{
+				name: 'bounds',
+				type: 'LngLatBoundsLike | undefined',
+				required: true,
+				description:
+					'What to fit the camera to. Fitted when the component mounts with bounds, and again whenever the corners change: a new array with the same corners does not fit again. undefined leaves the camera where it is, and a later value fits.'
+			},
+			{
+				name: 'refit',
+				type: 'unknown',
+				description:
+					'Any value. Changing it fits again to the same bounds, for a button that brings back the results after the user has moved the map.'
+			},
+			{
+				name: 'padding',
+				type: 'number | PaddingOptions',
+				description:
+					"Pixels kept clear around the bounds, added to the map's own padding unless absolutePadding is set."
+			},
+			{
+				name: 'absolutePadding',
+				type: 'boolean',
+				default: 'false',
+				description:
+					"Frames the bounds within padding alone instead of padding added to the map's, and the map takes padding as its own. From maplibre-gl 6.12; on earlier releases the bounds are framed the same way and the map keeps its own padding."
+			},
+			{ name: 'maxZoom', type: 'number', description: 'The closest the fit zooms in.' },
+			{
+				name: 'linear',
+				type: 'boolean',
+				default: 'false',
+				description: 'Eases in a straight line, as easeTo does, instead of flying, as flyTo does.'
+			},
+			{
+				name: 'offset',
+				type: 'PointLike',
+				description: "Where the bounds' centre goes, in pixels from the map's centre."
+			},
+			{
+				name: 'duration, animate, essential, …',
+				type: 'FitBoundsOptions',
+				description:
+					"Every other option of MapLibre's fitBounds, such as bearing, pitch, duration, easing, curve or speed, passed as it is. center and zoom are left out: the fit decides them."
+			}
+		],
+		notes: [
+			'Renderless. Put it anywhere inside MapLibre, inside an {#if} to fit only while something is shown.',
+			'The options are read when the camera is fitted: changing them does not fit again. Change refit to apply them at once.',
+			'Before the map has loaded nothing is drawn, so a fit then goes straight to the bounds, as the bounds prop of MapLibre does. The style camera is then not applied.',
+			'A fit asked for while the map container has no size, inside a hidden tab for instance, waits until it has one: MapLibre would otherwise fit for a 400 by 300 pixel viewport. A container shown in the same update as the fit is measured first.',
+			'Bound center, zoom, bearing and pitch follow the fit and end at the fitted camera. A camera prop assigned while the fit is under way takes over, as any camera move does.',
+			'A fit is animated as MapLibre animates it, and is instant when the browser asks for reduced motion, unless essential is set. The library adds no motion policy of its own.',
+			'Like fitBounds, a fit turns the map to bearing 0 unless bearing is passed.'
+		],
+		examples: ['Fit a map to a bounding box', 'Fit to the bounds of a LineString'],
+		demo: 'fit-bounds'
 	},
 
 	// Controls -------------------------------------------------------------

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sameCamera, sameLngLat, sameNumber, toLngLatTuple } from './camera.js';
+import { sameBounds, sameCamera, sameLngLat, sameNumber, toLngLatTuple } from './camera.js';
 
 describe('toLngLatTuple', () => {
 	it('accepts an array pair', () => {
@@ -74,5 +74,41 @@ describe('sameCamera', () => {
 		expect(sameCamera('pitch', undefined, undefined)).toBe(true);
 		expect(sameCamera('pitch', 0, undefined)).toBe(false);
 		expect(sameCamera('center', undefined, [0, 0])).toBe(false);
+	});
+});
+
+describe('sameBounds', () => {
+	const bounds: [[number, number], [number, number]] = [
+		[-10, -5],
+		[10, 5]
+	];
+
+	it('is true for the same corners, within the tolerance', () => {
+		expect(
+			sameBounds(bounds, [
+				[-10, -5],
+				[10, 5]
+			])
+		).toBe(true);
+		expect(
+			sameBounds(bounds, [
+				[-10.0000001, -5],
+				[10, 5]
+			])
+		).toBe(true);
+	});
+
+	it('is false when a corner moves', () => {
+		expect(
+			sameBounds(bounds, [
+				[-10, -5],
+				[10, 5.01]
+			])
+		).toBe(false);
+	});
+
+	it('is false against no bounds', () => {
+		expect(sameBounds(null, bounds)).toBe(false);
+		expect(sameBounds(undefined, bounds)).toBe(false);
 	});
 });
