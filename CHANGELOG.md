@@ -11,6 +11,10 @@
 
 - Taking a layer or a source out of the style no longer serialises the whole style each time, which unmounting many layers at once did once per layer (#56).
 
+### Documentation
+
+- The README and the reference no longer say that a `beforeId` naming no layer is always reported: it is not while a layer component with that id is mounted and waiting. The `fallback` description says it is shown for any error the MapLibre `Map` constructor throws, not only a missing WebGL2 context.
+
 ## 0.3.0
 
 Sources, layers and style-level state now follow the component tree reliably, and the map reports its status and its failures.
