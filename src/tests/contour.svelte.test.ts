@@ -66,6 +66,17 @@ async function contoursDrawn(map: MapLibreMap, sourceLayer = 'contours', id = 'c
 	return found;
 }
 
+/**
+ * Waits for every contour tile in view to have loaded: once one has, others
+ * may still be drawing, and asking for the DEM tiles they are drawn from.
+ */
+async function contoursSettled(map: MapLibreMap, id = 'contours') {
+	await vi.waitFor(() => {
+		expect(map.getSource(id)).toBeDefined();
+		expect(map.isSourceLoaded(id)).toBe(true);
+	}, WAIT);
+}
+
 const elevationsOf = (features: GeoJSONFeature[], key = 'ele') =>
 	features.map((feature) => feature.properties[key] as number);
 
@@ -185,6 +196,8 @@ describe('<ContourProtocol>', () => {
 		});
 		await contoursDrawn(map);
 		await demLoaded(map);
+		// Every DEM tile asked for, so the count below is final (#97).
+		await contoursSettled(map);
 		const before = { dem: tilesOf(map, 'dem'), contours: tilesOf(map, 'contours') };
 		const fetched = dem.requests.length;
 
@@ -202,6 +215,49 @@ describe('<ContourProtocol>', () => {
 
 		await screen.unmount();
 	});
+
+	// #97: MapLibre reloads a tile that is still loading when the tile URL
+	// changes by parsing again what the old URL gave, once that arrives. The
+	// DEM answers are held until the option has changed, so a contour tile is
+	// loading then; every line must still come from the new options. Longer
+	// than the wait, so that a failure shows the lines drawn.
+	it(
+		'draws every contour tile with the new options when an option changes while tiles load',
+		{ timeout: 30_000 },
+		async () => {
+			const dem = serveDemTiles({ host: 'mid-load.test', held: true });
+			const { screen, map, errors } = await mount({
+				url: dem.url,
+				maxzoom: 3,
+				worker: false,
+				thresholds: THRESHOLDS,
+				hillshade: false
+			});
+			// Only contour tiles ask for DEM tiles here: one is loading.
+			await vi.waitFor(() => expect(dem.requests.length).toBeGreaterThan(0), WAIT);
+
+			await screen.rerender({ thresholds: { 0: [250] } });
+			dem.release();
+
+			/** The elevations drawn that the new options do not draw, each once. */
+			const stale = () => [
+				...new Set(elevationsOf(contours(map)).filter((elevation) => elevation % 250 !== 0))
+			];
+
+			// A tile that was loading shows the old lines for a moment: until the
+			// URL has been set once more and the tile has loaded again.
+			await vi.waitFor(() => {
+				expect(elevationsOf(contours(map))).toContain(250);
+				expect(stale()).toEqual([]);
+			}, WAIT);
+			// And no old line comes back once nothing loads.
+			await contoursSettled(map);
+			expect(stale()).toEqual([]);
+			expect(errors.messages()).toEqual([]);
+
+			await screen.unmount();
+		}
+	);
 
 	it('names the layer and the keys of the contour tiles, and scales the elevation', async () => {
 		const dem = serveDemTiles({ host: 'keys.test' });

@@ -1067,7 +1067,8 @@ export const COMPONENTS: ComponentDoc[] = [
 		bindings: ['source'],
 		notes: [
 			'Layers on a vector source almost always need sourceLayer.',
-			'Changing tiles calls setTiles and changing url calls setUrl, which keep the source and its layers. Changing both at once, removing one, or changing any other option recreates the source, which takes its layers out and puts them back where they were.'
+			'Changing tiles calls setTiles and changing url calls setUrl, which keep the source and its layers. Changing both at once, removing one, or changing any other option recreates the source, which takes its layers out and puts them back where they were.',
+			'A change made while tiles load calls the setter once more when they have: MapLibre would otherwise keep what the old URL gave in a tile that was loading. The tiles in view are then requested twice.'
 		],
 		examples: ['Add a vector tile source', 'PMTiles source and protocol'],
 		demo: 'source-vector'
@@ -1119,7 +1120,8 @@ export const COMPONENTS: ComponentDoc[] = [
 		],
 		bindings: ['source'],
 		notes: [
-			'Changing tiles calls setTiles and changing url calls setUrl, which keep the source and its layers. Changing both at once, removing one, or changing any other option recreates the source, which takes its layers out and puts them back where they were.'
+			'Changing tiles calls setTiles and changing url calls setUrl, which keep the source and its layers. Changing both at once, removing one, or changing any other option recreates the source, which takes its layers out and puts them back where they were.',
+			'A change made while tiles load calls the setter once more when they have: MapLibre would otherwise keep what the old URL gave in a tile that was loading. The tiles in view are then requested twice.'
 		],
 		examples: ['Add a raster tile source', 'Add a WMS source', 'Add a COG raster source'],
 		demo: 'source-raster'
@@ -1187,6 +1189,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			'Only Terrain changes the height of the ground. HillshadeLayer has a paint property called hillshade-exaggeration, but it deepens the shading and moves nothing — the name misleads almost everyone the first time.',
 			'Getting encoding wrong does not fail. Let the TileJSON declare it when it can.',
 			'Changing tiles calls setTiles and changing url calls setUrl, which keep the source and its layers. Changing both at once, removing one, or changing any other option recreates the source, which takes its layers out and puts them back where they were.',
+			'A change made while tiles load calls the setter once more when they have: MapLibre would otherwise keep what the old URL gave in a tile that was loading. The tiles in view are then requested twice.',
 			'For contour lines from the same DEM tiles, <ContourProtocol> from maplibrex-svelte/contour hands this source a tile URL that shares its cache with the contours, so each tile is fetched once.'
 		],
 		examples: ['3D Terrain', 'Add a hillshade layer', 'Add a color relief layer'],
