@@ -74,7 +74,7 @@ export const GUIDES: GuideDoc[] = [
 		slug: 'migrating',
 		title: 'Migrating',
 		summary:
-			'Most of a move from svelte-maplibre or svelte-maplibre-gl is renaming: the props and components each maps to, and what has no equivalent.'
+			'Most of a move from svelte-maplibre or svelte-maplibre-gl is renaming: the props and components each maps to, and what has no equivalent. Also what this library deprecates.'
 	}
 ];
 

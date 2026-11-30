@@ -211,6 +211,7 @@ ${CLOSE_SCRIPT}
 	must be rendered inside <code>&lt;MapLibre&gt;</code>: as its children, or anywhere below them,
 	including inside your own components. Rendered anywhere else, they throw
 	<code>[maplibrex] This component must be rendered inside &lt;MapLibre&gt;.</code> A map context
-	you build yourself with <code>setMapContext</code> is not enough for them. The other components,
-	apart from <code>&lt;Protocol&gt;</code>, need a <code>&lt;MapLibre&gt;</code> above them too.
+	you build yourself with <code>setMapContext</code>, which is deprecated, is not enough for them.
+	The other components, apart from <code>&lt;Protocol&gt;</code>, need a
+	<code>&lt;MapLibre&gt;</code> above them too.
 </p>

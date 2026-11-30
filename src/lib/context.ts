@@ -41,9 +41,11 @@ export interface MapContext {
 export interface SourceContext {
 	readonly id: string;
 	/**
-	 * Increments when the source is recreated. The library's own components
-	 * no longer need it; it is kept for code that adds things to the source by
-	 * hand and has to add them again.
+	 * Increments when the source is recreated.
+	 *
+	 * @deprecated The library no longer reads it. To act on a recreated
+	 * source, read the instance from `bind:source` on the source component,
+	 * which changes with each recreate. Will be removed before 1.0.
 	 */
 	readonly epoch: number;
 }
@@ -53,8 +55,18 @@ export interface MarkerContext {
 	readonly marker: Marker | null;
 }
 
-export function setMapContext(context: MapContext): MapContext {
+/** Internal, not exported from the package: what `<MapLibre>` gives its descendants. */
+export function provideMapContext(context: MapContext): MapContext {
 	return setContext(MAP_CONTEXT, context);
+}
+
+/**
+ * @deprecated A map context built by hand is not enough for sources, layers
+ * and the other style components, which need the registry only `<MapLibre>`
+ * creates and throw without it. Will be removed before 1.0.
+ */
+export function setMapContext(context: MapContext): MapContext {
+	return provideMapContext(context);
 }
 
 /**
@@ -68,8 +80,18 @@ export function getMapContext(): MapContext {
 	return getContext<MapContext>(MAP_CONTEXT);
 }
 
-export function setSourceContext(context: SourceContext): SourceContext {
+/** Internal, not exported from the package: what a source component gives the layers inside it. */
+export function provideSourceContext(context: SourceContext): SourceContext {
 	return setContext(SOURCE_CONTEXT, context);
+}
+
+/**
+ * @deprecated Set by the source components for the layers inside them; give
+ * a layer elsewhere its source with the `source` prop. Will be removed
+ * before 1.0.
+ */
+export function setSourceContext(context: SourceContext): SourceContext {
+	return provideSourceContext(context);
 }
 
 /** Returns `null` when the component is not nested inside a source. */
@@ -125,8 +147,17 @@ export function getLayerContext(): LayerContext | null {
 	return hasContext(LAYER_CONTEXT) ? getContext<LayerContext>(LAYER_CONTEXT) : null;
 }
 
-export function setMarkerContext(context: MarkerContext): MarkerContext {
+/** Internal, not exported from the package: what `<Marker>` gives a `<Popup>` inside it. */
+export function provideMarkerContext(context: MarkerContext): MarkerContext {
 	return setContext(MARKER_CONTEXT, context);
+}
+
+/**
+ * @deprecated Set by `<Marker>` for a `<Popup>` inside it; a popup elsewhere
+ * takes `lngLat`. Will be removed before 1.0.
+ */
+export function setMarkerContext(context: MarkerContext): MarkerContext {
+	return provideMarkerContext(context);
 }
 
 /** Returns `null` when the component is not nested inside a marker. */

@@ -4,6 +4,10 @@
 
 Developed and tested against maplibre-gl 6.20.
 
+### Deprecated
+
+- `setMapContext`, `setSourceContext` and `setMarkerContext`, and the `epoch` of `SourceContext`, are deprecated and will be removed before 1.0. A map context built by hand has not been enough for sources, layers and the other style components since 0.3.0, the source and marker contexts are set by the components that read them, and the library no longer reads `epoch`. They work as before, editors show them struck through, and the Migrating guide says what to use instead (#86).
+
 ### Documentation
 
 - The README and the layer pages say what maplibre-gl 6.20 adds that needs nothing new from the library: ten more blend modes for `fill-layer-blend`, `line-layer-blend` and `raster-layer-blend`, from `difference` to `saturation`, and a `fill-extrusion-opacity` read from the feature. A release before 6.20 refuses a layer with either and reports it through `onerror`. Specs pin both sides (#85).

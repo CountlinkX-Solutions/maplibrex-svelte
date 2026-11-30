@@ -3,7 +3,7 @@
 	import type { LngLatLike, MarkerOptions } from 'maplibre-gl';
 	import { untrack, type Snippet } from 'svelte';
 	import type { AriaRole } from 'svelte/elements';
-	import { getMapContext, setMarkerContext } from '../../context.js';
+	import { getMapContext, provideMarkerContext } from '../../context.js';
 	import { applyAttributes, restoreAttributes } from '../../internal/attributes.js';
 	import { bindEvents } from '../../internal/bind-events.svelte.js';
 	import { sameLngLat, sameNumber } from '../../internal/camera.js';
@@ -101,7 +101,7 @@
 	// an empty element and produced an invisible 0x0 marker.
 	const usesCustomElement = $derived(content !== undefined);
 
-	setMarkerContext({
+	provideMarkerContext({
 		get marker() {
 			return marker;
 		}

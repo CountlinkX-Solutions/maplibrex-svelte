@@ -8,7 +8,7 @@
 		VectorTileSource
 	} from 'maplibre-gl';
 	import { untrack, type Snippet } from 'svelte';
-	import { getMapContext, getStyleRegistry, setSourceContext } from '../../context.js';
+	import { getMapContext, getStyleRegistry, provideSourceContext } from '../../context.js';
 	import type { SourceRegistration } from '../../internal/registry.js';
 	import {
 		planSourceUpdate,
@@ -61,7 +61,7 @@
 		if (source !== next) source = next;
 	}
 
-	setSourceContext({
+	provideSourceContext({
 		get id() {
 			return id;
 		},
