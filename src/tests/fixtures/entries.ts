@@ -12,7 +12,8 @@
  * names the entry.
  */
 export const INTEGRATIONS: ReadonlyArray<{ name: string; peers: readonly string[] }> = [
-	{ name: 'pmtiles', peers: ['pmtiles'] }
+	{ name: 'pmtiles', peers: ['pmtiles'] },
+	{ name: 'contour', peers: ['maplibre-contour'] }
 ];
 
 /** The import path of an entry: `maplibrex-svelte`, or `maplibrex-svelte/<name>`. */

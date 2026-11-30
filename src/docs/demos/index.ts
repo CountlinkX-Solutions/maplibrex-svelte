@@ -5,6 +5,7 @@ import BackgroundLayerDemo from './BackgroundLayerDemo.svelte';
 import CanvasSourceDemo from './CanvasSourceDemo.svelte';
 import ClusterDemo from './ClusterDemo.svelte';
 import ColorReliefLayerDemo from './ColorReliefLayerDemo.svelte';
+import ContourDemo from './ContourDemo.svelte';
 import ControlDemo from './ControlDemo.svelte';
 import CustomControlDemo from './CustomControlDemo.svelte';
 import CustomLayerDemo from './CustomLayerDemo.svelte';
@@ -84,5 +85,6 @@ export const DEMOS: Record<string, Component> = {
 	'style-light': LightDemo,
 	'style-global-state': GlobalStateDemo,
 	'data-protocol': ProtocolDemo,
-	pmtiles: PMTilesDemo
+	pmtiles: PMTilesDemo,
+	contour: ContourDemo
 };

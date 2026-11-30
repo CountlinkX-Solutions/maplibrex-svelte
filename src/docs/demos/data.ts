@@ -83,6 +83,21 @@ export function overlayImageUrl(size = 256): string {
 export const TERRAIN_TILEJSON = 'https://tiles.mapterhorn.com/tilejson.json';
 
 /**
+ * The tiles {@link TERRAIN_TILEJSON} lists, for code that takes a tile URL
+ * rather than a TileJSON, such as maplibre-contour: 512-pixel WebP tiles in
+ * the terrarium encoding, everywhere up to zoom 12 and deeper where the
+ * sources allow.
+ */
+export const TERRAIN_TILES = 'https://tiles.mapterhorn.com/{z}/{x}/{y}.webp';
+
+/** The attribution {@link TERRAIN_TILEJSON} declares, for a source given its tiles directly. */
+export const TERRAIN_ATTRIBUTION =
+	'<a href="https://mapterhorn.com/attribution" target="_blank">&copy; Mapterhorn</a>';
+
+/** The glyphs of the demo style, for an inline style that draws text in {@link DEMO_FONT}. */
+export const DEMO_GLYPHS = 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf';
+
+/**
  * Terrain needs a basemap with detail at the zoom you are looking from. The
  * demo vector style is a world countries map: draped over real relief it is a
  * flat green field, which reads as broken terrain rather than a coarse basemap.
