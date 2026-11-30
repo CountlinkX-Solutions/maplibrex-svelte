@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0
+
+Developed and tested against maplibre-gl 6.20.
+
+### Deprecated
+
+- `setMapContext`, `setSourceContext` and `setMarkerContext`, and the `epoch` of `SourceContext`, are deprecated and will be removed before 1.0. A map context built by hand has not been enough for sources, layers and the other style components since 0.3.0, the source and marker contexts are set by the components that read them, and the library no longer reads `epoch`. They work as before, editors show them struck through, and the Migrating guide says what to use instead (#86).
+
+### Documentation
+
+- The README and the layer pages say what maplibre-gl 6.20 adds that needs nothing new from the library: ten more blend modes for `fill-layer-blend`, `line-layer-blend` and `raster-layer-blend`, from `difference` to `saturation`, and a `fill-extrusion-opacity` read from the feature. A release before 6.20 refuses a layer with either and reports it through `onerror`. Specs pin both sides (#85).
+- The README, the `<AttributionControl>` page and the Content-Security-Policy guide say what maplibre-gl 6.20 changes in attribution sanitising: it closes a way around the allow list, a form named `body`, through which 6.11.1 and 6.19 write markup unsanitised, and can run its script, in a browser where a form can hide the `body` of the document MapLibre parses the HTML into. Chromium is not one: there hostile attributions give the same result on 6.11.1, 6.19.0 and 6.20.0, and a spec pins it. Other browsers were not checked. What MapLibre needs from a Content-Security-Policy is unchanged in 6.20 (#85).
+
 ## 0.4.0
 
 Clicks and hover with the features under the pointer, fitting the camera to data, the visible bounds, cluster expansion and GeoJSON diffs no longer need the raw map, and a control without a position now goes where MapLibre puts it.

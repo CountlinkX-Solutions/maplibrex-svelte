@@ -47,7 +47,7 @@ export function setUpMapLibre(): void {
 </p>
 
 <h2 id="directives">What MapLibre needs</h2>
-<p>Read from the source of maplibre-gl 6.10 and 6.19:</p>
+<p>Read from the source of maplibre-gl 6.10, 6.19 and 6.20:</p>
 
 <table>
 	<thead>
@@ -120,7 +120,9 @@ export function setUpMapLibre(): void {
 	<code>&lt;AttributionControl&gt;</code>, as HTML, after sanitising it with an allow list: the
 	<a href={README}>Attribution HTML</a> section of the README lists what it lets through. The
 	library requires maplibre-gl 6.11.1 or later because 6.10.0 and 6.11.0 sanitise attributions with
-	a block list instead, which lets markup in them run script. A
+	a block list instead, which lets markup in them run script. 6.20 also closes a way around the
+	allow list in browsers where a form can hide the <code>body</code> of the document MapLibre parses
+	the HTML into; Chromium is not one. A
 	<code>script-src</code> without <code>'unsafe-inline'</code> stops inline event handlers and
 	<code>javascript:</code> URLs from running. For credits from data you do not control, use
 	<code>customAttributionText</code> on

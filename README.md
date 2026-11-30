@@ -136,7 +136,7 @@ Two things that look like fixes but are not: before 6.13, emitting only the work
 
 Since 0.1.1 the library writes no inline `style` attributes: the elements it keeps out of sight until MapLibre takes them over use the `hidden` attribute. Its one CSS rule, which sizes the map container, is ordinary Svelte component CSS and ends up wherever your build puts component styles (a CSS file in a Vite production build).
 
-What MapLibre itself needs, read from the source of `maplibre-gl` 6.10 and 6.19:
+What MapLibre itself needs, read from the source of `maplibre-gl` 6.10, 6.19 and 6.20:
 
 | Directive           | Why                                                                                                                                                                           |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -155,7 +155,7 @@ Three things to check in your own app:
 
 ### Attribution HTML
 
-MapLibre writes the `customAttribution` of `<AttributionControl>`, and the `attribution` of each source the map draws, as HTML. What its sanitiser lets through, from hostile strings run through the control on maplibre-gl 6.19.0 in Chromium:
+MapLibre writes the `customAttribution` of `<AttributionControl>`, and the `attribution` of each source the map draws, as HTML. What its sanitiser lets through, from hostile strings run through the control in Chromium on maplibre-gl 6.11.1, 6.19.0 and 6.20.0, which give the same result:
 
 | maplibre-gl      | Removed                                                                                                                                                       | Let through                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -164,6 +164,8 @@ MapLibre writes the `customAttribution` of `<AttributionControl>`, and the `attr
 On every release, links to any address and images from any address reach the page, and the viewer's browser requests those images, which tells their server who looked at the map.
 
 The library requires maplibre-gl 6.11.1 or later because 6.10.0 and 6.11.0 sanitise attributions with a block list instead, which lets markup in them run script.
+
+6.20 also closes a way around the allow list. A form named `body`, with form controls named `childNodes` tied to it, makes 6.11.1 and 6.19.0 write those controls and what they hold without sanitising them, so an `onerror` in them runs, in a browser where a form can hide the `body` of the document MapLibre parses the HTML into. 6.20 reads `body` and `childNodes` from the DOM prototypes, which a form cannot hide. Chromium is not such a browser: there that markup is removed on every release from 6.11.1. Other browsers were not checked. `customAttributionText` is escaped first, so it stays text on every release.
 
 ## Requirements
 
@@ -430,7 +432,7 @@ Both camera props are assigned in one update, so the map moves to them in one an
 
 Common props: `id`, `source` (defaults to the enclosing source), `sourceLayer`, `paint`, `layout`, `filter`, `minzoom`, `maxzoom`, `beforeId`, and `visible` as sugar over `layout.visibility`.
 
-`paint` and `layout` are typed with MapLibre's own layer specifications, so the properties MapLibre adds are accepted as they come: `symbol-height-offset` and `symbol-height-anchor` from 6.6, `fill-layer-blend`, `line-layer-blend` and `raster-layer-blend` from 6.18, and `oklab()` and `oklch()` colours with `interpolate-oklab` and `interpolate-oklch` from 6.19. Those types come from `@maplibre/maplibre-gl-style-spec`, which npm can resolve to a newer release than your `maplibre-gl`; a release of `maplibre-gl` that does not know a property refuses the layer and reports it through `onerror`.
+`paint` and `layout` are typed with MapLibre's own layer specifications, so the properties MapLibre adds are accepted as they come: `symbol-height-offset` and `symbol-height-anchor` from 6.6, `fill-layer-blend`, `line-layer-blend` and `raster-layer-blend` from 6.18, `oklab()` and `oklch()` colours with `interpolate-oklab` and `interpolate-oklch` from 6.19, and from 6.20 ten more blend modes for those three properties, `difference`, `exclusion`, `soft-light`, `hard-light`, `darken`, `lighten`, `color-dodge`, `color-burn`, `hue` and `saturation`, and a `fill-extrusion-opacity` read from the feature, such as `['get', 'opacity']`. Those types come from `@maplibre/maplibre-gl-style-spec`, which npm can resolve to a newer release than your `maplibre-gl`, and they took a `fill-extrusion-opacity` read from the feature before any `maplibre-gl` release drew one. A release of `maplibre-gl` that does not know a property, or a value such as one of those blend modes, refuses the layer and reports it through `onerror`.
 
 A layer goes where it sits in the markup: below the next layer component after it, or on top of the style when there is none. `beforeId` puts it below the layer it names instead, such as a label layer of the basemap, and changing `beforeId` moves it. To read its position, each layer component renders an empty `hidden` element where it sits, next to the map container rather than inside it.
 

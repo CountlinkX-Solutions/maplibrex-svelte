@@ -9,6 +9,7 @@ import {
 import type { ComponentProps } from 'svelte';
 import AdditionsStack from './fixtures/AdditionsStack.svelte';
 import type CircleLayer from '#lib/components/layers/CircleLayer.svelte';
+import type FillExtrusionLayer from '#lib/components/layers/FillExtrusionLayer.svelte';
 import type FillLayer from '#lib/components/layers/FillLayer.svelte';
 import type GeolocateControl from '#lib/components/controls/GeolocateControl.svelte';
 import type LineLayer from '#lib/components/layers/LineLayer.svelte';
@@ -24,8 +25,8 @@ import {
 import { maplibreAtLeast } from '#lib/internal/fit.js';
 
 /**
- * Issue #32: what MapLibre added between 6.6 and 6.19 that reaches an app
- * through the components as they are, pinned so that it stays that way.
+ * Issues #32 and #85: what MapLibre added between 6.6 and 6.20 that reaches
+ * an app through the components as they are, pinned so that it stays that way.
  *
  * The typed layer and control props are MapLibre's own types, so the
  * declarations below are checked by `npm run check` against the installed
@@ -52,6 +53,21 @@ const rasterPaint = {
 const circlePaint = {
 	'circle-color': ['interpolate-oklch', ['linear'], ['zoom'], 0, '#ff0000', 10, '#0000ff']
 } satisfies Paint<ComponentProps<typeof CircleLayer>>;
+// 6.20: the rest of the W3C blend modes for `*-layer-blend`, and
+// `fill-extrusion-opacity` from a feature. The types took a data expression
+// for it before any maplibre-gl release did.
+const blends620 = {
+	line: { 'line-layer-blend': 'difference' },
+	fill: { 'fill-layer-blend': 'color-dodge' },
+	raster: { 'raster-layer-blend': 'saturation' }
+} satisfies {
+	line: Paint<ComponentProps<typeof LineLayer>>;
+	fill: Paint<ComponentProps<typeof FillLayer>>;
+	raster: Paint<ComponentProps<typeof RasterLayer>>;
+};
+const extrusionPaint = {
+	'fill-extrusion-opacity': ['get', 'opacity']
+} satisfies Paint<ComponentProps<typeof FillExtrusionLayer>>;
 // 6.6: `symbol-height-offset` and `symbol-height-anchor`.
 const symbolLayout = {
 	'symbol-height-offset': 100,
@@ -108,7 +124,7 @@ async function mount(props: Partial<StackProps>) {
 
 const at = (minor: number) => maplibreAtLeast(getVersion(), 6, minor);
 
-describe('MapLibre 6.6 to 6.19 through the existing components (#32)', () => {
+describe('MapLibre 6.6 to 6.20 through the existing components (#32, #85)', () => {
 	it.runIf(at(18))('passes the layer blend modes of 6.18 to the map', async () => {
 		const { map, errors, uncaught } = await mount({
 			line: { paint: { 'line-layer-blend': linePaint['line-layer-blend'] } },
@@ -141,8 +157,53 @@ describe('MapLibre 6.6 to 6.19 through the existing components (#32)', () => {
 		expect(uncaught.messages()).toEqual([]);
 	});
 
+	it.runIf(at(20))('passes the layer blend modes added in 6.20 to the map', async () => {
+		const { map, errors, uncaught } = await mount({
+			line: { paint: blends620.line },
+			fill: { paint: blends620.fill },
+			raster: { paint: blends620.raster },
+			pictureUrl: pngUrl()
+		});
+		await vi.waitFor(() => expect(map.getLayer('picture-raster')).toBeDefined(), WAIT);
+
+		expect(map.getPaintProperty('shapes-line', 'line-layer-blend')).toBe('difference');
+		expect(map.getPaintProperty('shapes-fill', 'fill-layer-blend')).toBe('color-dodge');
+		expect(map.getPaintProperty('picture-raster', 'raster-layer-blend')).toBe('saturation');
+		expect(errors.messages()).toEqual([]);
+		expect(uncaught.messages()).toEqual([]);
+	});
+
+	it.runIf(at(20))('passes a fill-extrusion-opacity read from the feature to the map', async () => {
+		const { map, errors, uncaught } = await mount({ extrusion: { paint: extrusionPaint } });
+
+		expect(map.getLayer('shapes-extrusion')).toBeDefined();
+		expect(map.getPaintProperty('shapes-extrusion', 'fill-extrusion-opacity')).toEqual([
+			'get',
+			'opacity'
+		]);
+		expect(errors.messages()).toEqual([]);
+		expect(uncaught.messages()).toEqual([]);
+	});
+
 	// The style-spec types come from a package of their own, which npm may
 	// resolve to a newer release than the maplibre-gl that draws the map.
+	it.skipIf(at(20))('leaves to MapLibre a value its release does not take', async () => {
+		const { map, errors, uncaught } = await mount({
+			line: { paint: blends620.line },
+			extrusion: { paint: extrusionPaint }
+		});
+
+		expect(errors.messages()).toEqual(
+			expect.arrayContaining([
+				expect.stringContaining('line-layer-blend'),
+				expect.stringContaining('fill-extrusion-opacity')
+			])
+		);
+		expect(map.getLayer('shapes-line')).toBeUndefined();
+		expect(map.getLayer('shapes-extrusion')).toBeUndefined();
+		expect(uncaught.messages()).toEqual([]);
+	});
+
 	it.skipIf(at(18))('leaves to MapLibre a property its release does not know', async () => {
 		const { map, errors, uncaught } = await mount({
 			line: { paint: { 'line-layer-blend': linePaint['line-layer-blend'] } }

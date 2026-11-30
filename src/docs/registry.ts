@@ -264,7 +264,7 @@ function layerDoc(
 			'Layers are drawn in markup order: each goes below the next layer component after it, or on top of the style when there is none, also when it mounts later inside an {#if} or {#each}. beforeId overrides this for one layer.',
 			'A beforeId that names no layer is reported through onerror once, unless a layer component with that id is mounted and waiting to be added. The layer is added on top, and moves below that layer if a layer component adds it later.',
 			'Paint and layout changes are pushed property by property. Recreating a layer to change one colour would drop its tiles and restart every transition.',
-			"paint and layout are typed with MapLibre's own layer specifications, so a property MapLibre adds, such as the *-layer-blend properties of 6.18, is accepted as soon as the installed types know it. A maplibre-gl release that does not know a property refuses the layer and reports it through onerror.",
+			"paint and layout are typed with MapLibre's own layer specifications, so a property MapLibre adds, such as the *-layer-blend properties of 6.18, or a value, such as the blend modes 6.20 adds to them, is accepted as soon as the installed types know it. A maplibre-gl release that does not know the property or the value refuses the layer and reports it through onerror.",
 			...(extra.props === HOVERABLE_LAYER_PROPS ? [HOVER_NOTE] : [])
 		],
 		...(extra.props === HOVERABLE_LAYER_PROPS ? { bindings: ['hovered'] } : {}),
@@ -786,6 +786,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			'The map adds one by default. Pass attributionControl: false through options before adding your own, or you get two.',
 			'customAttribution and the attribution of every source the map draws are written as HTML, after MapLibre sanitises them with an allow list: the elements a, abbr, b, bdi, bdo, br, cite, code, del, div, em, i, img, ins, kbd, li, mark, ol, p, q, s, samp, small, span, strong, sub, sup, time, u, ul, var and wbr, the attributes alt, class, datetime, dir, height, href, hreflang, lang, referrerpolicy, rel, role, src, target, title, translate, type, width and aria-*, and href and src only with http:, https: or mailto:. On every release, links to any address and images from any address reach the page.',
 			'The library requires maplibre-gl 6.11.1 or later because 6.10.0 and 6.11.0 sanitise attributions with a block list instead, which lets markup in them run script.',
+			'6.20 also closes a way around the allow list: before it, a form named body could make the sanitiser skip markup and write it as it was, in a browser where a form can hide the body of the document MapLibre parses the HTML into. Chromium is not one, and there 6.11.1, 6.19 and 6.20 sanitise the same; other browsers were not checked. customAttributionText is text on every release.',
 			"The library cannot show the sources' attributions as text or leave them out: MapLibre's control collects them from the style's internal state, and only for the sources in use, which no public API reports. With a style you do not trust, turn the default control off, leave this one out, and show the required credits as plain text in your own markup, or through customAttributionText."
 		],
 		examples: ['Change the default position for attribution'],

@@ -12,6 +12,7 @@
 	import GeoJSONSource from '#lib/components/sources/GeoJSONSource.svelte';
 	import ImageSource from '#lib/components/sources/ImageSource.svelte';
 	import CircleLayer from '#lib/components/layers/CircleLayer.svelte';
+	import FillExtrusionLayer from '#lib/components/layers/FillExtrusionLayer.svelte';
 	import FillLayer from '#lib/components/layers/FillLayer.svelte';
 	import LineLayer from '#lib/components/layers/LineLayer.svelte';
 	import RasterLayer from '#lib/components/layers/RasterLayer.svelte';
@@ -19,11 +20,11 @@
 	import GlobalState from '#lib/components/style/GlobalState.svelte';
 
 	/**
-	 * One map for what MapLibre added between 6.6 and 6.19 that reaches the app
+	 * One map for what MapLibre added between 6.6 and 6.20 that reaches the app
 	 * through existing components. A GeoJSON source `shapes` with a point, a
-	 * line and a polygon carries one layer of each kind, given by `circle`,
-	 * `line`, `fill` and `symbol`, and an image source `picture` the `raster`
-	 * layer. `globalState` mounts a `<GlobalState>`, `geolocate` a
+	 * line and a polygon, whose `opacity` property is 0.6, carries one layer of
+	 * each kind, given by `circle`, `line`, `fill`, `extrusion` and `symbol`,
+	 * and an image source `picture` the `raster` layer. `globalState` mounts a `<GlobalState>`, `geolocate` a
 	 * `<GeolocateControl>` bound to `oncontrol`. `onrender` is the map's
 	 * `render` event, listened to from before the map has loaded.
 	 */
@@ -33,6 +34,7 @@
 		circle?: Partial<ComponentProps<typeof CircleLayer>>;
 		line?: Partial<ComponentProps<typeof LineLayer>>;
 		fill?: Partial<ComponentProps<typeof FillLayer>>;
+		extrusion?: Partial<ComponentProps<typeof FillExtrusionLayer>>;
 		symbol?: Partial<ComponentProps<typeof SymbolLayer>>;
 		raster?: Partial<ComponentProps<typeof RasterLayer>>;
 		pictureUrl?: string;
@@ -52,6 +54,7 @@
 		circle,
 		line,
 		fill,
+		extrusion,
 		symbol,
 		raster,
 		pictureUrl,
@@ -88,7 +91,7 @@
 			},
 			{
 				type: 'Feature' as const,
-				properties: {},
+				properties: { opacity: 0.6 },
 				geometry: {
 					type: 'Polygon' as const,
 					coordinates: [
@@ -132,6 +135,9 @@
 	<GeoJSONSource id="shapes" data={shapes}>
 		{#if fill}
 			<FillLayer id="shapes-fill" {...fill} />
+		{/if}
+		{#if extrusion}
+			<FillExtrusionLayer id="shapes-extrusion" {...extrusion} />
 		{/if}
 		{#if line}
 			<LineLayer id="shapes-line" {...line} />

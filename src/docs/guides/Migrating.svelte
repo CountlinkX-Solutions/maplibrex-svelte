@@ -231,3 +231,29 @@
 		that mounts late. This library's own is in its component pages and the other guides.
 	</p>
 </Callout>
+
+<h2 id="deprecated">Deprecated in this library</h2>
+<p>
+	0.5.0 deprecates <code>setMapContext</code>, <code>setSourceContext</code> and
+	<code>setMarkerContext</code>, and the <code>epoch</code> of <code>SourceContext</code>. They work
+	as before, editors show them struck through, and they will be removed before 1.0.
+</p>
+<ul>
+	<li>
+		<code>setMapContext</code>: a map context built by hand is not enough for sources, layers and
+		the other style components, which need <code>&lt;MapLibre&gt;</code>. Render them inside it, and
+		read its context with <code>getMapContext()</code>.
+	</li>
+	<li>
+		<code>setSourceContext</code>: give a layer outside a source component its source with the
+		<code>source</code> prop.
+	</li>
+	<li>
+		<code>setMarkerContext</code>: a <code>&lt;Popup&gt;</code> outside a
+		<code>&lt;Marker&gt;</code> takes <code>lngLat</code>.
+	</li>
+	<li>
+		<code>epoch</code>: the library no longer reads it. To act on a recreated source, read the
+		instance from <code>bind:source</code>, which changes with each recreate.
+	</li>
+</ul>
