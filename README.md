@@ -355,19 +355,18 @@ MapLibre also adds an attribution control of its own to every map, whether or no
 
 For a large collection that changes a few features at a time, MapLibre's `updateData` sends a diff instead of the whole collection. Call it on the instance from `bind:source`. It finds features by id, so every feature needs a unique `id`, or `promoteId` naming a property that holds one; without them MapLibre reports an error through `onerror`. A clustered source takes a diff too.
 
-The library does not see a diff: it changes what the map shows, not `data`. Whenever the library sends `data` again, after you pass a new one, a recreate or a style swap, the map shows `data` as it is then, and a diff that `data` does not hold is gone. So once `updateData` has resolved, apply the same change to `data` in place, which the library does not send, as it compares by reference. Not before: MapLibre reads the data you passed to tell which tiles the diff touches, and a feature already moved or removed there stays drawn at its old place too.
+The library does not see a diff: it changes what the map shows, not `data`. Whenever the library sends `data` again, after you pass a new one, a recreate or a style swap, the map shows `data` as it is then, and a diff that `data` does not hold is gone. `updateGeoJSON(source, data, diff)` keeps the two in step: it sends the diff with `updateData` and, once MapLibre has applied it, applies the same diff to `data` in place, which the library does not send, as it compares by reference. Not before: MapLibre reads the data you passed to tell which tiles the diff touches, and a feature already moved or removed there stays drawn at its old place too. It resolves to `false` and leaves `data` as it was when MapLibre refuses the diff, which reaches `onerror`, and while `bind:source` is `null` it changes `data` alone, which reaches the map when the source is added again. `data` is a `FeatureCollection`.
 
 ```svelte
 <script lang="ts">
 	import type { GeoJSONSource as MapLibreGeoJSONSource } from 'maplibre-gl';
+	import { updateGeoJSON } from 'maplibrex-svelte';
 
 	let vehicles = $state.raw(initialVehicles); // every feature has an id
 	let source = $state<MapLibreGeoJSONSource | null>(null);
 
 	async function moved(id: number, newGeometry: GeoJSON.Point) {
-		await source?.updateData({ update: [{ id, newGeometry }] });
-		const vehicle = vehicles.features.find((feature) => feature.id === id);
-		if (vehicle) vehicle.geometry = newGeometry;
+		await updateGeoJSON(source, vehicles, { update: [{ id, newGeometry }] });
 	}
 </script>
 

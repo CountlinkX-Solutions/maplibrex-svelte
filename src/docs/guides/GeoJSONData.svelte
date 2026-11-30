@@ -27,8 +27,8 @@ ${CLOSE_SCRIPT}
 
 	const diffExample = `<script lang="ts">
   import type { GeoJSONSource as MapLibreGeoJSONSource } from 'maplibre-gl';
-  import { MapLibre, GeoJSONSource, CircleLayer } from 'maplibrex-svelte';
-  import type { Feature, FeatureCollection, Point } from 'geojson';
+  import { MapLibre, GeoJSONSource, CircleLayer, updateGeoJSON } from 'maplibrex-svelte';
+  import type { FeatureCollection, Point } from 'geojson';
 
   // Every feature has an id, which updateData finds features by.
   let vehicles = $state.raw<FeatureCollection<Point>>(initialVehicles);
@@ -37,13 +37,11 @@ ${CLOSE_SCRIPT}
   async function moved(id: number, coordinates: [number, number]) {
     const newGeometry: Point = { type: 'Point', coordinates };
 
-    // Sent to the map as a diff, instead of the whole collection.
-    await source?.updateData({ update: [{ id, newGeometry }] });
-
-    // Then applied to the data in place, which the library does not see,
-    // so it is still there when the library sends the data again.
-    const vehicle = vehicles.features.find((feature) => feature.id === id);
-    if (vehicle) vehicle.geometry = newGeometry;
+    // Sent to the map as a diff, instead of the whole collection, then
+    // applied to vehicles in place, so it is still there when the library
+    // sends the data again. Resolves to false, with vehicles as it was,
+    // when MapLibre refuses the diff.
+    await updateGeoJSON(source, vehicles, { update: [{ id, newGeometry }] });
   }
 ${CLOSE_SCRIPT}
 
@@ -115,13 +113,14 @@ ${CLOSE_SCRIPT}
 <h2 id="update-data">Send a diff</h2>
 <p>
 	For a large collection that changes a few features at a time, MapLibre's
-	<code>updateData</code> sends only the change. Call it on the source instance from
-	<code>bind:source</code>, which is <code>null</code> until the source is in the style and whenever
-	it is out of it, so check it first. The diff adds, removes and updates features by id: every
-	feature needs a unique <code>id</code>, or <code>promoteId</code> naming a property that holds
-	one. Without them MapLibre reports
+	<code>updateData</code> sends only the change, on the source instance from
+	<code>bind:source</code>. The diff adds, removes and updates features by id: every feature needs a
+	unique <code>id</code>, or <code>promoteId</code> naming a property that holds one. Without them
+	MapLibre reports
 	<code>GeoJSON data is not compatible with updateData</code> through <code>onerror</code>. A
 	clustered source takes a diff too, and groups its points again.
+	<code>updateGeoJSON(source, data, diff)</code> sends the diff that way and then applies it to your collection
+	as well, for the reasons below:
 </p>
 
 <CodeBlock code={diffExample} />
@@ -143,15 +142,36 @@ ${CLOSE_SCRIPT}
 	</li>
 </ul>
 <p>
-	So apply each change to <code>data</code> in place as well, as above. The library compares by
-	reference, so it sends nothing then, and what it sends later already holds the change. Make the
-	change once <code>updateData</code> has resolved, not before: MapLibre keeps the data you passed
-	and reads it to tell which tiles the diff touches, so a feature already moved or removed there is
-	not drawn again where it was, and stays on the map at its old place too. While
-	<code>bind:source</code> is <code>null</code> there is nothing to wait for: change the data in
-	place, and it reaches the map when the source is added again. With a URL as <code>data</code>
-	there is nothing to change in place, so a diff lasts until the library sends the URL again.
+	So each change belongs in <code>data</code> too, made in place: the library compares by reference,
+	so it sends nothing then, and what it sends later already holds the change.
+	<code>updateGeoJSON</code> makes it once MapLibre has applied the diff, not before: MapLibre keeps
+	the data you passed and reads it to tell which tiles the diff touches, so a feature already moved
+	or removed there is not drawn again where it was, and stays on the map at its old place too. It
+	finds features as MapLibre does, by <code>promoteId</code> or by <code>id</code>, puts them in the
+	order MapLibre keeps, and replaces an updated feature with a changed copy rather than changing the
+	object. <code>data</code> must be a <code>FeatureCollection</code>.
 </p>
+<ul>
+	<li>
+		It resolves to <code>true</code> once the map and <code>data</code> both hold the change, and to
+		<code>false</code>, with <code>data</code> as it was, when MapLibre refuses the diff. The reason
+		goes to <code>onerror</code>, as MapLibre's errors do.
+	</li>
+	<li>
+		While <code>bind:source</code> is <code>null</code> there is nothing to wait for: it changes
+		<code>data</code> alone, which reaches the map when the source is added again.
+	</li>
+	<li>
+		MapLibre does not say which diff an error belongs to. When calls on one source overlap and one
+		is refused, each of them resolves to <code>false</code>, so await each call before the next
+		where a diff can fail, or put the changes in one diff. Awaiting also matters before maplibre-gl
+		6.16, which applies a queued update to a feature that a later, overlapping call adds again.
+	</li>
+	<li>
+		With a URL as <code>data</code> there is nothing to change in place: call
+		<code>updateData</code> on the source, and a diff lasts until the library sends the URL again.
+	</li>
+</ul>
 
 <LiveDataDemo />
 

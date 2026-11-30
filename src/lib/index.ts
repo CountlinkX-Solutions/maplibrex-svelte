@@ -55,6 +55,8 @@ export { default as FeatureEvents } from './components/data/FeatureEvents.svelte
 export { default as FeatureState } from './components/data/FeatureState.svelte';
 export { default as Protocol } from './components/data/Protocol.svelte';
 
+export { updateGeoJSON } from './update-geojson.js';
+
 export {
 	getMapContext,
 	getMarkerContext,
@@ -88,6 +90,9 @@ export type {
 	CustomLayerInterface,
 	FilterSpecification,
 	FitBoundsOptions,
+	GeoJSONFeatureDiff,
+	GeoJSONFeatureId,
+	GeoJSONSourceDiff,
 	LayerSpecification,
 	LightSpecification,
 	LngLatBoundsLike,

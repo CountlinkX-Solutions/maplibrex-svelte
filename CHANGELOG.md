@@ -7,6 +7,7 @@ Developed and tested against maplibre-gl 6.20.
 ### Added
 
 - `query(box)` on `<FeatureEvents>`, called on the instance from `bind:this`, returns the rendered features inside a box of two screen points, given in either order, of the same layers its handlers receive, and an empty list when nothing is hit. It needs no handler. The box-select recipe in the Selecting features guide and its demo use it and make no call to MapLibre. The reference lists the functions a component exports, and `PointLike` is exported from `maplibre-gl` (#83).
+- `updateGeoJSON(source, data, diff)` sends a diff to a GeoJSON source with `updateData` and, once MapLibre has applied it, applies the same diff to the app's `FeatureCollection` in place, so the map and the collection hold the same features in the same order, and the change survives a recreate or a style swap. The collection is never changed before MapLibre has read it, which would leave a moved feature drawn twice. Features are found as MapLibre finds them, by `promoteId` or by `id`, and an updated feature is replaced with a changed copy. It resolves to `false`, with the collection as it was, when MapLibre refuses the diff, whose reason reaches `onerror`, as does the reason of an `updateData` that rejects; with no source in the style it changes the collection alone. The GeoJSON data guide and its live demo use it. `GeoJSONSourceDiff`, `GeoJSONFeatureDiff` and `GeoJSONFeatureId` are exported from `maplibre-gl` (#84).
 
 ### Deprecated
 
