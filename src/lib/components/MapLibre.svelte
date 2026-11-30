@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { ErrorEvent, Map as MapLibreMap } from 'maplibre-gl';
+	import { ErrorEvent, getVersion, Map as MapLibreMap } from 'maplibre-gl';
 	import type {
 		CameraOptions,
 		LngLatBoundsLike,
@@ -21,12 +21,23 @@
 	} from '../internal/camera.js';
 	import { bindEvents } from '../internal/bind-events.svelte.js';
 	import { deepEqual } from '../internal/deep-equal.js';
+	import { maplibreAtLeast } from '../internal/fit.js';
+	import {
+		applyConstraint,
+		constraintsOf,
+		planConstraintChanges,
+		type ConstraintKey,
+		type ConstraintState,
+		type Constraints
+	} from '../internal/constraints.js';
 	import { createPointerHub } from '../internal/pointer.js';
 	import { createStyleRegistry } from '../internal/registry.js';
 	import { trackStyle, type StyleTracker } from '../internal/style-status.js';
 	import {
+		handlerOptionsOf,
 		planInteractionChanges,
 		readInteractionState,
+		type HandlerState,
 		type InteractionRequest
 	} from '../internal/interactions.js';
 	import type { CameraMode, LngLatBoundsTuple, MapEventProps, MapStatus } from '../types.js';
@@ -59,7 +70,39 @@
 		 * goes back to no padding.
 		 */
 		padding?: PaddingOptions;
-		/** Enables or disables gesture handlers at runtime. Omitted keys are left alone. */
+		/**
+		 * The lowest zoom the camera goes to. Like the other camera limits, it
+		 * follows changes, calling MapLibre's setter of the same name, here
+		 * `setMinZoom`, only when the value changes, and bound camera props end
+		 * where a new limit puts the camera. Unsetting a limit goes back to what
+		 * `options` gave the map, or to MapLibre's default. @defaultValue -2
+		 */
+		minZoom?: number;
+		/** The highest zoom; a camera limit, see `minZoom`. @defaultValue 22 */
+		maxZoom?: number;
+		/** The lowest pitch; a camera limit, see `minZoom`. @defaultValue 0 */
+		minPitch?: number;
+		/** The highest pitch; a camera limit, see `minZoom`. @defaultValue 60 */
+		maxPitch?: number;
+		/**
+		 * The area the camera stays within; a camera limit, see `minZoom`.
+		 * Compared by its corners. Longitudes from `-Infinity` to `Infinity`
+		 * limit the latitude alone, which MapLibre documents from 6.16.
+		 */
+		maxBounds?: LngLatBoundsLike;
+		/**
+		 * Draws copies of the world beside it when zoomed out; a camera limit,
+		 * see `minZoom`. @defaultValue true
+		 */
+		renderWorldCopies?: boolean;
+		/**
+		 * Enables or disables gesture handlers at runtime. Omitted keys are left
+		 * alone. A handler whose `enable` takes options also takes them here,
+		 * such as `scrollZoom: { around: 'center' }` or, from maplibre-gl 6.15,
+		 * `dragRotate: { around: 'pointer' }`; they are compared by value.
+		 * `true` stands for the options the map was created with in `options`,
+		 * or MapLibre's defaults, which its own `enable` would drop.
+		 */
 		interactions?: InteractionRequest;
 		/**
 		 * How camera prop changes are applied. Each camera prop assigned is a
@@ -70,14 +113,11 @@
 		cameraMode?: CameraMode;
 		/**
 		 * Escape hatch for any `MapOptions` this component does not surface.
-		 * Read once, when the map is created: later changes have no effect,
-		 * also for the options MapLibre can change at runtime, such as
-		 * `minZoom`, `maxZoom`, `minPitch`, `maxPitch`, `maxBounds` and
-		 * `renderWorldCopies`. Change those on the map from `bind:map`, with
-		 * `setMinZoom`, `setMaxZoom`, `setMinPitch`, `setMaxPitch`,
-		 * `setMaxBounds` and `setRenderWorldCopies`. The props of this
-		 * component are what follows changes: `mapStyle`, the camera props,
-		 * `padding`, `interactions` and `cameraMode`; `bounds` is read once too.
+		 * Read once, when the map is created: later changes have no effect. The
+		 * props of this component are what follows changes: `mapStyle`, the
+		 * camera props, `padding`, the camera limits from `minZoom` to
+		 * `renderWorldCopies`, which win over the same keys here, `interactions`
+		 * and `cameraMode`; `bounds` is read once too.
 		 */
 		options?: Partial<Omit<MapOptions, 'container' | 'style'>>;
 		/**
@@ -142,6 +182,12 @@
 		pitch = $bindable(),
 		bounds,
 		padding,
+		minZoom,
+		maxZoom,
+		minPitch,
+		maxPitch,
+		maxBounds,
+		renderWorldCopies,
 		interactions,
 		cameraMode = 'ease',
 		options,
@@ -165,6 +211,23 @@
 	/** Why the map could not be created, which the fallback is rendered for. */
 	let failure = $state<Error | null>(null);
 	let tracker: StyleTracker | null = null;
+	/**
+	 * The camera limits this component gave the map, and the ones `options`
+	 * gave it, which unsetting a prop goes back to.
+	 */
+	let limited: { instance: MapLibreMap; state: ConstraintState; initial: Constraints } | null =
+		null;
+
+	/**
+	 * The options each gesture handler was created with, in `options`, which
+	 * `true` in `interactions` turns it on with, and the ones it has now.
+	 */
+	let handled: { instance: MapLibreMap; state: HandlerState } | null = null;
+
+	/** The camera limit props that are set. */
+	function requestedLimits(): Constraints {
+		return constraintsOf({ minZoom, maxZoom, minPitch, maxPitch, maxBounds, renderWorldCopies });
+	}
 
 	setMapContext({
 		get map() {
@@ -225,10 +288,13 @@
 			failure = null;
 
 			const fitsBounds = (bounds ?? options?.bounds) !== undefined;
+			const limits = requestedLimits();
+			const initialLimits = constraintsOf(options);
 			let instance: MapLibreMap;
 			try {
 				instance = new MapLibreMap({
 					...options,
+					...limits,
 					container: element,
 					style: mapStyle,
 					...(center !== undefined && { center }),
@@ -261,15 +327,28 @@
 					error = nextError;
 				},
 				isOwnError: (candidate) => ownErrors.has(candidate as object),
-				transformStyle: options?.transformStyle
+				transformStyle: options?.transformStyle,
+				firstStyleTransformed: maplibreAtLeast(getVersion(), 6, 16)
 			});
 			tracker = styles;
+			const handlerOptions = handlerOptionsOf(options);
+			handled = { instance, state: { initial: handlerOptions, applied: { ...handlerOptions } } };
+			limited = {
+				instance,
+				initial: initialLimits,
+				state: {
+					held: { ...initialLimits, ...limits },
+					owned: new Set(Object.keys(limits) as ConstraintKey[])
+				}
+			};
 			map = instance;
 			pointer.start(instance);
-			// MapLibre fits `bounds` after applying the camera props, so the map is
-			// not where they say. Unless they say so too, the camera props would
-			// take it back there.
-			if (fitsBounds) writeBack(instance);
+			// MapLibre fits `bounds` after applying the camera props, and keeps the
+			// camera within its limits, so the map may not be where they say.
+			// Unless they say so too, the camera props would take it back there.
+			if (fitsBounds || Object.keys({ ...initialLimits, ...limits }).length > 0) {
+				writeBack(instance);
+			}
 
 			const subscriptions = [
 				instance.on('load', () => {
@@ -419,6 +498,39 @@
 		};
 	});
 
+	// Camera limits, before the camera props below, so that a camera prop
+	// assigned in the same update goes to the map under the new limits.
+	$effect(() => {
+		const instance = map;
+		const requested = requestedLimits();
+		if (!instance) return;
+
+		untrack(() => {
+			if (limited?.instance !== instance) return;
+			const { state, initial } = limited;
+			const changes = planConstraintChanges(state, requested, initial, {
+				maxZoom: instance.getMaxZoom(),
+				maxPitch: instance.getMaxPitch()
+			});
+			state.owned = new Set(Object.keys(requested) as ConstraintKey[]);
+			if (changes.length === 0) return;
+
+			for (const change of changes) {
+				// Recorded even when MapLibre refuses it, so that the refusal is
+				// reported once rather than on every update.
+				state.held = { ...state.held, [change.key]: change.value };
+				try {
+					applyConstraint(instance, change);
+				} catch (thrown) {
+					report(thrown instanceof Error ? thrown : new Error(String(thrown)));
+				}
+			}
+			// A limit that moves the camera fires no move from `setMaxBounds`
+			// before maplibre-gl 6.18.
+			writeBack(instance);
+		});
+	});
+
 	// Props -> map. Only a prop the parent assigned becomes a target: a value
 	// this component wrote back is where the map already is. Each target is
 	// kept until the move ends, and sent again with any later one, since a new
@@ -493,23 +605,48 @@
 		});
 	});
 
+	// Before 6.15 MapLibre's `dragRotate.enable` takes no options and drops
+	// them: the handler turns on with its defaults.
+	const dragRotateTakesOptions = maplibreAtLeast(getVersion(), 6, 15);
+
 	// Gesture handlers are imperative objects rather than style state, so they
-	// are compared against their live enabled flag instead of a shadow copy.
+	// are compared against their live enabled flag; only the options they were
+	// last turned on with are kept, which MapLibre does not hand back.
 	$effect(() => {
 		const instance = map;
 		const requested = interactions;
 		if (!instance || !requested) return;
 
-		const changes = planInteractionChanges(readInteractionState(instance), requested);
-		if (changes.length === 0) return;
-
 		untrack(() => {
-			for (const [name, enabled] of changes) {
+			if (handled?.instance !== instance) return;
+			const { state } = handled;
+
+			for (const change of planInteractionChanges(
+				readInteractionState(instance),
+				requested,
+				state
+			)) {
 				// The handlers share `enable`/`disable` but not their option types,
 				// so the union is widened at this single call site.
-				const handler = instance[name] as { enable(): void; disable(): void };
-				if (enabled) handler.enable();
-				else handler.disable();
+				const handler = instance[change.name] as unknown as {
+					enable(options?: object): void;
+					disable(): void;
+				};
+				if (!change.enabled) {
+					handler.disable();
+					continue;
+				}
+				if (change.name === 'dragRotate' && change.options && !dragRotateTakesOptions) {
+					report(
+						new Error(
+							`[maplibrex] interactions.dragRotate takes options from maplibre-gl 6.15; ` +
+								`${getVersion()} turns it on with its defaults.`
+						)
+					);
+				}
+				if (change.restart) handler.disable();
+				handler.enable(change.options);
+				state.applied = { ...state.applied, [change.name]: change.options };
 			}
 		});
 	});

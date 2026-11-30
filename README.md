@@ -191,7 +191,33 @@ Changing `mapStyle` swaps the style in place rather than recreating the map. A s
 <MapLibre mapStyle={style} interactions={{ scrollZoom: false, dragRotate: allowRotation }} />
 ```
 
-`options` passes any other `MapOptions` to the MapLibre `Map` constructor. It is read once, when the map is created, and later changes to it have no effect, also for the options MapLibre can change at runtime, such as `minZoom`, `maxZoom` and `maxBounds`. Use `bind:map` for anything you need to change at runtime, with `map.setMinZoom`, `map.setMaxZoom`, `map.setMaxBounds` and the like.
+A handler whose MapLibre `enable` takes options takes them in place of `true`: `scrollZoom`, `touchZoomRotate` and `touchPitch` take `{ around: 'center' }`, `dragPan` its inertia, and from maplibre-gl 6.15 `dragRotate` takes `{ around: 'pointer' }`, which turns and tilts the map around the point under the pointer, or `{ around: 'center', movement }`, which replaces the deprecated `aroundCenter` option. Options are compared by value, and new ones apply to a handler that is on. `true` stands for the options the map was created with in `options`, or MapLibre's defaults, so turning a handler off and on again keeps them, where MapLibre's own `enable` drops them. Before 6.15 `dragRotate` options are reported through `onerror` and the handler turns on with its defaults.
+
+```svelte
+<MapLibre mapStyle={style} interactions={{ dragRotate: { around: 'pointer' } }} />
+```
+
+The camera limits `minZoom`, `maxZoom`, `minPitch`, `maxPitch`, `maxBounds` and `renderWorldCopies` are props that follow changes. Each calls MapLibre's setter of the same name, such as `setMaxBounds`, only when its value changes, so bounds computed on every update cost nothing while their corners stay the same, and bound camera props end where a new limit puts the camera. Unsetting one goes back to what `options` gave the map, or to MapLibre's default. A `maxBounds` whose longitudes go from `-Infinity` to `Infinity` limits the latitude alone, which MapLibre documents from 6.16:
+
+```svelte
+<MapLibre mapStyle={style} bind:zoom minZoom={3} maxZoom={16} maxBounds={region} />
+```
+
+`options` passes any other `MapOptions` to the MapLibre `Map` constructor. It is read once, when the map is created, and later changes to it have no effect; a camera limit given as a prop wins over the same key in `options`. Use `bind:map` for anything else you need to change at runtime.
+
+`options.transformStyle` shapes every style the map shows, the first one and each `mapStyle` after it, before MapLibre validates it: to hide or recolour layers of a basemap, for instance. It receives the style shown before, or `undefined` for the first style and for one that follows a style that failed to load. Leave out what your components add: the library puts it back after every change, and a source or layer the transform carries over is reported as already there when MapLibre rebuilds the style rather than diffing it. MapLibre takes `transformStyle` as a map option from 6.16; on earlier releases the first style is loaded as it is and transformed once it has loaded.
+
+```svelte
+<MapLibre
+	{mapStyle}
+	options={{
+		transformStyle: (previous, next) => ({
+			...next,
+			layers: next.layers.filter((layer) => !layer.id.startsWith('poi'))
+		})
+	}}
+/>
+```
 
 #### Status and errors
 
@@ -379,6 +405,8 @@ Both camera props are assigned in one update, so the map moves to them in one an
 
 Common props: `id`, `source` (defaults to the enclosing source), `sourceLayer`, `paint`, `layout`, `filter`, `minzoom`, `maxzoom`, `beforeId`, and `visible` as sugar over `layout.visibility`.
 
+`paint` and `layout` are typed with MapLibre's own layer specifications, so the properties MapLibre adds are accepted as they come: `symbol-height-offset` and `symbol-height-anchor` from 6.6, `fill-layer-blend`, `line-layer-blend` and `raster-layer-blend` from 6.18, and `oklab()` and `oklch()` colours with `interpolate-oklab` and `interpolate-oklch` from 6.19. Those types come from `@maplibre/maplibre-gl-style-spec`, which npm can resolve to a newer release than your `maplibre-gl`; a release of `maplibre-gl` that does not know a property refuses the layer and reports it through `onerror`.
+
 A layer goes where it sits in the markup: below the next layer component after it, or on top of the style when there is none. `beforeId` puts it below the layer it names instead, such as a label layer of the basemap, and changing `beforeId` moves it. To read its position, each layer component renders an empty `hidden` element where it sits, next to the map container rather than inside it.
 
 Layer-scoped events are typed:
@@ -480,6 +508,16 @@ Terrain, sky, light and projection are properties of the style rather than entri
 ```svelte
 <GlobalState labelSize={14} showBuildings={true} />
 ```
+
+Its values are set before any layer component that reads them is first drawn, and again after every style swap. The style's own layers are drawn before the map has loaded, with the defaults the style declares, until `<GlobalState>` applies. To start them from other values, pass those as `options.globalState`, which MapLibre takes from 6.14 for every style the map shows; `<GlobalState>` sets its own on top and, when it lets go of a property, goes back to that value:
+
+```svelte
+<MapLibre mapStyle={style} options={{ globalState: { showBuildings: false } }}>
+	<GlobalState showBuildings={buildingsOn} />
+</MapLibre>
+```
+
+The style's `font-faces`, from maplibre-gl 6.7, come with each style. To give every style the same ones, add them with `options.transformStyle`.
 
 ### Data
 

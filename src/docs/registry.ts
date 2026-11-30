@@ -210,6 +210,7 @@ function layerDoc(
 			'Layers are drawn in markup order: each goes below the next layer component after it, or on top of the style when there is none, also when it mounts later inside an {#if} or {#each}. beforeId overrides this for one layer.',
 			'A beforeId that names no layer is reported through onerror once, unless a layer component with that id is mounted and waiting to be added. The layer is added on top, and moves below that layer if a layer component adds it later.',
 			'Paint and layout changes are pushed property by property. Recreating a layer to change one colour would drop its tiles and restart every transition.',
+			"paint and layout are typed with MapLibre's own layer specifications, so a property MapLibre adds, such as the *-layer-blend properties of 6.18, is accepted as soon as the installed types know it. A maplibre-gl release that does not know a property refuses the layer and reports it through onerror.",
 			...(extra.props === HOVERABLE_LAYER_PROPS ? [HOVER_NOTE] : [])
 		],
 		...(extra.props === HOVERABLE_LAYER_PROPS ? { bindings: ['hovered'] } : {}),
@@ -271,15 +272,54 @@ export const COMPONENTS: ComponentDoc[] = [
 					'Insets the viewport, moving the vanishing point off centre. Compared by value, so an equal padding passed again leaves a camera move in flight alone. Unsetting it goes back to no padding.'
 			},
 			{
+				name: 'minZoom',
+				type: 'number',
+				default: '-2',
+				description:
+					'The lowest zoom. Follows changes, calling setMinZoom only when the value changes. Unsetting it, like any camera limit, goes back to what options gave the map, or to the default.'
+			},
+			{
+				name: 'maxZoom',
+				type: 'number',
+				default: '22',
+				description: 'The highest zoom. A camera limit, like minZoom.'
+			},
+			{
+				name: 'minPitch',
+				type: 'number',
+				default: '0',
+				description: 'The lowest pitch. A camera limit, like minZoom.'
+			},
+			{
+				name: 'maxPitch',
+				type: 'number',
+				default: '60',
+				description: 'The highest pitch. A camera limit, like minZoom.'
+			},
+			{
+				name: 'maxBounds',
+				type: 'LngLatBoundsLike',
+				description:
+					'The area the camera stays within. A camera limit, like minZoom, compared by its corners. Longitudes from -Infinity to Infinity limit the latitude alone, which MapLibre documents from 6.16.'
+			},
+			{
+				name: 'renderWorldCopies',
+				type: 'boolean',
+				default: 'true',
+				description:
+					'Draws copies of the world beside it when zoomed out. A camera limit, like minZoom.'
+			},
+			{
 				name: 'interactions',
-				type: 'Partial<Record<InteractionName, boolean>>',
-				description: 'Enables or disables gesture handlers at runtime. Omitted keys are left alone.'
+				type: 'InteractionRequest',
+				description:
+					"Enables or disables gesture handlers at runtime. Omitted keys are left alone. A handler whose enable takes options takes them in place of true, compared by value: { around: 'center' } for scrollZoom, touchZoomRotate and touchPitch, inertia for dragPan, and from maplibre-gl 6.15 { around: 'pointer' } or { around: 'center', movement } for dragRotate. true stands for the options the map was created with in options, or the defaults, so turning a handler off and on keeps them."
 			},
 			{
 				name: 'options',
 				type: "Partial<Omit<MapOptions, 'container' | 'style'>>",
 				description:
-					'Any other MapOptions, passed to the Map constructor. Read once, when the map is created: later changes have no effect, also for minZoom, maxZoom, minPitch, maxPitch, maxBounds and renderWorldCopies, which MapLibre can change at runtime through setMinZoom, setMaxZoom, setMinPitch, setMaxPitch, setMaxBounds and setRenderWorldCopies on bind:map.'
+					'Any other MapOptions, passed to the Map constructor. Read once, when the map is created: later changes have no effect. A camera limit given as a prop wins over the same key here. transformStyle given here shapes every style the map shows, also on maplibre-gl before 6.16, where MapLibre does not take it as a map option.'
 			},
 			{ name: 'class', type: 'string', description: 'Applied to the map container element.' },
 			{
@@ -336,7 +376,9 @@ export const COMPONENTS: ComponentDoc[] = [
 		notes: [
 			'A map with no height renders nothing. The container fills its parent by default, so give the parent a height or pass one through style.',
 			'Changing mapStyle swaps the style rather than recreating the map. Once the replacement is usable, the library puts back every source, layer, terrain and feature state in the tree, the layers in markup order, and the other style components apply themselves again.',
+			'options.transformStyle shapes every style before MapLibre validates it, the first one and each mapStyle after it. It receives the style shown before, or undefined for the first style and for one that follows a style that failed to load. Leave out what your components add: the library puts it back after every change, and a source or layer the transform carries over is reported as already there when MapLibre rebuilds the style rather than diffing it. Before maplibre-gl 6.16, which takes transformStyle as a map option, the first style is loaded as it is and transformed once it has loaded.',
 			'Two-way camera binding terminates by comparison, not a mutex: an update that matches where the map already is does nothing.',
+			'The camera limits, minZoom, maxZoom, minPitch, maxPitch, maxBounds and renderWorldCopies, call their MapLibre setter only when their value changes, and a limit that moves the camera leaves bound camera props where it put it. Both ends of a range can change in one update: the library sets them in the order MapLibre accepts. A range MapLibre refuses, such as a minZoom above maxZoom, is reported through onerror.',
 			'The map follows the size of its container by itself, also when the container is shown after display: none or changes size while hidden: there is no map.resize() to call unless options sets trackResize to false. A container with no size is measured as 400 by 300 pixels, so bounds given to a map created hidden is fitted for that size; FitBounds waits for the real one.',
 			'Each camera prop you assign is a target the map keeps moving to until it gets there, so assigning zoom and then center during the animation ends at both. A gesture, or a camera call on the map, ends the move, and the props follow the map from there.',
 			'onmoveend, onmove and the other camera events fire for moves made from code too, and some arrive during setup, before anyone touches the map: MapLibre jumps to the style camera when the style loads if you gave no center, zoom or bounds, and moves when the container changes size. This component also moves the map when padding changes and when center, zoom, bearing or pitch disagree with it. To react only to the person, check event.originalEvent: gestures carry the DOM event that started them, moves from code carry none.',
@@ -530,6 +572,13 @@ export const COMPONENTS: ComponentDoc[] = [
 				type: 'boolean',
 				default: 'true',
 				description: 'Draws the accuracy circle.'
+			},
+			{
+				name: 'zoomToUserAccuracy',
+				type: 'boolean',
+				default: 'true',
+				description:
+					'While trackUserLocation is on, lets a position update change the zoom to fit its accuracy. From maplibre-gl 6.12; earlier releases ignore it.'
 			},
 			...CONTROL_PROPS
 		],
@@ -1597,6 +1646,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			'Values are pushed by diff, so changing one property does not touch the others.',
 			'Unmounting, or dropping a prop, puts back the value the style shown at that moment holds, also after a style swap.',
 			'Waits for a style that can take it: mounted while a new style loads, or after one failed, it is applied once a style has loaded, and again after every style swap.',
+			"Its values are set before a layer component that reads them is first drawn. The style's own layers are drawn before the map has loaded, with the defaults the style declares; to start them from other values, pass those as options.globalState on MapLibre, which maplibre-gl takes from 6.14 for every style. Letting go of a property then goes back to that value.",
 			'A style may declare a state block giving each name a default, so expressions resolve before any value is pushed. It is optional — the expression works without it, you just start from undefined.',
 			'This is what saves threading one value through every layer that needs it: set it once, and every expression mentioning the name sees it.'
 		],

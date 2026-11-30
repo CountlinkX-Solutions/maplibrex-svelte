@@ -11,6 +11,7 @@
 </script>
 
 <script lang="ts">
+	import type { ComponentProps } from 'svelte';
 	import type { ErrorEvent, StyleSpecification } from 'maplibre-gl';
 	import MapLibre from '#lib/components/MapLibre.svelte';
 	import GeoJSONSource from '#lib/components/sources/GeoJSONSource.svelte';
@@ -30,6 +31,7 @@
 		withFallback?: boolean;
 		withTree?: boolean;
 		rasterTiles?: string[];
+		options?: ComponentProps<typeof MapLibre>['options'];
 		onerror?: (event: ErrorEvent) => void;
 		onstate?: (state: MapState) => void;
 	};
@@ -39,6 +41,7 @@
 		withFallback = false,
 		withTree = false,
 		rasterTiles,
+		options,
 		onerror,
 		onstate = () => {}
 	}: Props = $props();
@@ -78,6 +81,7 @@
 	bind:status
 	bind:error
 	fallback={withFallback ? failed : undefined}
+	{options}
 	{onerror}
 	style="width: 320px; height: 240px"
 >

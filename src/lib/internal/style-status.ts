@@ -28,6 +28,14 @@ import type { MapStatus } from '../types.js';
  * So a diff passes `transformStyle`, which MapLibre calls once it has the next
  * style and before it validates it, and the work it does synchronously from
  * there is attributed to the request.
+ *
+ * The app's own `transformStyle` goes with every request, the first style
+ * included, which MapLibre transforms only from 6.16. A rebuild with one makes
+ * MapLibre wait for the style it holds to load, to transform the next one
+ * against it: while that style is still loading this is followed, and when it
+ * has failed, which it never recovers from, the next style goes in as it is
+ * and the transform follows as a diff once it is shown, with no previous
+ * style, as for a first style.
  */
 
 type Style = StyleSpecification | string;
@@ -43,6 +51,13 @@ type Request = {
 	fetched: boolean;
 	loaded: boolean;
 	error: Error | null;
+	/**
+	 * For a rebuild with a transform: the style MapLibre waits for, to
+	 * transform this one against it, before replacing it.
+	 */
+	waitingOn?: unknown;
+	/** Going in without the transform, which a diff applies once it is shown. */
+	transformLater?: boolean;
 };
 
 export interface StyleTracker {
@@ -62,8 +77,13 @@ export interface StyleTrackerOptions {
 	onchange(status: MapStatus, error: Error | null): void;
 	/** Errors the library fired on the map, which are never about the style. */
 	isOwnError(error: unknown): boolean;
-	/** The `transformStyle` map option, which a diff would otherwise replace. */
+	/** The app's `transformStyle`, which every request passes on. */
 	transformStyle?: TransformStyleFunction;
+	/**
+	 * MapLibre has applied `transformStyle` to the style the map was created
+	 * with, as it does from 6.16, where it is a map option.
+	 */
+	firstStyleTransformed?: boolean;
 }
 
 function asError(error: unknown): Error {
@@ -83,10 +103,13 @@ export function trackStyle(
 		mode: 'rebuild',
 		fetched: true,
 		loaded: false,
-		error: null
+		error: null,
+		transformLater: Boolean(options.transformStyle) && !options.firstStyleTransformed
 	};
 	/** The map holds a loaded style, which a new one can be diffed into. */
 	let usable = false;
+	/** The style object the map holds that failed to load, and so never will. */
+	let failedStyle: unknown;
 	let loadFired = false;
 	/** The request MapLibre is applying synchronously right now. */
 	let applying: Request | null = null;
@@ -126,8 +149,16 @@ export function trackStyle(
 	}
 
 	function onError(event: ErrorEvent): void {
-		if (belongsToRequest(event) && !current.error) {
+		const origin = (event as { style?: unknown }).style;
+		if (current.waitingOn !== undefined && origin === current.waitingOn) {
+			// The style MapLibre waits for failed, so it never replaces it: the
+			// request goes in again, without waiting.
+			failedStyle = origin;
+			current.waitingOn = undefined;
+			rebuild(current, false);
+		} else if (belongsToRequest(event) && !current.error) {
 			current.error = asError(event.error);
+			if (current.mode === 'rebuild') failedStyle = map.style;
 			publish();
 		}
 
@@ -164,12 +195,48 @@ export function trackStyle(
 		});
 	}
 
+	/**
+	 * Diffs `request` into the loaded style. `asFirst` hands the transform no
+	 * previous style: the one shown is `request` itself, not transformed yet.
+	 */
+	function diff(request: Request, asFirst: boolean): void {
+		const transform = options.transformStyle;
+		map.setStyle(request.style, {
+			transformStyle: (previous, incoming) => {
+				fetched(request);
+				return transform ? transform(asFirst ? undefined : previous, incoming) : incoming;
+			}
+		});
+	}
+
+	/**
+	 * Replaces the style the map holds, which has not loaded. Diffing into it
+	 * would make MapLibre warn and rebuild anyway, while the request for that
+	 * style carries on. `queued`: another rebuild is waiting already, which
+	 * MapLibre would put in first, out of this tracker's sight.
+	 */
+	function rebuild(request: Request, queued: boolean): void {
+		const transform = options.transformStyle;
+		const held = map.style;
+
+		if (transform && (queued || held === failedStyle)) {
+			request.transformLater = true;
+			map.setStyle(request.style, { diff: false, transformStyle: undefined });
+			return;
+		}
+
+		map.setStyle(request.style, { diff: false, transformStyle: transform });
+		// It took the style in at once, or it waits for the one it holds.
+		if (transform && map.style === held) request.waitingOn = held;
+	}
+
 	listen(true);
 
 	return {
 		request(style) {
 			if (style === current.style) return;
 
+			const queued = current.waitingOn !== undefined;
 			const next: Request = {
 				style,
 				mode: usable ? 'diff' : 'rebuild',
@@ -181,23 +248,15 @@ export function trackStyle(
 			applying = null;
 			publish();
 
-			if (usable) {
-				const transform = options.transformStyle;
-				map.setStyle(style, {
-					transformStyle: (previous, incoming) => {
-						fetched(next);
-						return transform ? transform(previous, incoming) : incoming;
-					}
-				});
-			} else {
-				// Diffing into a style that has not loaded makes MapLibre warn and
-				// rebuild anyway, while the request for that style carries on.
-				map.setStyle(style, { diff: false });
-			}
+			if (usable) diff(next, false);
+			else rebuild(next, queued);
 		},
 
 		styleLoading() {
 			usable = false;
+			// MapLibre replaced the style it held, whatever became of it.
+			failedStyle = undefined;
+			current.waitingOn = undefined;
 			if (current.loaded || current.error) {
 				// MapLibre reloads a style by itself after a WebGL context loss, and
 				// the app may call `setStyle` by hand.
@@ -216,6 +275,15 @@ export function trackStyle(
 
 		styleLoaded() {
 			usable = true;
+			if (current.transformLater && !current.loaded) {
+				// Shown as it is: the transform goes in as a diff, and the request
+				// settles once that has.
+				current.transformLater = false;
+				current.mode = 'diff';
+				current.fetched = false;
+				diff(current, true);
+				return;
+			}
 			current.loaded = true;
 			current.error = null;
 			publish();

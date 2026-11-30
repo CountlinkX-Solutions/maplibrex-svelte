@@ -265,13 +265,20 @@ export function failingTileUrls(message = 'tile unavailable'): string[] {
 	return [`${scheme}://{z}/{x}/{y}`];
 }
 
-/** A style URL whose request stays pending until the test calls `resolve`. */
+/**
+ * A style URL whose request stays pending until the test calls `resolve`, or
+ * `reject`, which fails it with `error`.
+ */
 export function deferredStyleUrl() {
 	let resolve!: (style: StyleSpecification) => void;
-	const style = new Promise<StyleSpecification>((done) => (resolve = done));
+	let reject!: (error: Error) => void;
+	const style = new Promise<StyleSpecification>((done, fail) => {
+		resolve = done;
+		reject = fail;
+	});
 	const scheme = registerScheme(async () => ({ data: await style }));
 
-	return { url: `${scheme}://style.json`, resolve };
+	return { url: `${scheme}://style.json`, resolve, reject };
 }
 
 let flatTile: Promise<ArrayBuffer> | undefined;
