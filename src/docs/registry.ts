@@ -141,13 +141,26 @@ const HOVER_PROPS: PropDoc[] = [
 		type: 'string',
 		description:
 			"The map's cursor while the pointer is over this layer, such as 'pointer'. Where layers with one overlap, the top-most layer's wins; whatever the canvas had comes back once the pointer is over none, leaves the map, or a finger touches it."
+	},
+	{
+		name: 'manageHoverState',
+		type: 'boolean',
+		default: 'false',
+		description:
+			"Keeps a hover feature state on the feature under the pointer, for ['feature-state', 'hover'] in paint expressions. Only the hover key is set and removed, so a FeatureState on the same feature stays. It comes back after a style swap or a source recreate. Needs feature ids or promoteId on the source: a feature without one gets no state, reported once through onerror."
+	},
+	{
+		name: 'hovered',
+		type: 'MapGeoJSONFeature | null',
+		description:
+			'Read-only binding: the top-most feature of this layer under the pointer, or null. Written only when the feature changes, told by its id; without ids, on every move over the layer. Bind a variable that starts as null: one that holds undefined is not followed.'
 	}
 ];
 
 const HOVERABLE_LAYER_PROPS: PropDoc[] = [...LAYER_PROPS, ...HOVER_PROPS];
 
 const HOVER_NOTE =
-	'The hover props share one query of the map per pointer move with every other layer that uses them and every FeatureEvents; a layer that uses none of them costs nothing per move. Hover follows a mouse or a pen: a tap does not start one, and a finger touching the map ends it.';
+	'The hover props share one query of the map per pointer move with every other layer that uses them and every FeatureEvents; a layer that uses none of them costs nothing per move. Hover follows a mouse or a pen: a tap does not start one, and the pointer leaving the map or a finger touching it ends it. Two layers of one source, such as a fill and its outline, can both keep hover state: the feature keeps it while either hovers it.';
 
 const CONTROL_PROPS: PropDoc[] = [
 	{
@@ -186,6 +199,7 @@ function layerDoc(
 			'Paint and layout changes are pushed property by property. Recreating a layer to change one colour would drop its tiles and restart every transition.',
 			...(extra.props === HOVERABLE_LAYER_PROPS ? [HOVER_NOTE] : [])
 		],
+		...(extra.props === HOVERABLE_LAYER_PROPS ? { bindings: ['hovered'] } : {}),
 		...extra
 	};
 }
@@ -1071,6 +1085,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			'This is what every typed layer wrapper delegates to. Prefer the typed wrappers: they narrow paint and layout to the properties that layer type actually has.',
 			'The hover props do something only for the types whose features MapLibre can query: fill, line, circle, symbol and fill-extrusion.'
 		],
+		bindings: ['hovered'],
 		demo: 'layer-generic'
 	},
 
@@ -1512,7 +1527,7 @@ export const COMPONENTS: ComponentDoc[] = [
 		],
 		notes: [
 			'Renderless. Put it anywhere inside MapLibre; nested inside a layer component, it reads that layer.',
-			'However many FeatureEvents components, and layers using hoverCursor, there are, the map is queried once per pointer event, for all the layers they read together, and only for the events one of them takes. Layer events such as onclick on a layer component query once per layer, as MapLibre does.',
+			'However many FeatureEvents components, and layers using the hover props, there are, the map is queried once per pointer event, for all the layers they read together, and only for the events one of them takes. Layer events such as onclick on a layer component query once per layer, as MapLibre does.',
 			"MapLibre's event is passed as it fired, not extended with the features: the map's other listeners receive the same object.",
 			'onmousemove is called on every move, also when the features are the same as before.'
 		],

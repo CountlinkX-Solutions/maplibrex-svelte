@@ -20,7 +20,8 @@
 			children?: Snippet<[{ id: string }]>;
 		};
 
-	let props: Props = $props();
+	// Bound through, not spread: a spread does not carry a binding back.
+	let { hovered = $bindable(), ...props }: Props = $props();
 </script>
 
-<Layer type="fill" {...props} />
+<Layer type="fill" {...props} bind:hovered />

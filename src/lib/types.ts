@@ -35,6 +35,23 @@ export type LayerHoverProps = {
 	 * Whatever cursor the canvas had comes back once the pointer is over none.
 	 */
 	hoverCursor?: string;
+	/**
+	 * Keeps a `hover` feature state on the feature under the pointer, for
+	 * paint expressions to read with `['feature-state', 'hover']`. Only the
+	 * `hover` key is set and removed, so other state on the feature stays.
+	 * Needs feature ids, or `promoteId` on the source; a feature without one
+	 * gets no state, which is reported once through `onerror`.
+	 * @defaultValue false
+	 */
+	manageHoverState?: boolean;
+	/**
+	 * Read-only binding: this layer's top-most feature under the pointer, or
+	 * `null`. It changes only when the feature does, which is told by its id;
+	 * without ids, every move over the layer writes it. Bind a variable that
+	 * starts as `null`: one that holds `undefined` is not followed, so a layer
+	 * nobody reads costs nothing per pointer move.
+	 */
+	hovered?: MapGeoJSONFeature | null;
 };
 
 /** `ondragstart`, `ondrag`, `ondragend`, `onclick`. */

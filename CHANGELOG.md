@@ -6,6 +6,8 @@
 
 - `<FeatureEvents>` hands `onclick` and `onmousemove` the rendered features under the pointer, top-most first, limited to the `layers` it names or to the layer it is nested in, and an empty list when nothing is hit, so a click on empty map can clear a selection without `bind:map`. All of them share one query per pointer event. The `FeatureEvent` type is exported, and so are `MapGeoJSONFeature` and `MapMouseEvent` from `maplibre-gl` (#33).
 - `hoverCursor` on `<FillLayer>`, `<LineLayer>`, `<CircleLayer>`, `<SymbolLayer>`, `<FillExtrusionLayer>` and `<Layer>` sets the map's cursor while the pointer is over the layer and puts back what the canvas had after. The top-most layer's cursor wins where two overlap, the one below takes over when it unmounts, and a tap or a touch never leaves a cursor behind. The `LayerHoverProps` type is exported (#37).
+- `manageHoverState` on the same layer components keeps a `hover` feature state on the feature under the pointer, with no app code. It sets and removes the `hover` key alone, so a `<FeatureState>` on the same feature stays, it comes back after a style swap or a source recreate, and a fill and its outline on one source can both hover a feature. A feature without an id gets no state, which is reported once through `onerror` (#37).
+- `bind:hovered` on the same layer components holds the layer's top-most feature under the pointer, or `null`, and is written only when that feature changes (#37).
 
 ### Fixed
 

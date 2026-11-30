@@ -5,6 +5,7 @@ import type {
 	PointLike,
 	Subscription
 } from 'maplibre-gl';
+import type { DependentRegistration, StyleRegistry } from './registry.js';
 
 /**
  * The pointer hub: one per `<MapLibre>`, the single place that asks MapLibre
@@ -17,7 +18,15 @@ import type {
  * hub queries once per pointer event, for all the layers its listeners and
  * hover layers read together, and hands each its share. It listens to the
  * map only while something listens to it, and queries only for the events
- * someone takes.
+ * someone takes. A hover layer hears of the feature under the pointer only
+ * when it changes.
+ *
+ * Hover state is feature state, which lives in the source rather than in a
+ * layer: two layers drawing one source, a fill and its outline, can hover
+ * the same feature. The hub keeps one `hover` key per feature for as long as
+ * any layer hovers it, through the style registry, which puts it back after
+ * a style swap or a source recreate. It sets and removes that key alone, so
+ * the state the app keeps on the feature stays.
  *
  * Hover is a mouse and pen matter: it ends when the pointer leaves the map,
  * when a finger touches it, and never starts from the mouse events browsers
@@ -39,18 +48,31 @@ export interface PointerListener {
 	move(event: MapMouseEvent, features: MapGeoJSONFeature[]): void;
 }
 
-/** A layer component that follows the feature under the pointer. */
+/** A layer component that follows the feature under the pointer. Its fields are read again after `update()`. */
 export interface HoverLayer {
-	/** Read again after `update()`. */
 	readonly id: string;
-	/** The map's cursor while the pointer is over this layer, if any. Read again after `update()`. */
+	/** The map's cursor while the pointer is over this layer, if any. */
 	readonly cursor: string | undefined;
+	/** Keep a `hover` feature state on its feature under the pointer. */
+	readonly manageState: boolean;
+	/** Where that state goes: the source the layer draws, and its source layer. */
+	readonly source: string | undefined;
+	readonly sourceLayer: string | undefined;
+	/** Its top-most feature under the pointer changed, to `null` when there is none. */
+	hover(feature: MapGeoJSONFeature | null): void;
 }
 
 export interface PointerRegistration {
 	/** What the listener reads or takes has changed. */
 	update(): void;
 	remove(): void;
+}
+
+export interface PointerHubOptions {
+	/** Holds hover state, and puts it back after a style swap or a source recreate. */
+	readonly registry: Pick<StyleRegistry, 'addDependent'>;
+	/** Where the problems the hub finds go. */
+	report(error: Error): void;
 }
 
 export interface PointerHub {
@@ -81,10 +103,42 @@ export function featuresOf(
 /** Nothing under the pointer. Never handed out, so never changed. */
 const NONE: MapGeoJSONFeature[] = [];
 
-export function createPointerHub(): PointerHub {
+/**
+ * Two results of a query name the same feature when they have the same id.
+ * Without one, nothing tells two features apart, nor one feature from its
+ * own next result.
+ */
+function sameFeature(a: MapGeoJSONFeature | null, b: MapGeoJSONFeature | null): boolean {
+	return a === b || (a !== null && b !== null && a.id !== undefined && a.id === b.id);
+}
+
+/** One `hover` key on one feature, kept while any layer hovers that feature. */
+type Hold = {
+	readonly key: string;
+	readonly source: string;
+	readonly sourceLayer: string | undefined;
+	readonly id: string | number;
+	count: number;
+	readonly registration: DependentRegistration;
+};
+
+/** What the hub follows for one hover layer. */
+type LayerRecord = {
+	readonly layer: HoverLayer;
+	/** Its top-most feature under the pointer, or `null`. */
+	feature: MapGeoJSONFeature | null;
+	/** The hover state it keeps, if any. */
+	held: Hold | undefined;
+	/** A feature without an id was reported for it. */
+	reported: boolean;
+};
+
+export function createPointerHub(options: PointerHubOptions): PointerHub {
 	let map: MapLibreMap | null = null;
 	const listeners = new Set<PointerListener>();
-	const hoverLayers = new Set<HoverLayer>();
+	/** A set of records, not a map by layer: iterating a map's entries allocates one per layer. */
+	const hoverLayers = new Set<LayerRecord>();
+	const holds = new Map<string, Hold>();
 	/** `undefined` until worked out again, `null` when nobody takes the event. */
 	let clickPlan: Plan | null | undefined;
 	let movePlan: Plan | null | undefined;
@@ -106,7 +160,7 @@ export function createPointerHub(): PointerHub {
 		const layers = new Set<string>();
 		let any = false;
 		if (withLayers) {
-			for (const layer of hoverLayers) {
+			for (const { layer } of hoverLayers) {
 				any = true;
 				layers.add(layer.id);
 			}
@@ -145,10 +199,88 @@ export function createPointerHub(): PointerHub {
 		for (const listener of listeners) if (listener.clicks) listener.click(event, features);
 	}
 
+	function hold(source: string, sourceLayer: string | undefined, id: string | number): Hold {
+		const key = `${source}\u0000${sourceLayer ?? ''}\u0000${id}`;
+		const existing = holds.get(key);
+		if (existing) {
+			existing.count += 1;
+			return existing;
+		}
+
+		const target = { source, id, ...(sourceLayer ? { sourceLayer } : {}) };
+		const registration = options.registry.addDependent({
+			source,
+			name: `The hover state of feature "${id}"`,
+			apply: (current) => {
+				current.setFeatureState(target, { hover: true });
+			},
+			unapply: (current) => current.removeFeatureState(target, 'hover')
+		});
+		const created: Hold = { key, source, sourceLayer, id, count: 1, registration };
+		holds.set(key, created);
+		return created;
+	}
+
+	function release(held: Hold): void {
+		held.count -= 1;
+		if (held.count > 0) return;
+		holds.delete(held.key);
+		held.registration.unregister();
+	}
+
+	/** Holds the hover state the layer's feature needs now, and lets go of the one it held. */
+	function keepState(record: LayerRecord): void {
+		const { layer } = record;
+		const feature = layer.manageState ? record.feature : null;
+		const id = feature?.id;
+		const { source, sourceLayer } = layer;
+		const previous = record.held;
+
+		if (feature && id === undefined && !record.reported) {
+			record.reported = true;
+			options.report(
+				new Error(
+					`[maplibrex] Layer "${layer.id}" has manageHoverState, but the feature under the pointer has no id, ` +
+						'so it gets no hover state. Give the features ids, or name the property that holds them with promoteId on the source.'
+				)
+			);
+		}
+
+		if (id === undefined || source === undefined) {
+			record.held = undefined;
+		} else if (
+			previous?.id === id &&
+			previous.source === source &&
+			previous.sourceLayer === sourceLayer
+		) {
+			return;
+		} else {
+			// Held before the previous one goes, so a feature both name keeps its state.
+			record.held = hold(source, sourceLayer, id);
+		}
+		if (previous) release(previous);
+	}
+
+	/** Moves a layer to its top-most feature among `features`. */
+	function follow(record: LayerRecord, features: MapGeoJSONFeature[]): void {
+		const { layer } = record;
+		let next: MapGeoJSONFeature | null = null;
+		for (const feature of features) {
+			if (feature.layer.id !== layer.id) continue;
+			next = feature;
+			break;
+		}
+		if (!sameFeature(record.feature, next)) {
+			record.feature = next;
+			layer.hover(next);
+		}
+		keepState(record);
+	}
+
 	/** The cursor of the top-most layer under the pointer that has one. */
 	function cursorAt(features: MapGeoJSONFeature[]): string | undefined {
 		for (const feature of features) {
-			for (const layer of hoverLayers) {
+			for (const { layer } of hoverLayers) {
 				if (layer.cursor !== undefined && layer.id === feature.layer.id) return layer.cursor;
 			}
 		}
@@ -169,6 +301,7 @@ export function createPointerHub(): PointerHub {
 
 	function leave(): void {
 		lastMove = NONE;
+		for (const record of hoverLayers) follow(record, NONE);
 		showCursor(undefined);
 	}
 
@@ -179,6 +312,7 @@ export function createPointerHub(): PointerHub {
 
 		const features = query(map, event.point, movePlan);
 		lastMove = features;
+		for (const record of hoverLayers) follow(record, features);
 		showCursor(cursorAt(features));
 		for (const listener of listeners) if (listener.moves) listener.move(event, features);
 	}
@@ -249,22 +383,34 @@ export function createPointerHub(): PointerHub {
 			};
 		},
 
+		// The pointer has not moved since the last move, so what it is over is
+		// what that move found: a layer that comes, changes or goes under it
+		// shows at once.
 		addLayer(layer) {
-			hoverLayers.add(layer);
+			const record: LayerRecord = { layer, feature: null, held: undefined, reported: false };
+			hoverLayers.add(record);
 			invalidate();
 			sync();
+			follow(record, lastMove);
+			showCursor(cursorAt(lastMove));
 
-			// The pointer has not moved, so what it is over is what the last move
-			// found: a cursor that changes, or a layer that goes, shows at once.
 			return {
 				update() {
-					if (!hoverLayers.has(layer)) return;
+					if (!hoverLayers.has(record)) return;
 					invalidate();
+					follow(record, lastMove);
 					showCursor(cursorAt(lastMove));
 				},
 				remove() {
-					if (!hoverLayers.delete(layer)) return;
+					if (!hoverLayers.delete(record)) return;
 					invalidate();
+					if (record.held) release(record.held);
+					record.held = undefined;
+					// A bound `hovered` must not keep a feature of a layer that is gone.
+					if (record.feature !== null) {
+						record.feature = null;
+						layer.hover(null);
+					}
 					showCursor(cursorAt(lastMove));
 					sync();
 				}
@@ -276,8 +422,16 @@ export function createPointerHub(): PointerHub {
 			sync();
 		},
 
-		// The map and its canvas go away, so nothing is put back on them.
+		// Hover state goes while the map can still take the call, before the
+		// registry stops; the canvas goes with the map, so no cursor is put back.
 		stop() {
+			for (const record of hoverLayers) {
+				if (record.held) release(record.held);
+				record.held = undefined;
+				if (record.feature === null) continue;
+				record.feature = null;
+				record.layer.hover(null);
+			}
 			map = null;
 			lastMove = NONE;
 			cursor = undefined;

@@ -164,11 +164,13 @@
 	// Errors the library finds go where MapLibre's own go: to `onerror`, or to
 	// the console when nobody listens. They are told apart from style failures.
 	const ownErrors = new WeakSet<object>();
+	function report(reported: Error): void {
+		ownErrors.add(reported);
+		untrack(() => map)?.fire(new ErrorEvent(reported));
+	}
+
 	const registry = createStyleRegistry({
-		report: (reported) => {
-			ownErrors.add(reported);
-			untrack(() => map)?.fire(new ErrorEvent(reported));
-		},
+		report,
 		// Once Svelte has run the effects of the current update, the components
 		// mounting in it have registered their sources.
 		defer: (check) => void tick().then(check)
@@ -176,8 +178,9 @@
 	setStyleRegistry(registry);
 
 	// Asks the map which features are under the pointer once per pointer
-	// event, for every component in the tree that reads them.
-	const pointer = createPointerHub();
+	// event, for every component in the tree that reads them. Hover state goes
+	// through the registry, so a style swap or a source recreate puts it back.
+	const pointer = createPointerHub({ registry, report });
 	setPointerHub(pointer);
 
 	function readCamera(instance: MapLibreMap, key: CameraKey): unknown {

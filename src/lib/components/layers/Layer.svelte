@@ -70,6 +70,8 @@
 		beforeId,
 		metadata,
 		hoverCursor,
+		manageHoverState = false,
+		hovered = $bindable(),
 		children,
 		...events
 	}: Props = $props();
@@ -290,20 +292,38 @@
 	// The pointer hub follows the feature under the pointer for the hover
 	// props. Only a layer that uses one is followed: following costs a query
 	// of the map on every pointer move, shared with whatever else follows.
-	const hoverTracked = $derived(hoverCursor !== undefined);
+	// `hovered` counts once it holds anything but `undefined`, which is how a
+	// binding is told from no binding.
+	const followsHovered = $derived(hovered !== undefined);
+	const hoverTracked = $derived(hoverCursor !== undefined || manageHoverState || followsHovered);
+	const stableSourceLayer = $derived(sourceLayer);
 	const hoverLayer: HoverLayer = {
 		get id() {
 			return stableId;
 		},
 		get cursor() {
 			return hoverCursor;
+		},
+		get manageState() {
+			return manageHoverState;
+		},
+		get source() {
+			return resolvedSource;
+		},
+		get sourceLayer() {
+			return stableSourceLayer;
+		},
+		hover(feature) {
+			if (hovered !== undefined) hovered = feature;
 		}
 	};
 	let hoverRegistration: PointerRegistration | undefined;
 
 	$effect(() => {
 		if (!hoverTracked) return;
-		const current = pointer.addLayer(hoverLayer);
+		// Adding follows what the pointer is over already, which reads and
+		// writes `hovered`: none of that is what this effect depends on.
+		const current = untrack(() => pointer.addLayer(hoverLayer));
 		hoverRegistration = current;
 		return () => {
 			current.remove();
@@ -314,6 +334,9 @@
 	$effect(() => {
 		void stableId;
 		void hoverCursor;
+		void manageHoverState;
+		void resolvedSource;
+		void stableSourceLayer;
 		untrack(() => hoverRegistration?.update());
 	});
 </script>

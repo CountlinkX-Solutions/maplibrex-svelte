@@ -320,13 +320,38 @@ A layer event fires only when the layer is hit, so it cannot tell you that the u
 
 #### Hover
 
-`hoverCursor` sets the map's cursor while the pointer is over the layer, and puts back whatever the canvas had once it is over none:
+Three props cover what most apps write by hand for hover. `hoverCursor` sets the map's cursor while the pointer is over the layer. `manageHoverState` keeps a `hover` feature state on the feature under the pointer, for paint expressions to read. `bind:hovered` holds that feature:
 
 ```svelte
-<FillLayer id="parcels-fill" paint={{ 'fill-color': '#0d9488' }} hoverCursor="pointer" />
+<script lang="ts">
+	import type { MapGeoJSONFeature } from 'maplibrex-svelte';
+
+	let hovered = $state<MapGeoJSONFeature | null>(null);
+</script>
+
+<GeoJSONSource id="parcels" data={parcels}>
+	<FillLayer
+		id="parcels-fill"
+		paint={{
+			'fill-color': '#0d9488',
+			'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.9, 0.4]
+		}}
+		hoverCursor="pointer"
+		manageHoverState
+		bind:hovered
+	/>
+</GeoJSONSource>
+
+<p>{hovered ? hovered.properties.name : 'Nothing under the pointer'}</p>
 ```
 
-Where layers with a cursor overlap, the top-most one's wins, and when it unmounts under the pointer the one below takes over. Hover follows a mouse or a pen: it ends when the pointer leaves the map or a finger touches it, and a tap never starts one, so a touch screen is not left with a cursor or a hover it cannot move off. It works on the layer types whose features MapLibre can query: fill, line, circle, symbol and fill-extrusion. Every layer using it shares one query of the map per pointer move with every `<FeatureEvents>`; a layer that does not use it costs nothing per move.
+The cursor comes back to whatever the canvas had once the pointer is over no such layer. Where layers with a cursor overlap, the top-most one's wins, and when it unmounts under the pointer the one below takes over.
+
+The hover state is the `hover` key alone: a `<FeatureState>` on the same feature, a selection for instance, keeps its own keys. It comes back after a style swap or a source recreate, and two layers of one source, such as a fill and its outline, can both keep it: the feature keeps it while either hovers it. It needs feature ids, or `promoteId` on the source; a feature without one gets no state, and the first such feature is reported through `onerror`.
+
+`hovered` is the top-most feature of the layer under the pointer, or `null`, and is written only when that feature changes, which is told by its id; without ids, every move over the layer writes it. Bind a variable that starts as `null`: a layer whose `hovered` holds `undefined` is not followed, so that layers nobody reads cost nothing.
+
+Hover follows a mouse or a pen: it ends when the pointer leaves the map or a finger touches it, and a tap never starts one, so a touch screen is not left with a cursor, a state or a `hovered` it cannot move off. It works on the layer types whose features MapLibre can query: fill, line, circle, symbol and fill-extrusion. Every layer using these props shares one query of the map per pointer move with every `<FeatureEvents>`; a layer using none of them costs nothing per move.
 
 ### Overlays
 
