@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-svelte';
-import type { ComponentProps } from 'svelte';
-import type { LngLatLike, Map as MapLibreMap } from 'maplibre-gl';
-import InteractionStack from './fixtures/InteractionStack.svelte';
-import { WAIT, createMapErrorLog, settle } from './fixtures/lifecycle.js';
-import { clickMouse, layersOf, moveMouse, tap, waitForRendered } from './fixtures/pointer.js';
+import { settle } from './fixtures/lifecycle.js';
+import {
+	AT,
+	clickMouse,
+	layersOf,
+	mountInteraction as mountStack,
+	moveMouse,
+	tap
+} from './fixtures/pointer.js';
 import type { FeatureEvent } from '#lib/types.js';
 
 /**
@@ -14,42 +17,10 @@ import type { FeatureEvent } from '#lib/types.js';
  * map and no `queryRenderedFeatures`.
  */
 
-// Points of the fixture's geometry: see InteractionStack.svelte.
-const ONLY_CELLS: LngLatLike = [-25, 0];
-const BOTH: LngLatLike = [10, 0];
-const ONLY_OVERLAY: LngLatLike = [30, 0];
-const NOTHING: LngLatLike = [70, 0];
-
-type Props = Partial<ComponentProps<typeof InteractionStack>>;
-
-async function mountStack(props: Props) {
-	let map: MapLibreMap | null = null;
-	const errors = createMapErrorLog();
-
-	let current: Props = {
-		...props,
-		onerror: errors.onerror,
-		onmapready: (instance: MapLibreMap) => {
-			map = instance;
-		}
-	};
-	const screen = await render(InteractionStack, current);
-	await vi.waitFor(() => expect(map).not.toBeNull(), WAIT);
-	const ready = map as unknown as MapLibreMap;
-	await waitForRendered(ready, [
-		['cells-fill', ONLY_CELLS],
-		['overlay-fill', ONLY_OVERLAY]
-	]);
-	await settle();
-
-	const rerender = async (next: Props) => {
-		current = { ...current, ...next };
-		await screen.rerender(current);
-		await settle();
-	};
-
-	return { rerender, errors, map: ready };
-}
+const ONLY_CELLS = AT.cell1;
+const BOTH = AT.both;
+const ONLY_OVERLAY = AT.overlay;
+const NOTHING = AT.nothing;
 
 /** Records what a handler is called with, as layer ids, feature ids and event type. */
 function recorder() {

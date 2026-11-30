@@ -3,6 +3,7 @@
 	import { untrack, type Snippet } from 'svelte';
 	import {
 		getMapContext,
+		getPointerHub,
 		getSourceContext,
 		getStyleRegistry,
 		setLayerContext
@@ -10,48 +11,50 @@
 	import { bindLayerEvents } from '../../internal/bind-events.svelte.js';
 	import { deepEqual } from '../../internal/deep-equal.js';
 	import { diffRecords } from '../../internal/diff.js';
+	import type { HoverLayer, PointerRegistration } from '../../internal/pointer.js';
 	import type { DependentRegistration } from '../../internal/registry.js';
 	import {
 		removeLayerIfPresent,
 		setLayoutProperty,
 		setPaintProperty
 	} from '../../internal/style-ops.js';
-	import type { LayerEventProps } from '../../types.js';
+	import type { LayerEventProps, LayerHoverProps } from '../../types.js';
 
 	type StyleRecord = Record<string, unknown>;
 
-	type Props = LayerEventProps & {
-		/** Unique within the style. Changing it recreates the layer. */
-		id: string;
-		type: LayerSpecification['type'];
-		/** Defaults to the id of the enclosing source component. */
-		source?: string;
-		/**
-		 * Required for vector tile sources with more than one layer. MapLibre has
-		 * no setter for it, so a change adds the layer anew, in the same place.
-		 */
-		sourceLayer?: string;
-		filter?: FilterSpecification;
-		layout?: StyleRecord;
-		paint?: StyleRecord;
-		/** Changed in place; unsetting it adds the layer anew, in the same place. */
-		minzoom?: number;
-		/** Changed in place; unsetting it adds the layer anew, in the same place. */
-		maxzoom?: number;
-		/** Sugar over `layout.visibility`. @defaultValue true */
-		visible?: boolean;
-		/**
-		 * Insert before this layer id; changing it moves the layer. Without it,
-		 * the layer's place in the markup decides its place in the style.
-		 */
-		beforeId?: string;
-		/**
-		 * Compared by value. MapLibre has no setter for it, so a change adds the
-		 * layer anew, in the same place.
-		 */
-		metadata?: unknown;
-		children?: Snippet<[{ id: string }]>;
-	};
+	type Props = LayerEventProps &
+		LayerHoverProps & {
+			/** Unique within the style. Changing it recreates the layer. */
+			id: string;
+			type: LayerSpecification['type'];
+			/** Defaults to the id of the enclosing source component. */
+			source?: string;
+			/**
+			 * Required for vector tile sources with more than one layer. MapLibre has
+			 * no setter for it, so a change adds the layer anew, in the same place.
+			 */
+			sourceLayer?: string;
+			filter?: FilterSpecification;
+			layout?: StyleRecord;
+			paint?: StyleRecord;
+			/** Changed in place; unsetting it adds the layer anew, in the same place. */
+			minzoom?: number;
+			/** Changed in place; unsetting it adds the layer anew, in the same place. */
+			maxzoom?: number;
+			/** Sugar over `layout.visibility`. @defaultValue true */
+			visible?: boolean;
+			/**
+			 * Insert before this layer id; changing it moves the layer. Without it,
+			 * the layer's place in the markup decides its place in the style.
+			 */
+			beforeId?: string;
+			/**
+			 * Compared by value. MapLibre has no setter for it, so a change adds the
+			 * layer anew, in the same place.
+			 */
+			metadata?: unknown;
+			children?: Snippet<[{ id: string }]>;
+		};
 
 	let {
 		id,
@@ -66,6 +69,7 @@
 		visible = true,
 		beforeId,
 		metadata,
+		hoverCursor,
 		children,
 		...events
 	}: Props = $props();
@@ -73,6 +77,7 @@
 	const context = getMapContext();
 	const sourceContext = getSourceContext();
 	const registry = getStyleRegistry();
+	const pointer = getPointerHub();
 
 	const resolvedSource = $derived(source ?? sourceContext?.id);
 	// A `$derived` tells its readers only about a new value. Props spread from
@@ -87,6 +92,7 @@
 			return stableId;
 		}
 	});
+
 	const resolvedLayout = $derived({
 		...layout,
 		...(visible ? {} : { visibility: 'none' })
@@ -280,6 +286,36 @@
 		() => stableId,
 		() => events
 	);
+
+	// The pointer hub follows the feature under the pointer for the hover
+	// props. Only a layer that uses one is followed: following costs a query
+	// of the map on every pointer move, shared with whatever else follows.
+	const hoverTracked = $derived(hoverCursor !== undefined);
+	const hoverLayer: HoverLayer = {
+		get id() {
+			return stableId;
+		},
+		get cursor() {
+			return hoverCursor;
+		}
+	};
+	let hoverRegistration: PointerRegistration | undefined;
+
+	$effect(() => {
+		if (!hoverTracked) return;
+		const current = pointer.addLayer(hoverLayer);
+		hoverRegistration = current;
+		return () => {
+			current.remove();
+			if (hoverRegistration === current) hoverRegistration = undefined;
+		};
+	});
+
+	$effect(() => {
+		void stableId;
+		void hoverCursor;
+		untrack(() => hoverRegistration?.update());
+	});
 </script>
 
 <!-- Marks the layer's place in the markup, which is its place in the draw

@@ -2,10 +2,11 @@
 	import type { CircleLayerSpecification } from 'maplibre-gl';
 	import type { Snippet } from 'svelte';
 	import Layer from './Layer.svelte';
-	import type { LayerEventProps } from '../../types.js';
+	import type { LayerEventProps, LayerHoverProps } from '../../types.js';
 
 	type Props = Omit<CircleLayerSpecification, 'type' | 'id' | 'source' | 'source-layer'> &
-		LayerEventProps & {
+		LayerEventProps &
+		LayerHoverProps & {
 			/** Unique within the style. Changing it recreates the layer. */
 			id: string;
 			/** Defaults to the id of the enclosing source component. */

@@ -131,6 +131,24 @@ const LAYER_PROPS: PropDoc[] = [
 	}
 ];
 
+/**
+ * The hover props, on the layer types whose features MapLibre can query:
+ * fill, line, circle, symbol and fill-extrusion.
+ */
+const HOVER_PROPS: PropDoc[] = [
+	{
+		name: 'hoverCursor',
+		type: 'string',
+		description:
+			"The map's cursor while the pointer is over this layer, such as 'pointer'. Where layers with one overlap, the top-most layer's wins; whatever the canvas had comes back once the pointer is over none, leaves the map, or a finger touches it."
+	}
+];
+
+const HOVERABLE_LAYER_PROPS: PropDoc[] = [...LAYER_PROPS, ...HOVER_PROPS];
+
+const HOVER_NOTE =
+	'The hover props share one query of the map per pointer move with every other layer that uses them and every FeatureEvents; a layer that uses none of them costs nothing per move. Hover follows a mouse or a pen: a tap does not start one, and a finger touching the map ends it.';
+
 const CONTROL_PROPS: PropDoc[] = [
 	{
 		name: 'position',
@@ -165,7 +183,8 @@ function layerDoc(
 		notes: [
 			'Layers are drawn in markup order: each goes below the next layer component after it, or on top of the style when there is none, also when it mounts later inside an {#if} or {#each}. beforeId overrides this for one layer.',
 			'A beforeId that names no layer is reported through onerror once, unless a layer component with that id is mounted and waiting to be added. The layer is added on top, and moves below that layer if a layer component adds it later.',
-			'Paint and layout changes are pushed property by property. Recreating a layer to change one colour would drop its tiles and restart every transition.'
+			'Paint and layout changes are pushed property by property. Recreating a layer to change one colour would drop its tiles and restart every transition.',
+			...(extra.props === HOVERABLE_LAYER_PROPS ? [HOVER_NOTE] : [])
 		],
 		...extra
 	};
@@ -833,6 +852,7 @@ export const COMPONENTS: ComponentDoc[] = [
   paint={{ 'fill-color': ['get', 'colour'], 'fill-opacity': 0.6 }}
 />`,
 		{
+			props: HOVERABLE_LAYER_PROPS,
 			examples: [
 				'Add a GeoJSON polygon',
 				'Add a pattern to a polygon',
@@ -851,6 +871,7 @@ export const COMPONENTS: ComponentDoc[] = [
   paint={{ 'line-color': '#0f766e', 'line-width': 3 }}
 />`,
 		{
+			props: HOVERABLE_LAYER_PROPS,
 			examples: [
 				'Add a GeoJSON line',
 				'Style lines with a data-driven property',
@@ -867,7 +888,11 @@ export const COMPONENTS: ComponentDoc[] = [
   id="cities"
   paint={{ 'circle-radius': 6, 'circle-color': '#0f766e', 'circle-stroke-width': 2 }}
 />`,
-		{ examples: ['Draw GeoJSON points', 'Create and style clusters'], demo: 'geojson' }
+		{
+			props: HOVERABLE_LAYER_PROPS,
+			examples: ['Draw GeoJSON points', 'Create and style clusters'],
+			demo: 'geojson'
+		}
 	),
 	layerDoc(
 		'symbol-layer',
@@ -878,10 +903,12 @@ export const COMPONENTS: ComponentDoc[] = [
   layout={{ 'icon-image': 'marker', 'text-field': ['get', 'name'], 'text-offset': [0, 1.2] }}
 />`,
 		{
+			props: HOVERABLE_LAYER_PROPS,
 			notes: [
 				'Paint and layout changes are pushed property by property.',
 				'icon-image refers to an image registered with the Image component or shipped in the style sprite.',
-				'text-field needs the style to declare glyphs, or nothing renders.'
+				'text-field needs the style to declare glyphs, or nothing renders.',
+				HOVER_NOTE
 			],
 			examples: [
 				'Add an icon to the map',
@@ -919,6 +946,7 @@ export const COMPONENTS: ComponentDoc[] = [
   }}
 />`,
 		{
+			props: HOVERABLE_LAYER_PROPS,
 			examples: [
 				'Display buildings in 3D',
 				'Extrude polygons for 3D indoor mapping',
@@ -1037,10 +1065,11 @@ export const COMPONENTS: ComponentDoc[] = [
 				required: true,
 				description: 'Which kind of layer to create.'
 			},
-			...LAYER_PROPS
+			...HOVERABLE_LAYER_PROPS
 		],
 		notes: [
-			'This is what every typed layer wrapper delegates to. Prefer the typed wrappers: they narrow paint and layout to the properties that layer type actually has.'
+			'This is what every typed layer wrapper delegates to. Prefer the typed wrappers: they narrow paint and layout to the properties that layer type actually has.',
+			'The hover props do something only for the types whose features MapLibre can query: fill, line, circle, symbol and fill-extrusion.'
 		],
 		demo: 'layer-generic'
 	},
@@ -1483,7 +1512,7 @@ export const COMPONENTS: ComponentDoc[] = [
 		],
 		notes: [
 			'Renderless. Put it anywhere inside MapLibre; nested inside a layer component, it reads that layer.',
-			'However many FeatureEvents components there are, the map is queried once per pointer event, for all the layers they read together, and only for the events one of them takes. Layer events such as onclick on a layer component query once per layer, as MapLibre does.',
+			'However many FeatureEvents components, and layers using hoverCursor, there are, the map is queried once per pointer event, for all the layers they read together, and only for the events one of them takes. Layer events such as onclick on a layer component query once per layer, as MapLibre does.',
 			"MapLibre's event is passed as it fired, not extended with the features: the map's other listeners receive the same object.",
 			'onmousemove is called on every move, also when the features are the same as before.'
 		],

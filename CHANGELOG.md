@@ -5,6 +5,7 @@
 ### Added
 
 - `<FeatureEvents>` hands `onclick` and `onmousemove` the rendered features under the pointer, top-most first, limited to the `layers` it names or to the layer it is nested in, and an empty list when nothing is hit, so a click on empty map can clear a selection without `bind:map`. All of them share one query per pointer event. The `FeatureEvent` type is exported, and so are `MapGeoJSONFeature` and `MapMouseEvent` from `maplibre-gl` (#33).
+- `hoverCursor` on `<FillLayer>`, `<LineLayer>`, `<CircleLayer>`, `<SymbolLayer>`, `<FillExtrusionLayer>` and `<Layer>` sets the map's cursor while the pointer is over the layer and puts back what the canvas had after. The top-most layer's cursor wins where two overlap, the one below takes over when it unmounts, and a tap or a touch never leaves a cursor behind. The `LayerHoverProps` type is exported (#37).
 
 ### Fixed
 

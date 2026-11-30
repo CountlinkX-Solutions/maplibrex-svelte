@@ -24,6 +24,19 @@ export type MapEventProps = EventProps<MapEventType>;
 /** Every layer-scoped event, e.g. `onclick`, `onmouseenter`, `onmouseleave`. */
 export type LayerEventProps = EventProps<MapLayerEventType>;
 
+/**
+ * What a layer component does while the pointer is over one of its features.
+ * A layer that uses none of these costs nothing per pointer move.
+ */
+export type LayerHoverProps = {
+	/**
+	 * The map's cursor while the pointer is over this layer, such as
+	 * `'pointer'`. Where layers with one overlap, the top-most layer's wins.
+	 * Whatever cursor the canvas had comes back once the pointer is over none.
+	 */
+	hoverCursor?: string;
+};
+
 /** `ondragstart`, `ondrag`, `ondragend`, `onclick`. */
 export type MarkerEventProps = EventProps<MarkerEventType>;
 

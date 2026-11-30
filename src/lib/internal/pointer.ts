@@ -9,14 +9,20 @@ import type {
 /**
  * The pointer hub: one per `<MapLibre>`, the single place that asks MapLibre
  * which features are under the pointer, for every component that wants to
- * know.
+ * know, and that owns the map's cursor while a layer under the pointer asks
+ * for one.
  *
  * MapLibre's layer-scoped events query the rendered features once per
  * listener, so N interested layers cost N queries on every pointer move. The
- * hub queries once per pointer event, for all the layers its listeners read
- * together, and hands each listener its share. It listens to the map only
- * while something listens to it, and queries only for the events someone
- * takes.
+ * hub queries once per pointer event, for all the layers its listeners and
+ * hover layers read together, and hands each its share. It listens to the
+ * map only while something listens to it, and queries only for the events
+ * someone takes.
+ *
+ * Hover is a mouse and pen matter: it ends when the pointer leaves the map,
+ * when a finger touches it, and never starts from the mouse events browsers
+ * emulate after a tap, which would leave the tapped feature hovered with no
+ * pointer left to move off it.
  */
 
 /** Something that receives the features under the pointer. */
@@ -33,6 +39,14 @@ export interface PointerListener {
 	move(event: MapMouseEvent, features: MapGeoJSONFeature[]): void;
 }
 
+/** A layer component that follows the feature under the pointer. */
+export interface HoverLayer {
+	/** Read again after `update()`. */
+	readonly id: string;
+	/** The map's cursor while the pointer is over this layer, if any. Read again after `update()`. */
+	readonly cursor: string | undefined;
+}
+
 export interface PointerRegistration {
 	/** What the listener reads or takes has changed. */
 	update(): void;
@@ -41,6 +55,7 @@ export interface PointerRegistration {
 
 export interface PointerHub {
 	add(listener: PointerListener): PointerRegistration;
+	addLayer(layer: HoverLayer): PointerRegistration;
 	/** The map exists: listen to it while there are listeners. */
 	start(map: MapLibreMap): void;
 	/** The map is going away. */
@@ -63,9 +78,13 @@ export function featuresOf(
 	return features.filter((feature) => layers.includes(feature.layer.id));
 }
 
+/** Nothing under the pointer. Never handed out, so never changed. */
+const NONE: MapGeoJSONFeature[] = [];
+
 export function createPointerHub(): PointerHub {
 	let map: MapLibreMap | null = null;
 	const listeners = new Set<PointerListener>();
+	const hoverLayers = new Set<HoverLayer>();
 	/** `undefined` until worked out again, `null` when nobody takes the event. */
 	let clickPlan: Plan | null | undefined;
 	let movePlan: Plan | null | undefined;
@@ -77,10 +96,21 @@ export function createPointerHub(): PointerHub {
 	 * hovered until the next tap somewhere else.
 	 */
 	let touch = false;
+	/** What the last pointer move found, until the pointer leaves the map. */
+	let lastMove = NONE;
+	/** The cursor the hub set on the canvas, and what was there before it. */
+	let cursor: string | undefined;
+	let restore = '';
 
-	function plan(takes: (listener: PointerListener) => boolean): Plan | null {
+	function plan(takes: (listener: PointerListener) => boolean, withLayers: boolean): Plan | null {
 		const layers = new Set<string>();
 		let any = false;
+		if (withLayers) {
+			for (const layer of hoverLayers) {
+				any = true;
+				layers.add(layer.id);
+			}
+		}
 		for (const listener of listeners) {
 			if (!takes(listener)) continue;
 			if (listener.layers === undefined) return { every: true, layers: [] };
@@ -108,33 +138,72 @@ export function createPointerHub(): PointerHub {
 
 	function onclick(event: MapMouseEvent): void {
 		if (!map) return;
-		clickPlan ??= plan((listener) => listener.clicks);
+		clickPlan ??= plan((listener) => listener.clicks, false);
 		if (!clickPlan) return;
 
 		const features = query(map, event.point, clickPlan);
 		for (const listener of listeners) if (listener.clicks) listener.click(event, features);
 	}
 
+	/** The cursor of the top-most layer under the pointer that has one. */
+	function cursorAt(features: MapGeoJSONFeature[]): string | undefined {
+		for (const feature of features) {
+			for (const layer of hoverLayers) {
+				if (layer.cursor !== undefined && layer.id === feature.layer.id) return layer.cursor;
+			}
+		}
+		return undefined;
+	}
+
+	function showCursor(next: string | undefined): void {
+		if (next === cursor) return;
+		if (map) {
+			const canvas = map.getCanvas();
+			// Whatever was on the canvas before the first hover comes back after
+			// the last, so a cursor the app set survives.
+			if (cursor === undefined) restore = canvas.style.cursor;
+			canvas.style.cursor = next ?? restore;
+		}
+		cursor = next;
+	}
+
+	function leave(): void {
+		lastMove = NONE;
+		showCursor(undefined);
+	}
+
 	function onmousemove(event: MapMouseEvent): void {
 		if (!map || touch) return;
-		movePlan ??= plan((listener) => listener.moves);
+		movePlan ??= plan((listener) => listener.moves, true);
 		if (!movePlan) return;
 
 		const features = query(map, event.point, movePlan);
+		lastMove = features;
+		showCursor(cursorAt(features));
 		for (const listener of listeners) if (listener.moves) listener.move(event, features);
+	}
+
+	// MapLibre fires `mouseout` for every element the pointer leaves inside
+	// the map as well, such as the canvas for a marker on it.
+	function onmouseout(event: MapMouseEvent): void {
+		const related = event.originalEvent.relatedTarget;
+		if (map && related instanceof Node && map.getCanvasContainer().contains(related)) return;
+		leave();
 	}
 
 	// Pointer events come before the mouse events they are compatible with,
 	// so the last one says whether a mouse event comes from a mouse.
 	function onpointer(event: PointerEvent): void {
 		touch = event.pointerType === 'touch';
+		if (touch && event.type === 'pointerdown') leave();
 	}
 
 	function listen(current: MapLibreMap): () => void {
 		const container = current.getCanvasContainer();
 		const subscriptions: Subscription[] = [
 			current.on('click', onclick),
-			current.on('mousemove', onmousemove)
+			current.on('mousemove', onmousemove),
+			current.on('mouseout', onmouseout)
 		];
 		container.addEventListener('pointerdown', onpointer);
 		container.addEventListener('pointermove', onpointer);
@@ -148,7 +217,7 @@ export function createPointerHub(): PointerHub {
 
 	/** Listens to the map exactly while there is a map and something to tell. */
 	function sync(): void {
-		const wanted = map !== null && listeners.size > 0;
+		const wanted = map !== null && listeners.size + hoverLayers.size > 0;
 		if (wanted && !unsubscribe) unsubscribe = listen(map as MapLibreMap);
 		if (!wanted && unsubscribe) {
 			unsubscribe();
@@ -180,13 +249,38 @@ export function createPointerHub(): PointerHub {
 			};
 		},
 
+		addLayer(layer) {
+			hoverLayers.add(layer);
+			invalidate();
+			sync();
+
+			// The pointer has not moved, so what it is over is what the last move
+			// found: a cursor that changes, or a layer that goes, shows at once.
+			return {
+				update() {
+					if (!hoverLayers.has(layer)) return;
+					invalidate();
+					showCursor(cursorAt(lastMove));
+				},
+				remove() {
+					if (!hoverLayers.delete(layer)) return;
+					invalidate();
+					showCursor(cursorAt(lastMove));
+					sync();
+				}
+			};
+		},
+
 		start(next) {
 			map = next;
 			sync();
 		},
 
+		// The map and its canvas go away, so nothing is put back on them.
 		stop() {
 			map = null;
+			lastMove = NONE;
+			cursor = undefined;
 			sync();
 		}
 	};

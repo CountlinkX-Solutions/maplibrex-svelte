@@ -15,19 +15,35 @@
 	 *
 	 * `outer` mounts a `<FeatureEvents>` beside the sources, `moreEvents` a
 	 * second one, and `nested` one inside `overlay-fill`. (Not `events`, which
-	 * the test renderer takes for a Svelte option.)
+	 * the test renderer takes for a Svelte option.) `cells` and `overlay` are
+	 * spread on the two layers, which `showCells` and `showOverlay` unmount.
 	 */
 	type EventsProps = ComponentProps<typeof FeatureEvents>;
+	type LayerProps = Partial<ComponentProps<typeof FillLayer>>;
 
 	type Props = {
 		outer?: EventsProps | null;
 		moreEvents?: EventsProps | null;
 		nested?: EventsProps | null;
+		cells?: LayerProps;
+		overlay?: LayerProps;
+		showCells?: boolean;
+		showOverlay?: boolean;
 		onerror?: (event: ErrorEvent) => void;
 		onmapready?: (map: MapLibreMap) => void;
 	};
 
-	let { outer = null, moreEvents = null, nested = null, onerror, onmapready }: Props = $props();
+	let {
+		outer = null,
+		moreEvents = null,
+		nested = null,
+		cells: cellsProps = {},
+		overlay: overlayProps = {},
+		showCells = true,
+		showOverlay = true,
+		onerror,
+		onmapready
+	}: Props = $props();
 
 	let map = $state<MapLibreMap | null>(null);
 	let ready = $state(false);
@@ -78,15 +94,19 @@
 	style="width: 320px; height: 240px"
 >
 	<GeoJSONSource id="cells" data={cells}>
-		<FillLayer id="cells-fill" paint={{ 'fill-color': '#0d9488' }} />
+		{#if showCells}
+			<FillLayer id="cells-fill" paint={{ 'fill-color': '#0d9488' }} {...cellsProps} />
+		{/if}
 	</GeoJSONSource>
 
 	<GeoJSONSource id="overlay" data={overlay}>
-		<FillLayer id="overlay-fill" paint={{ 'fill-color': '#f59e0b' }}>
-			{#if nested}
-				<FeatureEvents {...nested} />
-			{/if}
-		</FillLayer>
+		{#if showOverlay}
+			<FillLayer id="overlay-fill" paint={{ 'fill-color': '#f59e0b' }} {...overlayProps}>
+				{#if nested}
+					<FeatureEvents {...nested} />
+				{/if}
+			</FillLayer>
+		{/if}
 	</GeoJSONSource>
 
 	{#if outer}

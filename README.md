@@ -318,6 +318,16 @@ Layer-scoped events are typed:
 
 A layer event fires only when the layer is hit, so it cannot tell you that the user clicked empty map. [`<FeatureEvents>`](#data) can.
 
+#### Hover
+
+`hoverCursor` sets the map's cursor while the pointer is over the layer, and puts back whatever the canvas had once it is over none:
+
+```svelte
+<FillLayer id="parcels-fill" paint={{ 'fill-color': '#0d9488' }} hoverCursor="pointer" />
+```
+
+Where layers with a cursor overlap, the top-most one's wins, and when it unmounts under the pointer the one below takes over. Hover follows a mouse or a pen: it ends when the pointer leaves the map or a finger touches it, and a tap never starts one, so a touch screen is not left with a cursor or a hover it cannot move off. It works on the layer types whose features MapLibre can query: fill, line, circle, symbol and fill-extrusion. Every layer using it shares one query of the map per pointer move with every `<FeatureEvents>`; a layer that does not use it costs nothing per move.
+
 ### Overlays
 
 `<Marker>` renders the default pin. A `content` snippet replaces it with your own markup; anything else nested — a `<Popup>`, for instance — attaches to the marker and leaves the pin alone. With `draggable`, `bind:lngLat` reflects the drag.

@@ -71,6 +71,7 @@ export type {
 	CameraMode,
 	FeatureEvent,
 	LayerEventProps,
+	LayerHoverProps,
 	MapEventProps,
 	MapStatus,
 	MarkerEventProps,
