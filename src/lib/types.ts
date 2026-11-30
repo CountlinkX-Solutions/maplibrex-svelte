@@ -1,4 +1,11 @@
-import type { MapEventType, MapLayerEventType, MarkerEventType, PopupEventType } from 'maplibre-gl';
+import type {
+	MapEventType,
+	MapGeoJSONFeature,
+	MapLayerEventType,
+	MapMouseEvent,
+	MarkerEventType,
+	PopupEventType
+} from 'maplibre-gl';
 
 /**
  * Turns an event map into `on<event>` callback props.
@@ -17,11 +24,56 @@ export type MapEventProps = EventProps<MapEventType>;
 /** Every layer-scoped event, e.g. `onclick`, `onmouseenter`, `onmouseleave`. */
 export type LayerEventProps = EventProps<MapLayerEventType>;
 
+/**
+ * What a layer component does while the pointer is over one of its features.
+ * A layer that uses none of these costs nothing per pointer move.
+ */
+export type LayerHoverProps = {
+	/**
+	 * The map's cursor while the pointer is over this layer, such as
+	 * `'pointer'`. Where layers with one overlap, the top-most layer's wins.
+	 * Whatever cursor the canvas had comes back once the pointer is over none.
+	 */
+	hoverCursor?: string;
+	/**
+	 * Keeps a `hover` feature state on the feature under the pointer, for
+	 * paint expressions to read with `['feature-state', 'hover']`. Only the
+	 * `hover` key is set and removed, so other state on the feature stays.
+	 * Needs feature ids, or `promoteId` on the source; a feature without one
+	 * gets no state, which is reported once through `onerror`.
+	 * @defaultValue false
+	 */
+	manageHoverState?: boolean;
+	/**
+	 * Read-only binding: this layer's top-most feature under the pointer, or
+	 * `null`. It changes only when the feature does, which is told by its id;
+	 * without ids, every move over the layer writes it. Bind a variable that
+	 * starts as `null`: one that holds `undefined` is not followed, so a layer
+	 * nobody reads costs nothing per pointer move.
+	 */
+	hovered?: MapGeoJSONFeature | null;
+};
+
 /** `ondragstart`, `ondrag`, `ondragend`, `onclick`. */
 export type MarkerEventProps = EventProps<MarkerEventType>;
 
 /** `onopen`, `onclose`. */
 export type PopupEventProps = EventProps<PopupEventType>;
+
+/**
+ * A pointer event on the map with the rendered features under the pointer,
+ * as `<FeatureEvents>` hands it over. MapLibre's event is passed as it fired,
+ * not extended: the map's other listeners receive the same object.
+ */
+export type FeatureEvent = {
+	/** MapLibre's event: `point`, `lngLat`, `originalEvent`, `preventDefault()`. */
+	event: MapMouseEvent;
+	/**
+	 * The rendered features under the pointer, of the layers asked for,
+	 * top-most first. Empty when nothing is hit.
+	 */
+	features: MapGeoJSONFeature[];
+};
 
 /** How a camera prop change is applied to the map. */
 export type CameraMode = 'jump' | 'ease' | 'fly';

@@ -316,6 +316,43 @@ Layer-scoped events are typed:
 />
 ```
 
+A layer event fires only when the layer is hit, so it cannot tell you that the user clicked empty map. [`<FeatureEvents>`](#data) can.
+
+#### Hover
+
+Three props cover what most apps write by hand for hover. `hoverCursor` sets the map's cursor while the pointer is over the layer. `manageHoverState` keeps a `hover` feature state on the feature under the pointer, for paint expressions to read. `bind:hovered` holds that feature:
+
+```svelte
+<script lang="ts">
+	import type { MapGeoJSONFeature } from 'maplibrex-svelte';
+
+	let hovered = $state<MapGeoJSONFeature | null>(null);
+</script>
+
+<GeoJSONSource id="parcels" data={parcels}>
+	<FillLayer
+		id="parcels-fill"
+		paint={{
+			'fill-color': '#0d9488',
+			'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.9, 0.4]
+		}}
+		hoverCursor="pointer"
+		manageHoverState
+		bind:hovered
+	/>
+</GeoJSONSource>
+
+<p>{hovered ? hovered.properties.name : 'Nothing under the pointer'}</p>
+```
+
+The cursor comes back to whatever the canvas had once the pointer is over no such layer. Where layers with a cursor overlap, the top-most one's wins, and when it unmounts under the pointer the one below takes over.
+
+The hover state is the `hover` key alone: a `<FeatureState>` on the same feature, a selection for instance, keeps its own keys. It comes back after a style swap or a source recreate, and two layers of one source, such as a fill and its outline, can both keep it: the feature keeps it while either hovers it. It needs feature ids, or `promoteId` on the source; a feature without one gets no state, and the first such feature is reported through `onerror`.
+
+`hovered` is the top-most feature of the layer under the pointer, or `null`, and is written only when that feature changes, which is told by its id; without ids, every move over the layer writes it. Bind a variable that starts as `null`: a layer whose `hovered` holds `undefined` is not followed, so that layers nobody reads cost nothing.
+
+Hover follows a mouse or a pen: it ends when the pointer leaves the map or a finger touches it, and a tap never starts one, so a touch screen is not left with a cursor, a state or a `hovered` it cannot move off. It works on the layer types whose features MapLibre can query: fill, line, circle, symbol and fill-extrusion. Every layer using these props shares one query of the map per pointer move with every `<FeatureEvents>`; a layer using none of them costs nothing per move.
+
 ### Overlays
 
 `<Marker>` renders the default pin. A `content` snippet replaces it with your own markup; anything else nested — a `<Popup>`, for instance — attaches to the marker and leaves the pin alone. With `draggable`, `bind:lngLat` reflects the drag.
@@ -370,22 +407,40 @@ Terrain, sky, light and projection are properties of the style rather than entri
 
 ### Data
 
-`<FeatureState>` makes hover and selection declarative. Mount it while a feature is active; unmounting removes the keys it set, so there is no `setFeatureState` left without its matching `removeFeatureState`. It removes only its own keys, so a hover and a selection on the same feature can be two components that come and go independently:
+`<FeatureState>` makes selection and other state declarative. Mount it while a feature is active; unmounting removes the keys it set, so there is no `setFeatureState` left without its matching `removeFeatureState`. It removes only its own keys, so a selection and the hover state a layer keeps with `manageHoverState` live on the same feature and come and go independently:
 
 ```svelte
 <GeoJSONSource id="counties" data={counties}>
-	{#if hoveredId !== null}
-		<FeatureState id={hoveredId} state={{ hover: true }} />
+	{#if selectedId !== null}
+		<FeatureState id={selectedId} state={{ selected: true }} />
 	{/if}
 
 	<FillLayer
 		id="counties-fill"
-		paint={{ 'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 1, 0.4] }}
-		onmousemove={(event) => (hoveredId = event.features?.[0]?.id ?? null)}
-		onmouseleave={() => (hoveredId = null)}
+		paint={{
+			'fill-color': [
+				'case',
+				['boolean', ['feature-state', 'selected'], false],
+				'#f59e0b',
+				'#0d9488'
+			],
+			'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 1, 0.4]
+		}}
+		manageHoverState
 	/>
 </GeoJSONSource>
 ```
+
+`<FeatureEvents>` hands a click, or a pointer move, the rendered features under the pointer, top-most first, limited to the `layers` you name, and an empty list when nothing is hit. That is what clearing a selection on a click on empty map needs, with no `bind:map` and no `queryRenderedFeatures`:
+
+```svelte
+<FeatureEvents
+	layers={['counties-fill']}
+	onclick={({ features }) => (selectedId = features[0]?.id ?? null)}
+/>
+```
+
+Its handlers receive `{ event, features }`: `event` is MapLibre's `MapMouseEvent` as it fired, and `features` the `MapGeoJSONFeature`s. Nested inside a layer component, it reads that layer unless you name others. A layer not in the style at the moment is left out rather than reported. However many there are, the map is queried once per pointer event for all of them, and only for the events one of them takes. `onmousemove` is not called for the mouse events a browser emulates after a tap, so a touch screen never sees a hover it cannot end.
 
 `<Protocol>` registers a custom URL scheme — PMTiles, or a transform over an existing endpoint. MapLibre keeps protocols in a global registry, not on the map, so **place it above `<MapLibre>`**: sibling effects run in document order, and the scheme must exist before the map requests anything through it.
 
@@ -424,20 +479,21 @@ Nothing here is a wall. `bind:map` gives you the raw `Map`; `getMapContext()` gi
 
 The component surface is derived from the [official MapLibre GL JS examples](https://maplibre.org/maplibre-gl-js/docs/examples/) rather than invented. Each component exists because real examples need it:
 
-| Component        | Examples it covers                                                                     |
-| ---------------- | -------------------------------------------------------------------------------------- |
-| `<Terrain>`      | 3D Terrain; quantized-mesh terrain; hybrid satellite with elevation; Sky, Fog, Terrain |
-| `<Sky>`          | Sky, Fog, Terrain; globe with an atmosphere                                            |
-| `<Projection>`   | the globe family — vector globe, custom layers on a globe, fill extrusion on a globe   |
-| `<Light>`        | display buildings in 3D                                                                |
-| `<Image>`        | add an icon; generated icon; stretchable image; remote SVG symbol; fallback image      |
-| `<CanvasSource>` | add a canvas source                                                                    |
-| `<CustomLayer>`  | custom style layer; three.js and babylon.js models; custom layers on a globe           |
-| `<FeatureState>` | create a hover effect; get features under the mouse pointer                            |
-| `<Protocol>`     | PMTiles source and protocol; addProtocol to transform feature properties               |
-| `<GlobalState>`  | filter layer symbols using global state                                                |
-| `padding`        | offset the vanishing point using padding                                               |
-| `interactions`   | toggle interactions; disable rotation; disable scroll zoom                             |
+| Component         | Examples it covers                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------- |
+| `<Terrain>`       | 3D Terrain; quantized-mesh terrain; hybrid satellite with elevation; Sky, Fog, Terrain |
+| `<Sky>`           | Sky, Fog, Terrain; globe with an atmosphere                                            |
+| `<Projection>`    | the globe family — vector globe, custom layers on a globe, fill extrusion on a globe   |
+| `<Light>`         | display buildings in 3D                                                                |
+| `<Image>`         | add an icon; generated icon; stretchable image; remote SVG symbol; fallback image      |
+| `<CanvasSource>`  | add a canvas source                                                                    |
+| `<CustomLayer>`   | custom style layer; three.js and babylon.js models; custom layers on a globe           |
+| `<FeatureState>`  | create a hover effect; get features under the mouse pointer                            |
+| `<FeatureEvents>` | get features under the mouse pointer; display a popup on click                         |
+| `<Protocol>`      | PMTiles source and protocol; addProtocol to transform feature properties               |
+| `<GlobalState>`   | filter layer symbols using global state                                                |
+| `padding`         | offset the vanishing point using padding                                               |
+| `interactions`    | toggle interactions; disable rotation; disable scroll zoom                             |
 
 ## Documentation site
 

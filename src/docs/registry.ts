@@ -47,7 +47,11 @@ export const CATEGORIES: Array<{ id: CategoryId; title: string; blurb: string }>
 		title: 'Style state',
 		blurb: 'Properties of the style rather than entries in it.'
 	},
-	{ id: 'data', title: 'Data', blurb: 'Feature state and custom URL schemes.' }
+	{
+		id: 'data',
+		title: 'Data',
+		blurb: 'Features under the pointer, feature state and custom URL schemes.'
+	}
 ];
 
 const ID_PROP: PropDoc = {
@@ -127,6 +131,37 @@ const LAYER_PROPS: PropDoc[] = [
 	}
 ];
 
+/**
+ * The hover props, on the layer types whose features MapLibre can query:
+ * fill, line, circle, symbol and fill-extrusion.
+ */
+const HOVER_PROPS: PropDoc[] = [
+	{
+		name: 'hoverCursor',
+		type: 'string',
+		description:
+			"The map's cursor while the pointer is over this layer, such as 'pointer'. Where layers with one overlap, the top-most layer's wins; whatever the canvas had comes back once the pointer is over none, leaves the map, or a finger touches it."
+	},
+	{
+		name: 'manageHoverState',
+		type: 'boolean',
+		default: 'false',
+		description:
+			"Keeps a hover feature state on the feature under the pointer, for ['feature-state', 'hover'] in paint expressions. Only the hover key is set and removed, so a FeatureState on the same feature stays. It comes back after a style swap or a source recreate. Needs feature ids or promoteId on the source: a feature without one gets no state, reported once through onerror."
+	},
+	{
+		name: 'hovered',
+		type: 'MapGeoJSONFeature | null',
+		description:
+			'Read-only binding: the top-most feature of this layer under the pointer, or null. Written only when the feature changes, told by its id; without ids, on every move over the layer. Bind a variable that starts as null: one that holds undefined is not followed.'
+	}
+];
+
+const HOVERABLE_LAYER_PROPS: PropDoc[] = [...LAYER_PROPS, ...HOVER_PROPS];
+
+const HOVER_NOTE =
+	'The hover props share one query of the map per pointer move with every other layer that uses them and every FeatureEvents; a layer that uses none of them costs nothing per move. Hover follows a mouse or a pen: a tap does not start one, and the pointer leaving the map or a finger touching it ends it. Two layers of one source, such as a fill and its outline, can both keep hover state: the feature keeps it while either hovers it.';
+
 const CONTROL_PROPS: PropDoc[] = [
 	{
 		name: 'position',
@@ -161,8 +196,10 @@ function layerDoc(
 		notes: [
 			'Layers are drawn in markup order: each goes below the next layer component after it, or on top of the style when there is none, also when it mounts later inside an {#if} or {#each}. beforeId overrides this for one layer.',
 			'A beforeId that names no layer is reported through onerror once, unless a layer component with that id is mounted and waiting to be added. The layer is added on top, and moves below that layer if a layer component adds it later.',
-			'Paint and layout changes are pushed property by property. Recreating a layer to change one colour would drop its tiles and restart every transition.'
+			'Paint and layout changes are pushed property by property. Recreating a layer to change one colour would drop its tiles and restart every transition.',
+			...(extra.props === HOVERABLE_LAYER_PROPS ? [HOVER_NOTE] : [])
 		],
+		...(extra.props === HOVERABLE_LAYER_PROPS ? { bindings: ['hovered'] } : {}),
 		...extra
 	};
 }
@@ -272,7 +309,7 @@ export const COMPONENTS: ComponentDoc[] = [
 			'Two-way camera binding terminates by comparison, not a mutex: an update that matches where the map already is does nothing.',
 			'Each camera prop you assign is a target the map keeps moving to until it gets there, so assigning zoom and then center during the animation ends at both. A gesture, or a camera call on the map, ends the move, and the props follow the map from there.',
 			'onmoveend, onmove and the other camera events fire for moves made from code too, and some arrive during setup, before anyone touches the map: MapLibre jumps to the style camera when the style loads if you gave no center, zoom or bounds, and moves when the container changes size. This component also moves the map when padding changes and when center, zoom, bearing or pitch disagree with it. To react only to the person, check event.originalEvent: gestures carry the DOM event that started them, moves from code carry none.',
-			'onerror receives errors MapLibre reports while the map runs, such as a failed style, tile, sprite or glyph request, with the Error in event.error, and what the library finds wrong in the tree: a beforeId naming no layer, or a layer, terrain or feature state waiting for a source that no component provides once the style has loaded. It is also called once when the map cannot be created, with an event that has no target. Without a handler, these errors are written to the console.',
+			'onerror receives errors MapLibre reports while the map runs, such as a failed style, tile, sprite or glyph request, with the Error in event.error, and what the library finds wrong in the tree: a beforeId naming no layer, a layer, terrain or feature state waiting for a source that no component provides once the style has loaded, or a layer with manageHoverState hovering a feature that has no id. It is also called once when the map cannot be created, with an event that has no target. Without a handler, these errors are written to the console.',
 			"status tells a style that is still loading from one that failed: a style URL that cannot be fetched or a style that does not validate sets it to 'error', with the reason in error. Assigning another mapStyle, for example a fallback from onerror, loads it as usual. Tile, sprite and glyph failures do not change status.",
 			'Set up the MapLibre worker before the first map is created. With Vite, add maplibreWorker() from maplibrex-svelte/vite to the Vite config and pass the workerUrl it provides through virtual:maplibrex-svelte/worker to setWorkerUrl; the home page shows the setup, and the steps without Vite. Without the worker the map and its controls appear in a production build, but every source renders as empty background.'
 		],
@@ -829,6 +866,7 @@ export const COMPONENTS: ComponentDoc[] = [
   paint={{ 'fill-color': ['get', 'colour'], 'fill-opacity': 0.6 }}
 />`,
 		{
+			props: HOVERABLE_LAYER_PROPS,
 			examples: [
 				'Add a GeoJSON polygon',
 				'Add a pattern to a polygon',
@@ -847,6 +885,7 @@ export const COMPONENTS: ComponentDoc[] = [
   paint={{ 'line-color': '#0f766e', 'line-width': 3 }}
 />`,
 		{
+			props: HOVERABLE_LAYER_PROPS,
 			examples: [
 				'Add a GeoJSON line',
 				'Style lines with a data-driven property',
@@ -863,7 +902,11 @@ export const COMPONENTS: ComponentDoc[] = [
   id="cities"
   paint={{ 'circle-radius': 6, 'circle-color': '#0f766e', 'circle-stroke-width': 2 }}
 />`,
-		{ examples: ['Draw GeoJSON points', 'Create and style clusters'], demo: 'geojson' }
+		{
+			props: HOVERABLE_LAYER_PROPS,
+			examples: ['Draw GeoJSON points', 'Create and style clusters'],
+			demo: 'geojson'
+		}
 	),
 	layerDoc(
 		'symbol-layer',
@@ -874,10 +917,12 @@ export const COMPONENTS: ComponentDoc[] = [
   layout={{ 'icon-image': 'marker', 'text-field': ['get', 'name'], 'text-offset': [0, 1.2] }}
 />`,
 		{
+			props: HOVERABLE_LAYER_PROPS,
 			notes: [
 				'Paint and layout changes are pushed property by property.',
 				'icon-image refers to an image registered with the Image component or shipped in the style sprite.',
-				'text-field needs the style to declare glyphs, or nothing renders.'
+				'text-field needs the style to declare glyphs, or nothing renders.',
+				HOVER_NOTE
 			],
 			examples: [
 				'Add an icon to the map',
@@ -915,6 +960,7 @@ export const COMPONENTS: ComponentDoc[] = [
   }}
 />`,
 		{
+			props: HOVERABLE_LAYER_PROPS,
 			examples: [
 				'Display buildings in 3D',
 				'Extrude polygons for 3D indoor mapping',
@@ -1033,11 +1079,13 @@ export const COMPONENTS: ComponentDoc[] = [
 				required: true,
 				description: 'Which kind of layer to create.'
 			},
-			...LAYER_PROPS
+			...HOVERABLE_LAYER_PROPS
 		],
 		notes: [
-			'This is what every typed layer wrapper delegates to. Prefer the typed wrappers: they narrow paint and layout to the properties that layer type actually has.'
+			'This is what every typed layer wrapper delegates to. Prefer the typed wrappers: they narrow paint and layout to the properties that layer type actually has.',
+			'The hover props do something only for the types whose features MapLibre can query: fill, line, circle, symbol and fill-extrusion.'
 		],
+		bindings: ['hovered'],
 		demo: 'layer-generic'
 	},
 
@@ -1432,24 +1480,85 @@ export const COMPONENTS: ComponentDoc[] = [
 
 	// Data -----------------------------------------------------------------
 	{
+		slug: 'feature-events',
+		name: 'FeatureEvents',
+		category: 'data',
+		summary:
+			'Hands a click or a pointer move the rendered features under the pointer, and an empty list when nothing is hit.',
+		usage: `<script lang="ts">
+  import { FeatureEvents, FeatureState, FillLayer, GeoJSONSource, MapLibre } from 'maplibrex-svelte';
+
+  let selectedId = $state<string | number | null>(null);
+</script>
+
+<MapLibre mapStyle={style}>
+  <GeoJSONSource id="parcels" data={parcels}>
+    {#if selectedId !== null}
+      <FeatureState id={selectedId} state={{ selected: true }} />
+    {/if}
+    <FillLayer id="parcels-fill" paint={{ 'fill-color': '#0d9488' }} />
+  </GeoJSONSource>
+
+  <!-- A click on empty map clears the selection: features is then empty -->
+  <FeatureEvents
+    layers={['parcels-fill']}
+    onclick={({ features }) => (selectedId = features[0]?.id ?? null)}
+  />
+</MapLibre>`,
+		props: [
+			{
+				name: 'layers',
+				type: 'string[]',
+				description:
+					'The layers whose features the handlers receive. Defaults to the enclosing layer component when nested in one, and to every layer in the style otherwise. A layer that is not in the style at the moment is left out, without an error.'
+			},
+			{
+				name: 'onclick',
+				type: '(event: FeatureEvent) => void',
+				description:
+					'Every click on the map, a tap included. event.features holds the rendered features under the point, top-most first, and is empty when nothing is hit; event.event is the MapMouseEvent MapLibre fired.'
+			},
+			{
+				name: 'onmousemove',
+				type: '(event: FeatureEvent) => void',
+				description:
+					'Every move of a mouse or a pen over the map, with the features under the pointer. Not called for the mouse events a browser emulates after a tap.'
+			}
+		],
+		notes: [
+			'Renderless. Put it anywhere inside MapLibre; nested inside a layer component, it reads that layer.',
+			'However many FeatureEvents components, and layers using the hover props, there are, the map is queried once per pointer event, for all the layers they read together, and only for the events one of them takes. Layer events such as onclick on a layer component query once per layer, as MapLibre does.',
+			"MapLibre's event is passed as it fired, not extended with the features: the map's other listeners receive the same object.",
+			'onmousemove is called on every move, also when the features are the same as before.'
+		],
+		examples: ['Get features under the mouse pointer', 'Display a popup on click'],
+		demo: 'hover'
+	},
+	{
 		slug: 'feature-state',
 		name: 'FeatureState',
 		category: 'data',
-		summary: 'Makes hover and selection declarative: mount it while a feature is active.',
+		summary:
+			'Makes selection and other feature state declarative: mount it while a feature is active.',
 		usage: `<GeoJSONSource id="counties" data={counties}>
-  {#if hoveredId !== null}
-    <FeatureState id={hoveredId} state={{ hover: true }} />
+  {#if selectedId !== null}
+    <FeatureState id={selectedId} state={{ selected: true }} />
   {/if}
 
   <FillLayer
     id="counties-fill"
     paint={{
+      'fill-color': ['case', ['boolean', ['feature-state', 'selected'], false], '#f59e0b', '#0d9488'],
       'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 1, 0.4]
     }}
-    onmousemove={(event) => (hoveredId = event.features?.[0]?.id ?? null)}
-    onmouseleave={() => (hoveredId = null)}
+    manageHoverState
   />
-</GeoJSONSource>`,
+</GeoJSONSource>
+
+<FeatureEvents
+  layers={['counties-fill']}
+  onclick={({ features }) => (selectedId = features[0]?.id ?? null)}
+/>`,
 		props: [
 			{
 				name: 'id',
@@ -1477,7 +1586,8 @@ export const COMPONENTS: ComponentDoc[] = [
 		notes: [
 			'Unmounting removes the keys it set, so there is never a setFeatureState left without its matching removeFeatureState.',
 			'Waits for its source, and sets the state again whenever the source is added anew: after a style swap, a recreate, or a later mount.',
-			'Only its own keys are removed, on unmount and when a key leaves state, so a hover and a selection on the same feature can be two components.',
+			'Only its own keys are removed, on unmount and when a key leaves state, so a hover and a selection on the same feature can be two components, or a selection here and the hover state a layer keeps with manageHoverState.',
+			'For hover alone, manageHoverState on the layer needs no component and no handlers.',
 			'Features need ids. GeoJSON features can carry an id directly, or map a property with promoteId on the source.'
 		],
 		examples: ['Create a hover effect', 'Get features under the mouse pointer'],
