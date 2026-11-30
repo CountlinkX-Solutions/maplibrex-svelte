@@ -60,14 +60,23 @@
 		"./vite/client": {
 			"types": "./dist/vite/client.d.ts"
 		},
+		"./pmtiles": {
+			"types": "./dist/pmtiles/index.d.ts",
+			"svelte": "./dist/pmtiles/index.js",
+			"default": "./dist/pmtiles/index.js"
+		},
 		"./package.json": "./package.json"
 	},
 	"peerDependencies": {
 		"maplibre-gl": "^6.11.1",
+		"pmtiles": "^4.0.0",
 		"svelte": "^5.16.0",
 		"vite": "^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0"
 	},
 	"peerDependenciesMeta": {
+		"pmtiles": {
+			"optional": true
+		},
 		"vite": {
 			"optional": true
 		}
@@ -88,6 +97,7 @@
 		"globals": "^17.6.0",
 		"jsdom": "^26.1.0",
 		"maplibre-gl": "^6.20.0",
+		"pmtiles": "^4.5.0",
 		"prettier": "^3.8.3",
 		"prettier-plugin-svelte": "^4.1.0",
 		"publint": "^0.3.24",
