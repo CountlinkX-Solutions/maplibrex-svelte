@@ -2197,13 +2197,14 @@ export const COMPONENTS: ComponentDoc[] = [
 				name: 'handler',
 				type: 'AddProtocolAction',
 				required: true,
-				description: 'Receives the request parameters and returns the data.'
+				description:
+					'Receives the request parameters and returns the data. Instances that claim one name with the same handler share it.'
 			}
 		],
 		notes: [
 			'MapLibre keeps protocols in a global registry, not on the map, so this component needs no map context — and placement matters. Put it above MapLibre: sibling effects run in document order.',
 			'Whatever the handler returns becomes the data. It does not have to come from a network: reading a local file, unpacking an archive, or generating the geometry outright are all the same shape.',
-			'Unmounting removes the scheme.',
+			"Instances that claim the same name share the scheme, which stays registered until the last of them unmounts. Given another handler for a name already registered, an instance waits: the handler registered first keeps serving, the other is reported once (to the map's onerror inside MapLibre, to console.warn above it), and takes over once no instance holds the first one. MapLibre keeps one handler per scheme, so an addProtocol call made by hand is not tracked: the last registration wins.",
 			'For PMTiles, <PMTilesProtocol> from maplibrex-svelte/pmtiles shares one protocol between every map and instance, and keeps the scheme until the last one unmounts.'
 		],
 		examples: ['PMTiles source and protocol', 'Use addProtocol to Transform Feature Properties'],
@@ -2246,7 +2247,7 @@ export const COMPONENTS: ComponentDoc[] = [
 		notes: [
 			'Every instance shares one Protocol from pmtiles, for every map on the page: the first to mount registers the scheme, the last to unmount removes it and drops the protocol with the archives added to it. Mount it again and it starts afresh.',
 			'It can sit above, around or after <MapLibre>, or inside it next to the sources, and it registers in time for a source mounted in the same update. For a style that names pmtiles:// sources itself, keep it outside <MapLibre>: above, around or after it.',
-			'The scheme is always pmtiles: the pmtiles handler reads pmtiles:// URLs itself. Do not register another handler for it, with <Protocol> or by hand: the last one registered wins, and the first to go removes it for both.',
+			'The scheme is always pmtiles: the pmtiles handler reads pmtiles:// URLs itself. A <Protocol name="pmtiles"> with another handler is reported, and whichever of the two mounted first keeps the scheme until it unmounts. Do not register one by hand with addProtocol: MapLibre keeps the last one registered, and the last <PMTilesProtocol> to go removes it.',
 			'The protocol reads the header of an archive, not its metadata, so give the source its attribution: OpenStreetMap data needs one.',
 			'On the server it renders what is nested in it and creates no protocol.',
 			'The demo reads an extract of Florence that the PMTiles project serves from pmtiles.io for its own examples, so it depends on that host.'

@@ -10,7 +10,12 @@
 	} from 'maplibre-gl';
 	import { tick, untrack, type Snippet } from 'svelte';
 	import type { AriaRole } from 'svelte/elements';
-	import { provideMapContext, setPointerHub, setStyleRegistry } from '../context.js';
+	import {
+		provideMapContext,
+		provideReporter,
+		setPointerHub,
+		setStyleRegistry
+	} from '../context.js';
 	import { applyAttributes } from '../internal/attributes.js';
 	import {
 		CAMERA_KEYS,
@@ -267,6 +272,7 @@
 		ownErrors.add(reported);
 		untrack(() => map)?.fire(new ErrorEvent(reported));
 	}
+	provideReporter(report);
 
 	const registry = createStyleRegistry({
 		report,

@@ -53,6 +53,24 @@ describe('claimPMTiles', () => {
 		after.release();
 	});
 
+	it('reports, and waits, when another handler holds the scheme', async () => {
+		const { claimProtocol } = await import('../internal/protocols.js');
+		const other = claimProtocol('pmtiles', async () => ({ data: new ArrayBuffer(0) }));
+		const reports: Error[] = [];
+
+		const claim = claimPMTiles((error) => reports.push(error));
+
+		expect(reports).toHaveLength(1);
+		expect(reports[0].message).toContain('"pmtiles"');
+		expect(maplibre.addProtocol).toHaveBeenCalledTimes(1);
+
+		other.release();
+		expect(maplibre.addProtocol).toHaveBeenLastCalledWith('pmtiles', claim.protocol.tile);
+
+		claim.release();
+		expect(maplibre.removeProtocol).toHaveBeenCalledTimes(1);
+	});
+
 	it('counts a claim released twice once', () => {
 		const first = claimPMTiles();
 		const second = claimPMTiles();

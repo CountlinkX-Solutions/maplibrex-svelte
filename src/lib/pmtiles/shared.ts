@@ -1,5 +1,5 @@
-import { addProtocol, removeProtocol } from 'maplibre-gl';
 import { Protocol } from 'pmtiles';
+import { claimProtocol, type ProtocolClaim } from '../internal/protocols.js';
 
 /**
  * The scheme `pmtiles` reads. Its handler parses `pmtiles://` URLs itself,
@@ -14,7 +14,7 @@ export type PMTilesClaim = {
 	release(): void;
 };
 
-let shared: Protocol | undefined;
+let shared: { protocol: Protocol; scheme: ProtocolClaim } | undefined;
 let claims = 0;
 
 /**
@@ -22,27 +22,29 @@ let claims = 0;
  * `Protocol` serves them all: the first claim creates it and registers the
  * scheme, later claims get the same one, and the last release removes the
  * scheme and drops the protocol with the archives and headers it holds. A
- * claim after that starts afresh.
+ * claim after that starts afresh. A `<Protocol>` with another handler for
+ * the scheme is reported through `report`, by whichever of the two comes
+ * second.
  */
-export function claimPMTiles(): PMTilesClaim {
+export function claimPMTiles(report?: (error: Error) => void): PMTilesClaim {
 	if (!shared) {
-		shared = new Protocol();
-		addProtocol(PMTILES_SCHEME, shared.tile);
+		const protocol = new Protocol();
+		shared = { protocol, scheme: claimProtocol(PMTILES_SCHEME, protocol.tile, report) };
 	}
 	claims += 1;
 
-	const protocol = shared;
+	const current = shared;
 	let released = false;
 
 	return {
-		protocol,
+		protocol: current.protocol,
 		release() {
 			if (released) return;
 			released = true;
 			claims -= 1;
 			if (claims > 0) return;
 
-			removeProtocol(PMTILES_SCHEME);
+			current.scheme.release();
 			shared = undefined;
 		}
 	};
